@@ -1,7 +1,7 @@
 # Release Notes - ERP Core Platform v1.0.0
 
-**Release date**: 2026-12-15
-**Branch/tag**: release candidate on `release/erp-core-v1`; merge to `main` and tag `v1.0.0` are performed after the Release Readiness gate and pre-release `agy` sweep closure.
+**Release date**: 2026-12-16
+**Branch/tag**: `release/erp-core-v1` merged to `main` (`--no-ff`, merge commit `1ea6210`); release tag `v1.0.0`. Build and Test / Release Readiness gates approved 2026-12-16 after final pre-release `agy` closure PASS (`20261216-0005-prerelease-final3.md`).
 
 ## Highlights
 - Multi-tenant ERP Core Platform (ASP.NET Core .NET 10, EF Core, SQL Server 2022 target) with 60-table schema, tenant query filters and SQL Server RLS, comprehensive service/API surface (134 OpenAPI paths) and seed data.

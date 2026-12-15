@@ -1,12 +1,12 @@
 # Release Checklist - ERP Core Platform v1.0.0
 
-**Date**: 2026-12-15
+**Date**: 2026-12-16
 **Branch**: `release/erp-core-v1` -> `main`
-**Release tag**: `v1.0.0` (created after Release Readiness gate approval)
+**Release tag**: `v1.0.0` (created after Release Readiness gate approval on merge commit `1ea6210`)
 **Approver**: Product Owner (standing instruction) for pipeline stages; external items recorded below.
 
 ## Repository and documentation
-- [ ] `git status` clean after final commit; `_bmad/`, `.aidlc/aidlc-rules/`, `AGENTS.md`, `.gitignore`, `.agents/rules/`, `.agents/skills/` committed; local AI state/locks ignored.
+- [x] `git status` clean after final commit; `_bmad/`, `.aidlc/aidlc-rules/`, `AGENTS.md`, `.gitignore`, `.agents/rules/`, `.agents/skills/` committed; local AI state/locks ignored.
 - [x] `aidlc-docs/` contains BRD, PRD, SRS, personas, epics, 54 user stories/165 criteria, QA checkpoints, architecture (19 diagrams), ERD (60 tables), engineering standards, module contract, bulk import/export, email-queue, localization, caching and Bangladesh labour-law designs, ADRs, plans, unit/construction designs and code-generation plans, build/test instructions and evidence, production readiness and runbooks, reviews/agy evidence/issue log.
 - [x] Every generated BMAD document has `BMAD agent:` line; no angle-bracket template placeholders in authored artifacts.
 - [x] `docs/api/openapi.yaml` committed and matches running API routes (134 paths exported from `/openapi/v1.json`, including legal-document-requirements endpoints; regenerate after any route change).
@@ -34,6 +34,6 @@
 ## Release notes / rollback
 - Release notes: `aidlc-docs/operations/release-notes.md`.
 - Rollback: `runbooks/release-and-rollback.md`, `runbooks/backup-restore-and-dr.md`.
-- Post-release smoke checks: health/readiness, localized sign-in, invitation queued + dispatcher, legal resolve with disclaimer, cache invalidation, audit verify, module manifest, import/export. Any failed criterion triggers rollback review.
+- Post-release smoke checks: health/readiness, localized sign-in, invitation queued + dispatcher, legal resolve with disclaimer, cache invalidation, audit verify, module manifest, import/export. Automated smoke evidence: 92 API/integration tests (including health/readiness, localization, queue dispatcher, legal, cache, audit, modules, import/export), 18 Angular unit tests and 4 Playwright E2E flows passed on fresh databases after the final code edit. Any failed criterion triggers rollback review.
 
 BMAD agent: Winston

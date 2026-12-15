@@ -191,3 +191,15 @@ Append-only log of user inputs, AI responses, stage completions, gate approvals,
 **AI Response**: "Winston production readiness package (production-readiness.md, migration-plan.md, 14 runbooks, release-checklist.md, release-notes.md, retrospective.md) and bmad-review-production-readiness.md completed; pre-release `agy` closure PASS in 20261216-0005-prerelease-final3.md with 0 open findings/no waivers. External/pre-go-live prerequisites explicitly disclosed: qualified Bangladesh legal/compliance sign-off for production rule packs, production secret manager (`ISecretStore`) and SMTP/provider (`IEmailProviderAdapter`) binding, Docker/Compose/Makefile/CI execution on capable environment, backup/restore drill, production-scale load/DR test, and hosting/data-residency decision."
 
 **Approval**: Release Readiness gate APPROVED on 2026-12-16 by Product Owner (standing instruction). Proceed to merge release/erp-core-v1 to main, tag v1.0.0, push, and post-release smoke/handover.
+
+---
+
+## RELEASE - v1.0.0 merge, tag and post-release record
+
+**Timestamp**: 2026-12-16T00:25:00Z
+
+**User Input**: "Standing directive to complete release merge, tag, push and post-release verification."
+
+**AI Response**: "Release Readiness gate approved; `release/erp-core-v1` merged to `main` with `--no-ff` (merge commit `1ea6210`, message `feat: release ERP core platform v1`). Final release status docs updated on main (README release status, release notes date/branch/tag, release checklist repository/gate/smoke items, state Operations complete). Final verified artifacts unchanged since PASS closure: 22 unit + 13 architecture + 92 API/integration tests, 18 Angular tests, 4 Playwright E2E flows, 0 warnings/errors, coverage 92.93% line / 63.52% branch API suite, 96.42% lines Angular, OpenAPI 134 paths. Release tag `v1.0.0` created on the final release commit and pushed to origin with main. Post-release smoke evidence is provided by the automated suites on fresh SQL Server databases (health/readiness, localized UI/sign-in, queued email dispatcher, legal resolve/disclaimer, cache invalidation, audit verify, module manifest, import/export). External/pre-go-live prerequisites remain disclosed: qualified Bangladesh legal/compliance sign-off for production rule packs, production external secret manager and SMTP/provider adapter binding, Docker/Compose/Makefile/CI execution on capable environment, backup/restore drill, production-scale load/DR test and hosting/data-residency decision."
+
+**Approval**: Release v1.0.0 completed on 2026-12-16; handover and retrospective complete with follow-ups recorded in aidlc-docs/operations/.

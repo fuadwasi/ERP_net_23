@@ -2,7 +2,7 @@
 
 Bangladesh-focused, bilingual (Bangla `bn-BD` + English `en`), multi-tenant SaaS ERP Core Platform built with **ASP.NET Core (.NET 10 LTS)**, **EF Core**, **SQL Server 2022 target**, **Angular 22 standalone**, and **Playwright**, delivered with AWS AI-DLC and BMAD artifacts under `aidlc-docs/`.
 
-**Release candidate**: `v1.0.0` on `release/erp-core-v1` (merge to `main` and tag after the Release Readiness gate).
+**Release**: `v1.0.0` on `main` (merged from `release/erp-core-v1` via merge commit `1ea6210`; tag `v1.0.0`).
 
 ## Repository layout
 
