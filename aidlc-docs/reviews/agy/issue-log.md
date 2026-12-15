@@ -51,13 +51,17 @@ Standardized gate rule (AMD-05): no gate may be approved with any unresolved val
 | AGY-043 | 20261215-2050-stories-fix1.md | Minor | user-stories.md | Residual persona label/grammar mismatches and US-049 AC wording | valid | Sofia | Fixed Compliance / Legal Reviewer label, HR article grammar, and added repository/UoW/module-isolation assertions to US-049 AC-1 | 2026-12-15 | Resolved |
 | AGY-044 | 20261215-2100-stories-fix2.md | Minor | qa-checkpoints.md QA-012-03 | Residual Compliance reviewer label mismatch versus US-012 AC-3 | valid | Sofia | Updated QA-012-03 to exact Compliance / Legal Reviewer wording matching US-012 AC-3 | 2026-12-15 | Resolved |
 | AGY-045 | 20261215-2110-stories-closure.md | Minor | issue-log.md; bmad-review-stories.md | Premature closure/gate-approval statements and inaccurate fix-history wording | valid | Sofia / Delivery Lead | Corrected dispositions and bmad-review history wording; submitted closure wording to targeted closure `20261215-2120-stories-closure2.md`; gate approval recorded only after clean closure | 2026-12-15 | Resolved |
+| AGY-046 | 20261215-2058-workflow-planning.md | Minor | execution-plan.md §6 | Typo tag structure vs table structure in ERD details | valid | John | Replaced with table structure/column order | 2026-12-15 | Resolved |
+| AGY-047 | 20261215-2058-workflow-planning.md | Minor | execution-plan.md §1 | Design/units agy evidence path notation inconsistent | valid | John | Updated to full aidlc-docs/reviews/agy/{yyyyMMdd-HHmm}-design.md and -units.md paths | 2026-12-15 | Resolved |
+| AGY-048 | 20261215-2058-workflow-planning.md | Minor | execution-plan.md §1 | Phase numbering lacked crosswalk to pipeline/work plan phases | valid | John | Added explicit Phase crosswalk mapping plan Phases 0-12 to Pipeline 0-14 and Work Plan 0-10 | 2026-12-15 | Resolved |
+| AGY-049 | 20261215-2058-workflow-planning.md | Minor | execution-plan.md §3.2/§4 | Bangladesh data-residency preference and labour-law UAT scenario not explicit | valid | John | Added data residency preference in AMD-01 workstream and release criteria; added US-052/FR-LGL-10 labour-law UAT scenario to release evidence | 2026-12-15 | Resolved |
 
 ## Dispositions and waivers
 
-All findings AGY-001..AGY-045 are valid (no false positives or waivers). Requirements findings AGY-001..AGY-023 are Resolved (closure PASS in `aidlc-docs/reviews/agy/20261215-2035-requirements-closure2.md`). Stories history: `20261215-2014-stories.md` raised AGY-024..AGY-038; `20261215-2050-stories-fix1.md` confirmed AGY-024..AGY-038 fixed except follow-ups AGY-039..AGY-043; `20261215-2100-stories-fix2.md` confirmed AGY-039..AGY-042 fixed and AGY-043 partially fixed, raising AGY-044; AGY-044 was fixed in QA-012-03; `20261215-2110-stories-closure.md` confirmed QA-012-03 parity and raised AGY-045 wording; AGY-045 wording was fixed and submitted to targeted closure `aidlc-docs/reviews/agy/20261215-2120-stories-closure2.md`. Story gate approval is recorded in `aidlc-docs/audit.md` and `aidlc-docs/aidlc-state.md` only after that clean closure.
+All findings AGY-001..AGY-049 are valid (no false positives or waivers). Requirements findings AGY-001..AGY-023 are Resolved (closure PASS in `aidlc-docs/reviews/agy/20261215-2035-requirements-closure2.md`). Stories findings AGY-024..AGY-045 are Resolved (closure PASS in `aidlc-docs/reviews/agy/20261215-2120-stories-closure2.md`). Workflow Planning findings AGY-046..AGY-049 were fixed by John and submitted to targeted closure verification `aidlc-docs/reviews/agy/20261215-2110-workflow-planning-closure.md`; Workflow Planning gate approval is recorded in `aidlc-docs/audit.md` and `aidlc-docs/aidlc-state.md` after that clean closure.
 
 ## Summary
 
-- Total findings: 45 (4 Blocking, 19 Major, 22 Minor)
+- Total findings: 49 (4 Blocking, 19 Major, 26 Minor)
 - Open valid findings: 0
 - Waivers: none
