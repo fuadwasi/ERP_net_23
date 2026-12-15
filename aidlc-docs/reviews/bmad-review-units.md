@@ -16,6 +16,6 @@
 | No unapproved unit IDs | U-10 removed; governance stories use U-10b |
 | No application code before gate | zero application source files |
 
-`agy` Units verification raised 3 valid Minor findings (AGY-058 Inputs/Outputs columns/trace dedupe, AGY-059 duplicate U-10a wording, AGY-060 US-054/U-12 cross-unit note); targeted closure raised Minor AGY-061 for overlapping FR ranges. All were fixed by Sofia and submitted to closure `aidlc-docs/reviews/agy/20261215-2150-units-closure2.md`. No blocking BMAD review findings remain; Units gate approval is recorded in `aidlc-docs/aidlc-state.md` and `aidlc-docs/audit.md` only after clean closure.
+`agy` Units verification raised 3 valid Minor findings (AGY-058 Inputs/Outputs columns/trace dedupe, AGY-059 duplicate U-10a wording, AGY-060 US-054/U-12 cross-unit note); targeted closure raised Minor AGY-061 for overlapping FR ranges; final targeted closure (`20261215-2248-units-closure3.md`) raised Minor AGY-062 for residual U-06 FR-COM overlap, fixed by Sofia. Final targeted closure re-verification `aidlc-docs/reviews/agy/20261215-2250-units-closure4.md` returned PASS with 0 valid findings (0 Blocking, 0 Major, 0 Minor). No blocking BMAD review findings remain; Units gate approval is recorded in `aidlc-docs/aidlc-state.md` and `aidlc-docs/audit.md`.
 
 BMAD reviewer: Sofia
