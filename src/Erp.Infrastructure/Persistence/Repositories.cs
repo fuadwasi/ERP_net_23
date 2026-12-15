@@ -208,6 +208,12 @@ public sealed class EmailQueueRepository : RepositoryBase<EmailQueueMessage>, IE
         if (!string.IsNullOrWhiteSpace(status)) q = q.Where(m => m.Status == status);
         return await q.OrderByDescending(m => m.CreatedAtUtc).Skip((Math.Max(1, page) - 1) * Math.Clamp(pageSize, 1, 200)).Take(Math.Clamp(pageSize, 1, 200)).ToListAsync(ct);
     }
+    public async Task<int> CountAsync(Guid tenantId, string? status = null, CancellationToken ct = default)
+    {
+        var q = Set.IgnoreQueryFilters().Where(m => m.TenantId == tenantId);
+        if (!string.IsNullOrWhiteSpace(status)) q = q.Where(m => m.Status == status);
+        return await q.CountAsync(ct);
+    }
     public async Task<EmailQueueMessage?> FindByIdempotencyAsync(Guid tenantId, string idempotencyKey, CancellationToken ct = default)
         => await Set.IgnoreQueryFilters().FirstOrDefaultAsync(m => m.TenantId == tenantId && m.IdempotencyKey == idempotencyKey, ct);
     public override async Task<EmailQueueMessage?> GetByIdAsync(Guid id, CancellationToken ct = default) => await Set.IgnoreQueryFilters().FirstOrDefaultAsync(m => m.Id == id, ct);

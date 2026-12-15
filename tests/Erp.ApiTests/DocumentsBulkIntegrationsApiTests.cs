@@ -68,7 +68,7 @@ public class DocumentsBulkIntegrationsApiTests
         var numbers = results.Select(r => r.GetProperty("number").GetString()!).ToList();
         Assert.Equal(10, numbers.Count);
         Assert.Equal(10, numbers.Distinct().Count());
-        Assert.All(numbers, n => Assert.StartsWith("TD-2026-", n));
+        Assert.All(numbers, n => Assert.StartsWith("TD-DHK-", n));
         var invalid = await _fx.SendAsync(HttpMethod.Post, "/api/v1/numbering/sequences", new { module = "Core", documentType = docType + "X", gapPolicy = "Invalid" }, demo);
         Assert.Equal(422, (int)invalid.StatusCode);
         var noGaps = await _fx.PostJsonAsync("/api/v1/numbering/sequences", new { module = "Core", documentType = docType + "NG", gapPolicy = "NoGaps" }, demo);

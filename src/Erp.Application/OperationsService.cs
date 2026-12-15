@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Erp.Domain.Entities;
 
 namespace Erp.Application;
@@ -139,6 +140,7 @@ public sealed class NumberSequenceService
             BranchReference = branchReference ?? string.Empty,
             FinancialYear = financialYear ?? string.Empty,
             Prefix = prefix ?? string.Empty,
+            Pattern = !string.IsNullOrWhiteSpace(branchReference) ? "{PREFIX}-{BRANCH}-{0000}" : "{PREFIX}-{YYYY}-{0000}",
             Padding = padding > 0 ? padding : 4,
             GapPolicy = gapPolicy,
             StatutoryHookKey = statutoryHookKey,
@@ -163,7 +165,7 @@ public sealed class NumberSequenceService
             seq.NextValue = value + 1;
             var pattern = string.IsNullOrWhiteSpace(seq.Pattern) ? "{PREFIX}-{YYYY}-{0000}" : seq.Pattern;
             var number = pattern.Replace("{PREFIX}", seq.Prefix)
-                .Replace("{YYYY}", _clock.TodayBd.Year.ToString())
+                .Replace("{BRANCH}", seq.BranchReference)
                 .Replace("{YYYY}", _clock.TodayBd.Year.ToString())
                 .Replace("{0000}", value.ToString(new string('0', Math.Max(1, seq.Padding))));
             await _sequences.UpdateAsync(seq, token);
@@ -191,9 +193,21 @@ public sealed class JobService
     public async Task<ScheduledJob> CreateAsync(Guid tenantId, string name, string jobType, string? cron, DateTime? nextRunUtc, string timeZone, bool recurring, string? idempotencyKey, Guid? actorUserId, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(jobType)) throw new ErpException(422, ErrorCodes.ValidationFailed, "Job name and type are required.");
+        if (!string.IsNullOrWhiteSpace(cron) && !IsValidCron(cron)) throw new ErpException(422, ErrorCodes.ValidationFailed, "Invalid cron expression.");
         if (!string.IsNullOrWhiteSpace(timeZone))
         {
             try { TimeZoneInfo.FindSystemTimeZoneById(timeZone); } catch { throw new ErpException(422, ErrorCodes.ValidationFailed, "Invalid timezone."); }
+        }
+        if (!string.IsNullOrWhiteSpace(idempotencyKey))
+        {
+            var existingJobs = await _jobs.ListByTenantAsync(tenantId, ct);
+            var existingJob = existingJobs.FirstOrDefault(j => string.Equals(j.IdempotencyKey, idempotencyKey, StringComparison.OrdinalIgnoreCase));
+            if (existingJob is not null)
+            {
+                if (!string.Equals(existingJob.Name, name.Trim(), StringComparison.Ordinal) || !string.Equals(existingJob.JobType, jobType.Trim(), StringComparison.Ordinal))
+                    throw new ErpException(409, ErrorCodes.IdempotencyConflict, "Idempotency key reused with different job payload.");
+                return existingJob;
+            }
         }
         var job = new ScheduledJob
         {
@@ -216,6 +230,14 @@ public sealed class JobService
     }
 
     public async Task<IReadOnlyList<ScheduledJob>> ListAsync(Guid tenantId, CancellationToken ct = default) => await _jobs.ListByTenantAsync(tenantId, ct);
+
+    private static bool IsValidCron(string cron)
+    {
+        var fields = cron.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (fields.Length != 5) return false;
+        var fieldPattern = new Regex(@"^(\*|\d+|\d+-\d+|\d+(,\d+)+)(/\d+)?$", RegexOptions.Compiled);
+        return fields.All(f => fieldPattern.IsMatch(f));
+    }
 
     public async Task<ScheduledJob> CancelAsync(Guid tenantId, Guid jobId, Guid? actorUserId, CancellationToken ct = default)
     {

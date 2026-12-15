@@ -110,6 +110,9 @@ public sealed class LocalizationService : ILocalizationService
         ["VALIDATION_REQUIRED"] = ("প্রয়োজনীয় ফিল্ড অনুপস্থিত।", "Required field is missing."),
         ["INVALID_EMAIL"] = ("ইমেইল ঠিকানাটি অবৈধ।", "Email address is invalid."),
         ["INVALID_ORG_TYPE"] = ("সাংগঠনিক ইউনিটের ধরনটি অবৈধ।", "Organization unit type is invalid.")
+        ,["PLAN_USER_LIMIT_EXCEEDED"] = ("টেন্যান্টের ব্যবহারকারী সীমা অতিক্রম করা হয়েছে।", "Tenant user limit has been exceeded.")
+        ,["APPROVAL_LIMIT_EXCEEDED"] = ("অনুমোদনের সীমা অতিক্রম করা হয়েছে।", "Approval limit has been exceeded.")
+        ,["ABAC_POLICY_DENIED"] = ("অ্যাক্সেস নীতির শর্ত পূরণ হয়নি।", "Access policy conditions were not met.")
     };
 
     private static string DefaultMessage(string locale, string code)

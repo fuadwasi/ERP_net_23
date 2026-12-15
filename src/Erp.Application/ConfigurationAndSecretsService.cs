@@ -66,7 +66,8 @@ public sealed class ConfigurationService
     public async Task<ResolvedConfigValue> ResolveAsync(Guid? tenantId, string key, string? branchReference = null, string? moduleReference = null, Guid? userId = null, CancellationToken ct = default)
     {
         var cacheTenantKey = tenantId?.ToString("D") ?? "platform";
-        return await _cache.GetOrCreateAsync(cacheTenantKey, "Configuration", $"config:{key}:{branchReference}:{moduleReference}:{userId}", async token =>
+        var cacheKeyHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(key))).ToLowerInvariant()[..16];
+        return await _cache.GetOrCreateAsync(cacheTenantKey, "Configuration", $"config:{cacheKeyHash}:{branchReference}:{moduleReference}:{userId}", async token =>
         {
             var definition = await _config.GetDefinitionAsync(key, token) ?? throw new ErpException(422, ErrorCodes.ValidationFailed, "Unknown configuration key.");
             var now = _clock.UtcNow;

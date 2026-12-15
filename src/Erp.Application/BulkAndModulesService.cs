@@ -11,6 +11,7 @@ public sealed class BulkImportService : IBulkImportFramework
     private readonly IImportExportCodec _codec;
     private readonly IUserRepository _users;
     private readonly ITenantMembershipRepository _memberships;
+    private readonly ITenantRepository _tenants;
     private readonly IRoleRepository _roles;
     private readonly IRoleAssignmentRepository _assignments;
     private readonly IOrganizationUnitRepository _orgUnits;
@@ -26,11 +27,11 @@ public sealed class BulkImportService : IBulkImportFramework
     private const int BackgroundThreshold = 500;
 
     public BulkImportService(IImportRepository imports, IExportRepository exports, IImportExportCodec codec,
-        IUserRepository users, ITenantMembershipRepository memberships, IRoleRepository roles, IRoleAssignmentRepository assignments,
+        IUserRepository users, ITenantMembershipRepository memberships, ITenantRepository tenants, IRoleRepository roles, IRoleAssignmentRepository assignments,
         IOrganizationUnitRepository orgUnits, IPasswordHasher hasher, ITokenService tokens, IBackgroundTaskQueue backgroundQueue,
         IAuditService audit, IUnitOfWork uow, IClock clock, ILocalizationService localization)
     {
-        _imports = imports; _exports = exports; _codec = codec; _users = users; _memberships = memberships; _roles = roles;
+        _imports = imports; _exports = exports; _codec = codec; _users = users; _memberships = memberships; _tenants = tenants; _roles = roles;
         _assignments = assignments; _orgUnits = orgUnits; _hasher = hasher; _tokens = tokens; _backgroundQueue = backgroundQueue;
         _audit = audit; _uow = uow; _clock = clock; _localization = localization;
     }
@@ -53,6 +54,17 @@ public sealed class BulkImportService : IBulkImportFramework
         }
         var rows = await _codec.ReadAsync(request.FileName ?? string.Empty, request.Content, ct);
         if (rows.Count > MaxRows) throw new ErpException(413, ErrorCodes.ValidationFailed, "Import exceeds 10,000 row limit.");
+        if (!request.DryRun && request.ImportType == "users")
+        {
+            var tenant = await _tenants.GetByIdAsync(request.TenantId, ct);
+            if (tenant is not null && tenant.MaxUsers > 0)
+            {
+                var currentMemberships = await _memberships.ListByTenantAsync(request.TenantId, ct);
+                var validUserRows = rows.Count(r => ValidateRow("users", r, 2).Count == 0);
+                if (currentMemberships.Count + validUserRows > tenant.MaxUsers)
+                    throw new ErpException(409, ErrorCodes.PlanUserLimitExceeded, $"Import would exceed tenant user limit of {tenant.MaxUsers}.");
+            }
+        }
         var batch = new ImportBatch
         {
             TenantId = request.TenantId,
@@ -129,11 +141,18 @@ public sealed class BulkImportService : IBulkImportFramework
         }
         else
         {
+            Dictionary<string, Guid>? orgUnitMap = null;
+            if (batch.ImportType == "organization-units")
+            {
+                orgUnitMap = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
+                foreach (var existingUnit in await _orgUnits.ListByTenantAsync(batch.TenantId, ct))
+                    orgUnitMap[existingUnit.Code] = existingUnit.Id;
+            }
             var committed = 0;
             foreach (var row in validRows)
             {
                 if (batch.ImportType == "users") await CommitUserRowAsync(batch, row, ct);
-                else await CommitOrgRowAsync(batch, row, ct);
+                else await CommitOrgRowAsync(batch, row, orgUnitMap!, ct);
                 committed++;
             }
             batch.CommittedRows = committed;
@@ -181,19 +200,24 @@ public sealed class BulkImportService : IBulkImportFramework
         if (role is not null) await _assignments.AddAsync(new RoleAssignment { TenantId = batch.TenantId, MembershipId = membership.Id, RoleId = role.Id, DataScope = "Own", CreatedAtUtc = _clock.UtcNow }, ct);
     }
 
-    private async Task CommitOrgRowAsync(ImportBatch batch, Dictionary<string, string> row, CancellationToken ct)
+    private async Task CommitOrgRowAsync(ImportBatch batch, Dictionary<string, string> row, Dictionary<string, Guid> unitMap, CancellationToken ct)
     {
         string Get(string n) => row.TryGetValue(n, out var v) ? v.Trim() : "";
         var type = Get("type"); var code = Get("code");
-        if (await _orgUnits.GetByCodeAsync(batch.TenantId, code, ct) is not null) return;
+        if (unitMap.ContainsKey(code) || await _orgUnits.GetByCodeAsync(batch.TenantId, code, ct) is not null) return;
         var parentCode = Get("parentCode");
         Guid? parentId = null;
         if (!string.IsNullOrWhiteSpace(parentCode))
         {
-            var parent = await _orgUnits.GetByCodeAsync(batch.TenantId, parentCode, ct);
-            parentId = parent?.Id;
+            if (unitMap.TryGetValue(parentCode, out var mappedParentId))
+                parentId = mappedParentId;
+            else
+            {
+                var parent = await _orgUnits.GetByCodeAsync(batch.TenantId, parentCode, ct);
+                parentId = parent?.Id;
+            }
         }
-        await _orgUnits.AddAsync(new OrganizationUnit
+        var unit = new OrganizationUnit
         {
             TenantId = batch.TenantId,
             Type = new[] { "BusinessUnit", "Branch", "Department", "Team" }.First(t => t.Equals(type, StringComparison.OrdinalIgnoreCase)),
@@ -202,7 +226,9 @@ public sealed class BulkImportService : IBulkImportFramework
             ParentId = parentId,
             IsActive = true,
             CreatedAtUtc = _clock.UtcNow
-        }, ct);
+        };
+        await _orgUnits.AddAsync(unit, ct);
+        unitMap[unit.Code] = unit.Id;
     }
 
     public async Task<ImportBatch?> GetStatusAsync(Guid tenantId, Guid batchId, CancellationToken ct = default)

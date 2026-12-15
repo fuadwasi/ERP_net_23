@@ -47,8 +47,10 @@ public static class EndpointsOps
         comm.MapGet("/email-queue", async (HttpContext ctx, EmailQueueAdminService svc, string? status, int page = 1, int pageSize = 20, CancellationToken ct = default) =>
         {
             await ctx.RequirePermissionAsync(Permissions.EmailQueueRead);
-            var list = await svc.ListQueueAsync(ctx.RequireTenant(), status, page, pageSize, ct);
-            return Results.Ok(new { items = list.Select(m => new { m.Id, m.TenantId, m.ToAddress, m.Subject, m.Status, m.Priority, m.TemplateKey, m.Locale, m.AttemptCount, m.MaxAttempts, m.ScheduledForUtc, m.AvailableAtUtc, m.CreatedAtUtc, m.SentAtUtc, m.IdempotencyKey }), page, pageSize, totalCount = list.Count });
+            var tenantId = ctx.RequireTenant();
+            var list = await svc.ListQueueAsync(tenantId, status, page, pageSize, ct);
+            var totalCount = await svc.CountQueueAsync(tenantId, status, ct);
+            return Results.Ok(new { items = list.Select(m => new { m.Id, m.TenantId, m.ToAddress, m.Subject, m.Status, m.Priority, m.TemplateKey, m.Locale, m.AttemptCount, m.MaxAttempts, m.ScheduledForUtc, m.AvailableAtUtc, m.CreatedAtUtc, m.SentAtUtc, m.IdempotencyKey }), page, pageSize, totalCount });
         });
         comm.MapGet("/email-queue/{id:guid}", async (Guid id, HttpContext ctx, EmailQueueAdminService svc, CancellationToken ct) =>
         {
@@ -186,7 +188,10 @@ public static class EndpointsOps
         legal.MapPost("/tenant-policy/validate", async (TenantPolicyCheckRequest req, HttpContext ctx, LegalService svc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.ConfigManage);
-            return Results.Ok(await svc.ValidateTenantPolicyAsync(ctx.RequireTenant(), req.RuleKey, req.Value, req.AsOfDate ?? DateOnly.FromDateTime(DateTime.UtcNow), ct));
+            var result = await svc.ValidateTenantPolicyAsync(ctx.RequireTenant(), req.RuleKey, req.Value, req.AsOfDate ?? DateOnly.FromDateTime(DateTime.UtcNow), ct);
+            if (!result.Allowed)
+                throw new ErpException(422, result.Code, result.Message, new { result.Allowed, result.Code, result.RuleKey, result.Version, result.RequiredMinimum });
+            return Results.Ok(result);
         });
         legal.MapGet("/calendars", async (HttpContext ctx, LegalService svc, CancellationToken ct) =>
         {
@@ -284,8 +289,11 @@ public static class EndpointsOps
         });
         wf.MapPost("/instances/{id:guid}/approve", async (Guid id, WorkflowDecisionRequest? req, HttpContext ctx, WorkflowService svc, ITenantContext tc, CancellationToken ct) =>
         {
+            var tenantId = ctx.RequireTenant();
             await ctx.RequirePermissionAsync(Permissions.WorkflowManage);
-            return Results.Ok(await svc.ApproveAsync(ctx.RequireTenant(), id, tc.UserId!.Value, req?.Comment, ct));
+            var instance = await svc.GetInstanceAsync(tenantId, id, ct);
+            await ctx.RequirePermissionAsync(Permissions.WorkflowManage, amount: instance.Amount);
+            return Results.Ok(await svc.ApproveAsync(tenantId, id, tc.UserId!.Value, req?.Comment, ct));
         });
         wf.MapPost("/instances/{id:guid}/reject", async (Guid id, WorkflowDecisionRequest req, HttpContext ctx, WorkflowService svc, ITenantContext tc, CancellationToken ct) =>
         {
@@ -312,12 +320,12 @@ public static class EndpointsOps
         var docs = app.MapGroup("/api/v1/documents");
         docs.MapGet("", async (HttpContext ctx, DocumentService svc, CancellationToken ct) =>
         {
-            await ctx.RequirePermissionAsync(Permissions.DocumentsRead);
+            await ctx.RequirePermissionAsync(Permissions.DocumentsRead, resourceType: "Document");
             return Results.Ok(await svc.ListAsync(ctx.RequireTenant(), ct));
         });
         docs.MapPost("", async (HttpContext ctx, DocumentService svc, ITenantContext tc, CancellationToken ct) =>
         {
-            await ctx.RequirePermissionAsync(Permissions.DocumentsManage);
+            await ctx.RequirePermissionAsync(Permissions.DocumentsManage, resourceType: "Document");
             if (!ctx.Request.HasFormContentType) throw new ErpException(422, ErrorCodes.ValidationFailed, "Multipart form data required.");
             var form = await ctx.Request.ReadFormAsync(ct);
             var file = form.Files.FirstOrDefault() ?? throw new ErpException(422, ErrorCodes.ValidationFailed, "File is required.");
@@ -328,23 +336,23 @@ public static class EndpointsOps
         });
         docs.MapGet("/{id:guid}/download", async (Guid id, HttpContext ctx, DocumentService svc, ITenantContext tc, CancellationToken ct) =>
         {
-            await ctx.RequirePermissionAsync(Permissions.DocumentsRead);
+            await ctx.RequirePermissionAsync(Permissions.DocumentsRead, resourceType: "Document", resourceId: id.ToString());
             var d = await svc.DownloadAsync(ctx.RequireTenant(), id, tc.UserId, ct);
             return Results.File(d.Content, d.ContentType, d.FileName);
         });
         docs.MapGet("/{id:guid}/versions", async (Guid id, HttpContext ctx, DocumentService svc, CancellationToken ct) =>
         {
-            await ctx.RequirePermissionAsync(Permissions.DocumentsRead);
+            await ctx.RequirePermissionAsync(Permissions.DocumentsRead, resourceType: "Document", resourceId: id.ToString());
             return Results.Ok(await svc.ListVersionsAsync(ctx.RequireTenant(), id, ct));
         });
         docs.MapPost("/{id:guid}/legal-hold", async (Guid id, LegalHoldRequest req, HttpContext ctx, DocumentService svc, ITenantContext tc, CancellationToken ct) =>
         {
-            await ctx.RequirePermissionAsync(Permissions.DocumentsManage);
+            await ctx.RequirePermissionAsync(Permissions.DocumentsManage, resourceType: "Document", resourceId: id.ToString());
             return Results.Ok(await svc.SetLegalHoldAsync(ctx.RequireTenant(), id, req.Hold, tc.UserId, ct));
         });
         docs.MapDelete("/{id:guid}", async (Guid id, HttpContext ctx, DocumentService svc, ITenantContext tc, CancellationToken ct) =>
         {
-            await ctx.RequirePermissionAsync(Permissions.DocumentsManage);
+            await ctx.RequirePermissionAsync(Permissions.DocumentsManage, resourceType: "Document", resourceId: id.ToString());
             await svc.DeleteAsync(ctx.RequireTenant(), id, tc.UserId, ct);
             return Results.Ok(new { deleted = true });
         });
@@ -445,9 +453,10 @@ public static class EndpointsOps
             await ctx.RequirePermissionAsync(Permissions.EntitlementsManage);
             return Results.Ok(await svc.SetEntitlementAsync(ctx.RequireTenant(), req.FeatureKey, req.IsEnabled, req.Limit, req.Source, req.ExpiresAtUtc, tc.UserId, ct));
         });
-        intg.MapGet("/search", async (HttpContext ctx, IntegrationService svc, IAuthorizationService authz, string q, int limit = 20, CancellationToken ct = default) =>
+        intg.MapGet("/search", async (HttpContext ctx, IntegrationService svc, IAuthorizationService authz, string? q, int limit = 20, CancellationToken ct = default) =>
         {
             await ctx.RequireAuthAsync();
+            if (string.IsNullOrWhiteSpace(q)) throw new ErpException(422, ErrorCodes.ValidationFailed, "Search query is required.");
             var tenantId = ctx.RequireTenant();
             var tc = ctx.RequestServices.GetRequiredService<ITenantContext>();
             var types = new List<string>();
@@ -456,7 +465,7 @@ public static class EndpointsOps
             if (await authz.HasPermissionAsync(tenantId, tc.UserId, tc.MembershipId, Permissions.DocumentsRead, ct)) types.Add("Document");
             if (await authz.HasPermissionAsync(tenantId, tc.UserId, tc.MembershipId, Permissions.LegalRead, ct)) types.Add("LegalRule");
             if (types.Count == 0) throw new ErpException(403, ErrorCodes.PermissionDenied, "No search permissions.");
-            return Results.Ok(await svc.SearchAsync(tenantId, q, limit, types, ct));
+            return Results.Ok(await svc.SearchAsync(tenantId, q!, limit, types, ct));
         });
         intg.MapGet("/notifications", async (HttpContext ctx, IntegrationService svc, ITenantContext tc, CancellationToken ct) =>
         {

@@ -198,7 +198,9 @@ public sealed class AuthService
         var secret = _protector.Unprotect(user.MfaSecretProtected);
         if (!TotpHelper.VerifyCode(secret, code.Trim(), _clock.UtcNow))
             throw new ErpException(401, ErrorCodes.Unauthenticated, "Invalid MFA code.");
-        user.MfaEnabled = true; user.UpdatedAtUtc = _clock.UtcNow;
+        user.MfaEnabled = true;
+        user.SecurityStamp = Guid.NewGuid().ToString("N");
+        user.UpdatedAtUtc = _clock.UtcNow;
         await _users.UpdateAsync(user, ct);
         await _uow.SaveChangesAsync(ct);
         await _audit.AppendAsync(null, "auth.mfa.verify", "User", user.Id.ToString(), actorUserId: user.Id, ct: ct);
@@ -253,7 +255,8 @@ public sealed class AuthService
         return true;
     }
 
-    public async Task<IReadOnlyList<UserSession>> ListSessionsAsync(Guid userId, CancellationToken ct = default) => await _sessions.ListByUserAsync(userId, ct);
+    public async Task<IReadOnlyList<UserSession>> ListSessionsAsync(Guid userId, CancellationToken ct = default)
+        => (await _sessions.ListByUserAsync(userId, ct)).Where(s => !s.RevokedAtUtc.HasValue && s.ExpiresAtUtc > _clock.UtcNow).ToList();
 
     public async Task RevokeSessionAsync(Guid userId, Guid sessionId, CancellationToken ct = default)
     {

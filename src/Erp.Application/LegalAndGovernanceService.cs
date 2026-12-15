@@ -133,7 +133,8 @@ public sealed class LegalService : ILegalRuleProvider, IStatutoryCalendarProvide
                 foreach (var p in doc.RootElement.EnumerateObject()) labels[p.Name] = p.Value.ToString();
             }
             catch { }
-            return new ResolvedLegalRule(ruleKey, selected.Id, selected.Version, selected.EffectiveFrom, selected.EffectiveTo, parameters, labels, DomainConstants.NotLegalAdviceDisclaimer);
+            var selectedSignoffs = (await _legal.ListSignoffsAsync(tenantId, token)).Where(s => s.RuleVersionId == selected.Id).ToList();
+            return new ResolvedLegalRule(ruleKey, selected.Id, selected.Version, selected.EffectiveFrom, selected.EffectiveTo, parameters, labels, DomainConstants.NotLegalAdviceDisclaimer, selectedSet?.LegalSourceTitle, selected.LegalReviewReference, selectedSignoffs);
         }, new CachePolicy(300), ct);
     }
 
@@ -263,7 +264,7 @@ public sealed class SupportAccessService
         if (string.IsNullOrWhiteSpace(purpose)) throw new ErpException(422, ErrorCodes.ValidationFailed, "Support access purpose is required.");
         var engineer = await _users.GetByIdAsync(supportEngineerUserId, ct) ?? throw new ErpException(422, ErrorCodes.ValidationFailed, "Support engineer user not found.");
         if (!engineer.IsPlatformAdmin) throw new ErpException(422, ErrorCodes.ValidationFailed, "Support engineer must be a platform support user.");
-        var expiry = expiresAtUtc ?? _clock.UtcNow.AddHours(2);
+        var expiry = (expiresAtUtc ?? _clock.UtcNow.AddHours(2)).ToUniversalTime();
         if (expiry <= _clock.UtcNow) throw new ErpException(422, ErrorCodes.ValidationFailed, "Expiry must be in the future.");
         var grant = new SupportAccessGrant { TenantId = tenantId, SupportEngineerUserId = supportEngineerUserId, RequestedByUserId = requestedByUserId, Purpose = purpose.Trim(), ScopePermissionsCsv = string.Join(',', scopePermissions ?? []), StartsAtUtc = _clock.UtcNow, ExpiresAtUtc = expiry, Status = "Pending", CreatedAtUtc = _clock.UtcNow };
         await _grants.AddAsync(grant, ct);
@@ -433,7 +434,12 @@ public sealed class DataGovernanceService
     public async Task<TenantExportDownload> DownloadExportAsync(Guid tenantId, Guid exportId, string token, Guid? actorUserId, CancellationToken ct = default)
     {
         var export = await _exports.GetByIdAsync(exportId, ct);
-        if (export is null || export.TenantId != tenantId || export.Status != "Completed") throw new ErpException(404, ErrorCodes.NotFound, "Export not found.");
+        if (export is not null && export.TenantId != tenantId)
+        {
+            await _audit.AppendAsync(tenantId, "data-export.download.denied", "ExportRequest", exportId.ToString(), outcome: "Denied", actorUserId: actorUserId, details: new { requestedExportId = exportId, reason = "tenant_mismatch" }, ct: ct);
+            throw new ErpException(404, ErrorCodes.NotFound, "Export not found.");
+        }
+        if (export is null || export.Status != "Completed") throw new ErpException(404, ErrorCodes.NotFound, "Export not found.");
         if (export.ConsumedAtUtc.HasValue || !export.ExpiresAtUtc.HasValue || export.ExpiresAtUtc <= _clock.UtcNow)
         {
             await _audit.AppendAsync(tenantId, "data-export.download.denied", "ExportRequest", export.Id.ToString(), outcome: "Denied", actorUserId: actorUserId, ct: ct);

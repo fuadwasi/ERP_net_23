@@ -8,10 +8,14 @@ public static class EndpointsOrgAuthConfig
     public static void MapOrgAuthConfig(this WebApplication app)
     {
         var org = app.MapGroup("/api/v1/org");
-        org.MapGet("/units", async (HttpContext ctx, OrganizationService svc, CancellationToken ct) =>
+        org.MapGet("/units", async (HttpContext ctx, OrganizationService svc, AuthorizationService authzService, ITenantContext tc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.OrganizationRead);
-            return Results.Ok(await svc.ListUnitsAsync(ctx.RequireTenant(), ct));
+            var tenantId = ctx.RequireTenant();
+            var units = await svc.ListUnitsAsync(tenantId, ct);
+            var allowedIds = await authzService.GetAllowedOrganizationUnitIdsAsync(tenantId, tc.MembershipId, ct);
+            if (allowedIds is not null) units = units.Where(u => allowedIds.Contains(u.Id)).ToList();
+            return Results.Ok(units);
         });
         org.MapPost("/units", async (CreateOrgUnitRequest req, HttpContext ctx, OrganizationService svc, ITenantContext tc, CancellationToken ct) =>
         {
@@ -131,8 +135,17 @@ public static class EndpointsOrgAuthConfig
         });
         cfg.MapPut("/values", async (ConfigSetRequest req, HttpContext ctx, ConfigurationService svc, ITenantContext tc, CancellationToken ct) =>
         {
-            await ctx.RequirePermissionAsync(Permissions.ConfigManage);
-            Guid? tenantId = req.Scope == "Platform" ? null : ctx.RequireTenant();
+            Guid? tenantId;
+            if (string.Equals(req.Scope, "Platform", StringComparison.OrdinalIgnoreCase))
+            {
+                await ctx.RequirePlatformAdminAsync();
+                tenantId = null;
+            }
+            else
+            {
+                await ctx.RequirePermissionAsync(Permissions.ConfigManage);
+                tenantId = ctx.RequireTenant();
+            }
             var value = await svc.SetValueAsync(tenantId, req.Key, req.Scope, req.ScopeReference ?? string.Empty, req.Value, req.EffectiveFromUtc, tc.UserId, ct);
             return Results.Ok(new { value.Id, value.Key, value.Scope, value.ScopeReference, value.Value, value.EffectiveFromUtc, value.EffectiveToUtc, value.Version });
         });

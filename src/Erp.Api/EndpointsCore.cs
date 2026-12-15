@@ -138,6 +138,11 @@ public static class EndpointsCore
             await ctx.RequirePermissionAsync(Permissions.TenantsManage);
             return Results.Ok(await svc.GetUsageAsync(id, ct));
         });
+        tenants.MapGet("/platform/audit", async (HttpContext ctx, IAuditService audit, int limit = 200, CancellationToken ct = default) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.TenantsManage);
+            return Results.Ok(await audit.ListAsync(null, Math.Clamp(limit, 1, 200), ct: ct));
+        });
         tenants.MapPost("/tenants/{id:guid}/provision", async (Guid id, ProvisionTenantRequest req, HttpContext ctx, TenantService svc, ITenantContext tc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.TenantsManage);
@@ -264,28 +269,30 @@ public static class EndpointsCore
             var grant = await svc.RevokeAsync(ctx.RequireTenant(), id, tc.UserId ?? Guid.Empty, req.Reason, ct);
             return Results.Ok(new { grant.Id, grant.Status, grant.RevokedAtUtc });
         });
-        support.MapPost("/support-access/grants/{id:guid}/assume", async (Guid id, HttpContext ctx, SupportAccessService svc, ITokenService tokens, IUserRepository users, ITenantContext tc, CancellationToken ct) =>
+        support.MapPost("/support-access/grants/{id:guid}/assume", async (Guid id, HttpContext ctx, SupportAccessService svc, ITokenService tokens, IUserRepository users, IAuditService audit, ITenantContext tc, CancellationToken ct) =>
         {
             await ctx.RequireAuthAsync();
             var grant = await svc.GetAsync(tc.TenantId ?? throw new ErpException(403, ErrorCodes.TenantMismatch, "Tenant context required."), id, ct);
-            // allow assuming by grant id when platform engineer has no tenant context? request uses tenant from grant? We require tenant context via query/header; support flow uses platform endpoint below.
+            if (grant.SupportEngineerUserId != tc.UserId!.Value) throw new ErpException(403, ErrorCodes.PermissionDenied, "Only the assigned support engineer can assume this grant.", null, preserveMessage: true);
             var active = await svc.ValidateActiveAsync(grant.TenantId, id, tc.UserId!.Value, Permissions.UsersRead, ct);
             if (!active) throw new ErpException(403, ErrorCodes.SupportGrantExpired, "Support grant is expired or revoked.");
             var user = await users.GetByIdAsync(tc.UserId!.Value, ct) ?? throw new ErpException(401, ErrorCodes.Unauthenticated, "User not found.");
             var expiry = DateTime.UtcNow.AddMinutes(15);
             var access = tokens.GenerateAccessToken(user, grant.TenantId, null, tc.SessionId, false, grant.Id, expiry);
+            await audit.AppendAsync(grant.TenantId, "support.assume", "SupportAccessGrant", grant.Id.ToString(), actorUserId: tc.UserId, details: new { grant.Id, scope = grant.ScopePermissionsCsv, expiresAtUtc = expiry }, ct: ct);
             return Results.Ok(new { accessToken = access, expiresAtUtc = expiry, tenantId = grant.TenantId, supportGrantId = grant.Id });
         });
-        support.MapPost("/platform/support-access/grants/{id:guid}/assume", async (Guid id, Guid tenantId, HttpContext ctx, SupportAccessService svc, ITokenService tokens, IUserRepository users, ITenantContext tc, CancellationToken ct) =>
+        support.MapPost("/platform/support-access/grants/{id:guid}/assume", async (Guid id, Guid tenantId, HttpContext ctx, SupportAccessService svc, ITokenService tokens, IUserRepository users, IAuditService audit, ITenantContext tc, CancellationToken ct) =>
         {
             await ctx.RequireAuthAsync();
             var grant = await svc.GetAsync(tenantId, id, ct);
-            if (grant.SupportEngineerUserId != tc.UserId!.Value) throw new ErpException(403, ErrorCodes.PermissionDenied, "Only the assigned support engineer can assume this grant.");
+            if (grant.SupportEngineerUserId != tc.UserId!.Value) throw new ErpException(403, ErrorCodes.PermissionDenied, "Only the assigned support engineer can assume this grant.", null, preserveMessage: true);
             var active = await svc.ValidateActiveAsync(tenantId, id, tc.UserId!.Value, Permissions.UsersRead, ct);
             if (!active) throw new ErpException(403, ErrorCodes.SupportGrantExpired, "Support grant is expired or revoked.");
             var user = await users.GetByIdAsync(tc.UserId!.Value, ct) ?? throw new ErpException(401, ErrorCodes.Unauthenticated, "User not found.");
             var expiry = DateTime.UtcNow.AddMinutes(15);
             var access = tokens.GenerateAccessToken(user, grant.TenantId, null, tc.SessionId, false, grant.Id, expiry);
+            await audit.AppendAsync(grant.TenantId, "support.assume", "SupportAccessGrant", grant.Id.ToString(), actorUserId: tc.UserId, details: new { grant.Id, scope = grant.ScopePermissionsCsv, expiresAtUtc = expiry }, ct: ct);
             return Results.Ok(new { accessToken = access, expiresAtUtc = expiry, tenantId = grant.TenantId, supportGrantId = grant.Id });
         });
     }

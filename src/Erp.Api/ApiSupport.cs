@@ -84,7 +84,7 @@ public sealed class RequestObservabilityMiddleware
 {
     private readonly RequestDelegate _next;
     public RequestObservabilityMiddleware(RequestDelegate next) { _next = next; }
-    public async Task InvokeAsync(HttpContext context)
+    public async Task InvokeAsync(HttpContext context, ApiMetrics metrics)
     {
         var correlationId = context.Request.Headers["X-Correlation-Id"].FirstOrDefault();
         if (string.IsNullOrWhiteSpace(correlationId)) correlationId = Guid.NewGuid().ToString("N");
@@ -116,7 +116,19 @@ public sealed class RequestObservabilityMiddleware
             catch { resolved = "en"; }
             context.Response.Headers["X-Resolved-Locale"] = resolved;
         });
-        await _next(context);
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            await _next(context);
+        }
+        finally
+        {
+            sw.Stop();
+            metrics.Increment("requests.total");
+            metrics.Increment($"requests.{context.Request.Method}");
+            metrics.Increment($"status.{context.Response.StatusCode}");
+            metrics.Increment("duration.ms", sw.ElapsedMilliseconds);
+        }
     }
 }
 
@@ -131,11 +143,19 @@ public sealed class ApiExceptionMiddleware
         try { await _next(context); }
         catch (ErpException ex)
         {
-            await WriteErrorAsync(context, ex.StatusCode, ex.Code, ex.Message, ex.Details);
+            await WriteErrorAsync(context, ex.StatusCode, ex.Code, ex.Message, ex.Details, ex.PreserveMessage);
         }
         catch (UnauthorizedAccessException)
         {
             await WriteErrorAsync(context, 401, ErrorCodes.Unauthenticated, "Authentication is required.", null);
+        }
+        catch (BadHttpRequestException ex)
+        {
+            await WriteErrorAsync(context, ex.StatusCode >= 400 && ex.StatusCode < 600 ? ex.StatusCode : 400, "BAD_REQUEST", "Malformed request payload.", null);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            await WriteErrorAsync(context, 400, "BAD_REQUEST", "Malformed JSON payload.", null);
         }
         catch (Exception ex)
         {
@@ -144,12 +164,14 @@ public sealed class ApiExceptionMiddleware
         }
     }
 
-    public static async Task WriteErrorAsync(HttpContext context, int statusCode, string code, string fallback, object? details)
+    public static async Task WriteErrorAsync(HttpContext context, int statusCode, string code, string fallback, object? details, bool preserveMessage = false)
     {
         if (context.Response.HasStarted) return;
+        var correlationId = context.Items["CorrelationId"]?.ToString() ?? context.TraceIdentifier;
         context.Response.Clear();
         context.Response.StatusCode = statusCode;
         context.Response.ContentType = "application/json; charset=utf-8";
+        context.Response.Headers["X-Correlation-Id"] = correlationId;
         context.Response.Headers["Content-Security-Policy"] = "default-src 'self'";
         context.Response.Headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains";
         context.Response.Headers["X-Content-Type-Options"] = "nosniff";
@@ -160,7 +182,7 @@ public sealed class ApiExceptionMiddleware
         {
             var loc = context.RequestServices.GetService<ILocalizationService>();
             var tc = context.RequestServices.GetService<ITenantContext>();
-            if (loc is not null)
+            if (loc is not null && !preserveMessage)
             {
                 var explicitLocale = context.Request.Headers["X-Locale"].ToString();
                 var acceptLanguage = context.Request.Headers["Accept-Language"].ToString();
@@ -169,7 +191,7 @@ public sealed class ApiExceptionMiddleware
             }
         }
         catch { localized = fallback; }
-        var payload = new { code, message = localized, details, correlationId = context.Items["CorrelationId"]?.ToString() ?? context.TraceIdentifier };
+        var payload = new { code, message = localized, details, correlationId };
         await context.Response.WriteAsync(JsonSerializer.Serialize(payload, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }));
     }
 }
@@ -258,6 +280,49 @@ public sealed class ApiMetrics
     public IDictionary<string, long> Snapshot() => _counters.ToDictionary(k => k.Key, v => v.Value);
 }
 
+public sealed class EntitlementGateMiddleware
+{
+    private readonly RequestDelegate _next;
+    private static readonly (string Prefix, string FeatureKey)[] GateMap =
+    {
+        ("/api/v1/documents", "module:core.documents"),
+        ("/api/v1/legal", "module:core.legal"),
+        ("/api/v1/org", "module:core.organization"),
+        ("/api/v1/audit", "module:core.audit"),
+        ("/api/v1/communications", "module:core.communication"),
+        ("/api/v1/email-queue", "module:core.communication"),
+        ("/api/v1/email", "module:core.communication"),
+        ("/api/v1/localization", "module:core.localization"),
+        ("/api/v1/workflow", "module:core.workflow"),
+        ("/api/v1/users", "module:core.identity"),
+        ("/api/v1/invitations", "module:core.identity")
+    };
+    public EntitlementGateMiddleware(RequestDelegate next) { _next = next; }
+
+    public async Task InvokeAsync(HttpContext context, IEntitlementRepository entitlements)
+    {
+        if (context.User.Identity?.IsAuthenticated == true)
+        {
+            var tc = context.RequestServices.GetRequiredService<ITenantContext>();
+            if (tc.TenantId.HasValue && !tc.SupportGrantId.HasValue)
+            {
+                var path = context.Request.Path.Value ?? string.Empty;
+                var match = GateMap.FirstOrDefault(x => path.StartsWith(x.Prefix, StringComparison.OrdinalIgnoreCase));
+                if (match.FeatureKey is not null)
+                {
+                    var entitlement = await entitlements.GetAsync(tc.TenantId.Value, match.FeatureKey, context.RequestAborted);
+                    if (entitlement is not null && (!entitlement.IsEnabled || (entitlement.ExpiresAtUtc.HasValue && entitlement.ExpiresAtUtc.Value <= DateTime.UtcNow)))
+                    {
+                        await ApiExceptionMiddleware.WriteErrorAsync(context, 403, ErrorCodes.EntitlementRequired, "This feature is not enabled for this tenant.", null);
+                        return;
+                    }
+                }
+            }
+        }
+        await _next(context);
+    }
+}
+
 public static class ApiHelpers
 {
     public static Guid RequireTenant(this HttpContext context)
@@ -281,7 +346,17 @@ public static class ApiHelpers
         await Task.CompletedTask;
     }
 
-    public static async Task RequirePermissionAsync(this HttpContext context, string permission, decimal? amount = null)
+    public static async Task RequirePlatformAdminAsync(this HttpContext context)
+    {
+        await context.RequireAuthAsync();
+        var tc = context.RequestServices.GetRequiredService<ITenantContext>();
+        var users = context.RequestServices.GetRequiredService<IUserRepository>();
+        var user = await users.GetByIdAsync(tc.UserId!.Value);
+        if (user is null || !user.IsPlatformAdmin) throw new ErpException(403, ErrorCodes.PlatformAccessRequired, "Platform administrator access is required.");
+        if (!user.MfaEnabled) throw new ErpException(403, ErrorCodes.MfaRequired, "MFA enrollment and verification is required for administrator accounts.");
+    }
+
+    public static async Task RequirePermissionAsync(this HttpContext context, string permission, decimal? amount = null, string? resourceType = null, string? resourceId = null)
     {
         await context.RequireAuthAsync();
         var tc = context.RequestServices.GetRequiredService<ITenantContext>();
@@ -295,7 +370,7 @@ public static class ApiHelpers
         }
         var tenantId = tc.TenantId ?? throw new ErpException(403, ErrorCodes.TenantMismatch, "Tenant context is required.");
         var authz = context.RequestServices.GetRequiredService<IAuthorizationService>();
-        var decision = await authz.AuthorizeAsync(tenantId, tc.UserId!.Value, tc.MembershipId, permission, amount: amount);
+        var decision = await authz.AuthorizeAsync(tenantId, tc.UserId!.Value, tc.MembershipId, permission, resourceType: resourceType, resourceId: resourceId, amount: amount);
         if (!decision.Allowed)
         {
             var status = decision.Code == ErrorCodes.Unauthenticated ? 401 : 403;

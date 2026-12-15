@@ -191,12 +191,14 @@ public class EmailLegalLocalizationApiTests
         var set = await _fx.PostJsonAsync("/api/v1/legal/rule-sets", new { code, jurisdiction = "BD", legalSourceTitle = "Bangladesh Labour Act, 2006", name = "Minimum Leave Rule" }, demo);
         var version = await _fx.PostJsonAsync($"/api/v1/legal/rule-sets/{set.GetProperty("id").GetString()}/versions", new { version = 1, effectiveFrom = "2026-01-01", parametersJson = "{\"annualLeaveDaysMin\":20}", labelsJson = "{}", status = "Draft" }, demo);
         await ApproveRuleVersionWithSignoffAsync(demo, version.GetProperty("id").GetString()!, "LR-MIN-1");
-        var rejected = await _fx.PostJsonAsync("/api/v1/legal/tenant-policy/validate", new { ruleKey = code, value = 15, asOfDate = "2026-06-01" }, demo);
-        Assert.False(rejected.GetProperty("allowed").GetBoolean());
+        var rejectedResponse = await _fx.SendAsync(HttpMethod.Post, "/api/v1/legal/tenant-policy/validate", new { ruleKey = code, value = 15, asOfDate = "2026-06-01" }, demo);
+        Assert.Equal((HttpStatusCode)422, rejectedResponse.StatusCode);
+        var rejected = JsonSerializer.Deserialize<JsonElement>(await rejectedResponse.Content.ReadAsStringAsync());
         Assert.Equal(ErrorCodes.LegalMinimumViolation, rejected.GetProperty("code").GetString());
-        Assert.Equal(code, rejected.GetProperty("ruleKey").GetString());
-        Assert.Equal(1, rejected.GetProperty("version").GetInt32());
-        Assert.Equal(20, rejected.GetProperty("requiredMinimum").GetDecimal());
+        Assert.False(rejected.GetProperty("details").GetProperty("allowed").GetBoolean());
+        Assert.Equal(code, rejected.GetProperty("details").GetProperty("ruleKey").GetString());
+        Assert.Equal(1, rejected.GetProperty("details").GetProperty("version").GetInt32());
+        Assert.Equal(20, rejected.GetProperty("details").GetProperty("requiredMinimum").GetDecimal());
         var accepted = await _fx.PostJsonAsync("/api/v1/legal/tenant-policy/validate", new { ruleKey = code, value = 25, asOfDate = "2026-06-01" }, demo);
         Assert.True(accepted.GetProperty("allowed").GetBoolean());
     }

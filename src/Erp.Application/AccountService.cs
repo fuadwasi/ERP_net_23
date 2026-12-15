@@ -38,6 +38,7 @@ public sealed class AccountService
             throw new ErpException(422, ErrorCodes.ValidationFailed, "Invalid data scope.");
         var role = await _roles.GetByIdAsync(roleId, ct) ?? throw new ErpException(422, ErrorCodes.ValidationFailed, "Role not found.");
         if (role.TenantId.HasValue && role.TenantId.Value != tenantId) throw new ErpException(403, ErrorCodes.Forbidden, "Role belongs to another tenant.");
+        var tenant = await _tenants.GetByIdAsync(tenantId, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "Tenant not found.");
         var recipient = string.IsNullOrWhiteSpace(email) ? $"{employeeId}@employees.local" : email.Trim();
         var normalized = _tokens.NormalizeEmail(recipient);
         var user = await _users.GetByNormalizedEmailAsync(normalized, ct);
@@ -65,6 +66,9 @@ public sealed class AccountService
         var membership = await _memberships.GetByTenantAndUserAsync(tenantId, user.Id, ct);
         if (membership is null)
         {
+            var currentMemberships = await _memberships.ListByTenantAsync(tenantId, ct);
+            if (tenant.MaxUsers > 0 && currentMemberships.Count >= tenant.MaxUsers)
+                throw new ErpException(409, ErrorCodes.PlanUserLimitExceeded, $"Tenant user limit of {tenant.MaxUsers} has been reached.");
             membership = new TenantMembership
             {
                 TenantId = tenantId,
@@ -93,7 +97,6 @@ public sealed class AccountService
             CreatedAtUtc = _clock.UtcNow
         };
         await _invitations.AddAsync(invitation, ct);
-        var tenant = await _tenants.GetByIdAsync(tenantId, ct);
         await _communication.EnqueueLocalizedAsync(tenantId, recipient, user.DisplayName, user.PreferredLanguage, "Invite",
             new Dictionary<string, string> { ["name"] = user.DisplayName, ["tenant"] = tenant?.Name ?? "ERP_net_23", ["token"] = rawToken, ["expires"] = "7 days" },
             idempotencyKey: "invite-" + invitation.Id, createdByUserId: actorUserId, priority: 8, deferSave: true, ct: ct);
@@ -130,6 +133,9 @@ public sealed class AccountService
             invitation.Status = "Expired"; await _invitations.UpdateAsync(invitation, ct); await _uow.SaveChangesAsync(ct);
             throw new ErpException(410, ErrorCodes.InvitationExpired, "Invitation expired.");
         }
+        var tenant = await _tenants.GetByIdAsync(invitation.TenantId, ct);
+        if (tenant is null || tenant.Status != Statuses.TenantActive)
+            throw new ErpException(403, ErrorCodes.Forbidden, "Tenant is not active.");
         var passwordErrors = PasswordPolicy.Validate(password);
         if (passwordErrors.Count > 0)
         {

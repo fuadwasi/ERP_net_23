@@ -164,15 +164,15 @@ public sealed class EmailQueueAdminService
         if (string.IsNullOrWhiteSpace(fromAddress)) throw new ErpException(422, ErrorCodes.ValidationFailed, "From address is required.");
         var existing = (await _providers.ListByTenantAsync(tenantId, ct)).FirstOrDefault(p => p.IsDefault && p.IsActive);
         EmailProviderConfiguration config;
-        if (existing is null)
+        var isNew = existing is null;
+        if (isNew)
         {
             config = new EmailProviderConfiguration { TenantId = tenantId, IsDefault = true, IsActive = true };
-            existing = config;
-            await _providers.AddAsync(config, ct);
         }
-        else config = existing;
+        else config = existing!;
         config.Host = host; config.Port = port; config.UseTls = useTls; config.Username = username; config.FromAddress = fromAddress; config.FromName = fromName; config.ReplyTo = replyTo; config.SecretReferenceId = secretReferenceId; config.MaxPerCycle = maxPerCycle > 0 ? maxPerCycle : 50;
-        await _providers.UpdateAsync(config, ct);
+        if (isNew) await _providers.AddAsync(config, ct);
+        else await _providers.UpdateAsync(config, ct);
         await _uow.SaveChangesAsync(ct);
         await _audit.AppendAsync(tenantId, "email.provider.save", "EmailProviderConfiguration", config.Id.ToString(), actorUserId: actorUserId, details: new { host, port, useTls, fromAddress, secretReferenceId }, ct: ct);
         return config;
@@ -181,6 +181,7 @@ public sealed class EmailQueueAdminService
     public async Task<IReadOnlyList<EmailProviderConfiguration>> ListProvidersAsync(Guid tenantId, CancellationToken ct = default) => await _providers.ListByTenantAsync(tenantId, ct);
 
     public async Task<IReadOnlyList<EmailQueueMessage>> ListQueueAsync(Guid tenantId, string? status, int page, int pageSize, CancellationToken ct = default) => await _queue.ListAsync(tenantId, status, page, pageSize, ct);
+    public async Task<int> CountQueueAsync(Guid tenantId, string? status, CancellationToken ct = default) => await _queue.CountAsync(tenantId, status, ct);
 
     public async Task<object> InspectAsync(Guid tenantId, Guid messageId, CancellationToken ct = default)
     {

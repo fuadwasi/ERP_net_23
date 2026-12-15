@@ -39,6 +39,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     };
 });
 builder.Services.AddAuthorization();
+builder.Services.Configure<Microsoft.AspNetCore.Routing.RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
 var permitLimit = Math.Max(1, builder.Configuration.GetValue("RateLimit:PermitLimit", 10000));
 var windowSeconds = Math.Max(1, builder.Configuration.GetValue("RateLimit:WindowSeconds", 60));
 builder.Services.AddRateLimiter(options =>
@@ -71,6 +72,7 @@ app.UseCors();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseMiddleware<TenantContextMiddleware>();
+app.UseMiddleware<EntitlementGateMiddleware>();
 app.UseAuthorization();
 app.MapOpenApi();
 ErpEndpoints.MapAll(app);

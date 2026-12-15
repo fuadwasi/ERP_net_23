@@ -213,6 +213,7 @@ public interface IEmailQueueRepository
     Task<EmailQueueMessage?> GetByIdAsync(Guid id, CancellationToken ct = default);
     Task<EmailQueueMessage?> GetByIdWithTenantAsync(Guid tenantId, Guid id, CancellationToken ct = default);
     Task<IReadOnlyList<EmailQueueMessage>> ListAsync(Guid tenantId, string? status = null, int page = 1, int pageSize = 20, CancellationToken ct = default);
+    Task<int> CountAsync(Guid tenantId, string? status = null, CancellationToken ct = default);
     Task<EmailQueueMessage?> FindByIdempotencyAsync(Guid tenantId, string idempotencyKey, CancellationToken ct = default);
     Task AddAsync(EmailQueueMessage message, CancellationToken ct = default);
     Task UpdateAsync(EmailQueueMessage message, CancellationToken ct = default);

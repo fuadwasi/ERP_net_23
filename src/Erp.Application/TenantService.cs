@@ -45,7 +45,12 @@ public sealed class TenantService
     public async Task<Tenant> RegisterAsync(string code, string name, string legalName, string? registrationDetails, string? domain, Guid? actorUserId, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(name))
-            throw new ErpException(422, ErrorCodes.ValidationFailed, "Tenant code and name are required.");
+        {
+            var errors = new List<object>();
+            if (string.IsNullOrWhiteSpace(code)) errors.Add(new { field = "code", code = "VALIDATION_REQUIRED", message = "Tenant code is required." });
+            if (string.IsNullOrWhiteSpace(name)) errors.Add(new { field = "name", code = "VALIDATION_REQUIRED", message = "Tenant name is required." });
+            throw new ErpException(422, ErrorCodes.ValidationFailed, "Tenant code and name are required.", errors);
+        }
         code = code.Trim().ToUpperInvariant();
         if (await _tenants.GetByCodeAsync(code, ct) is not null)
             throw new ErpException(409, ErrorCodes.TenantCodeConflict, "Tenant code already exists.");

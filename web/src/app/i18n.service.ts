@@ -44,7 +44,7 @@ export const translations: Record<string, Record<Locale, string>> = {
   'dashboard.denied': { 'bn-BD': 'প্রবেশ অনুমোদিত নয়', en: 'Access denied' },
   'dashboard.memberships': { 'bn-BD': 'সদস্যপদ', en: 'memberships' },
   'dashboard.platformOnly': {
-    'bn-BD': 'শুধুমাত্র প্ল্যাটফর্ম প্রশাসকের জন্য',
+    'bn-BD': 'শুধুমাত্র প্ল্যাটফর্ম প্রশাসকদের জন্য',
     en: 'Platform administrators only',
   },
   'common.save': { 'bn-BD': 'সংরক্ষণ', en: 'Save' },
@@ -59,6 +59,72 @@ export const translations: Record<string, Record<Locale, string>> = {
   'common.email': { 'bn-BD': 'ইমেইল', en: 'Email' },
   'common.locale': { 'bn-BD': 'লোকেল', en: 'Locale' },
   'common.languageSwitch': { 'bn-BD': 'English', en: 'বাংলা' },
+  'nav.usersInvites': { 'bn-BD': 'ব্যবহারকারী ও আমন্ত্রণ', en: 'Users & Invitations' },
+  'nav.roles': { 'bn-BD': 'ভূমিকা ও অনুমতি', en: 'Roles & Permissions' },
+  'nav.configuration': { 'bn-BD': 'কনফিগারেশন ও সিক্রেট', en: 'Configuration & Secrets' },
+  'nav.emailTemplates': { 'bn-BD': 'ইমেইল সারি ও টেমপ্লেট', en: 'Email Queue & Templates' },
+  'nav.workflows': { 'bn-BD': 'ওয়ার্কফ্লো', en: 'Workflows' },
+  'nav.documents': { 'bn-BD': 'নথিপত্র', en: 'Documents' },
+  'nav.numbering': { 'bn-BD': 'নম্বর সিকোয়েন্স', en: 'Numbering' },
+  'nav.jobs': { 'bn-BD': 'নির্ধারিত কাজ', en: 'Scheduled Jobs' },
+  'nav.integrations': { 'bn-BD': 'ইন্টিগ্রেশন ও ওয়েবহুক', en: 'Integrations & Webhooks' },
+  'nav.entitlements': { 'bn-BD': 'এনটাইটেলমেন্ট', en: 'Entitlements' },
+  'nav.bulk': { 'bn-BD': 'বাল্ক ইমপোর্ট/এক্সপোর্ট', en: 'Bulk Import/Export' },
+  'nav.auditGov': { 'bn-BD': 'অডিট ও গভর্নেন্স', en: 'Audit & Governance' },
+  'nav.support': { 'bn-BD': 'সাপোর্ট অ্যাক্সেস', en: 'Support Access' },
+  'nav.notifications': { 'bn-BD': 'বিজ্ঞপ্তি', en: 'Notifications' },
+  'nav.security': { 'bn-BD': 'নিরাপত্তা ও MFA', en: 'Security & MFA' },
+  'nav.platformDashboard': { 'bn-BD': 'প্ল্যাটফর্ম ড্যাশবোর্ড', en: 'Platform Dashboard' },
+  'nav.platformTenants': { 'bn-BD': 'টেন্যান্ট ও অনবোর্ডিং', en: 'Tenants / Onboarding' },
+  'nav.platformPlans': { 'bn-BD': 'প্ল্যান ও এনটাইটেলমেন্ট', en: 'Plans & Entitlements' },
+  'nav.platformConfig': { 'bn-BD': 'গ্লোবাল কনফিগ', en: 'Global Config' },
+  'nav.platformSupport': { 'bn-BD': 'সাপোর্ট অ্যাক্সেস অনুদান', en: 'Support Access Grants' },
+  'nav.platformMonitoring': { 'bn-BD': 'অবকাঠামো মনিটরিং', en: 'Infrastructure Monitoring' },
+  'nav.platformAudit': { 'bn-BD': 'প্ল্যাটফর্ম অডিট', en: 'Platform Audit' },
+  'nav.platformModules': { 'bn-BD': 'মডিউল রেজিস্ট্রি', en: 'Modules' },
+  'nav.backToTenant': { 'bn-BD': 'টেন্যান্ট কনসোলে ফিরুন', en: 'Back to Tenant Console' },
+  'auth.identifier': { 'bn-BD': 'ইমেইল / কর্মচারী আইডি', en: 'Email / Employee ID' },
+  'auth.mfaCode': { 'bn-BD': 'MFA কোড (প্রযোজ্য হলে)', en: 'MFA code (if enabled)' },
+  'auth.forgot': { 'bn-BD': 'পাসওয়ার্ড পুনরুদ্ধার', en: 'Password recovery' },
+  'auth.inviteAccept': { 'bn-BD': 'আমন্ত্রণ গ্রহণ করুন', en: 'Accept invitation' },
+  'auth.enrollMfa': { 'bn-BD': 'MFA নথিভুক্ত করুন', en: 'Enroll MFA' },
+  'auth.verifyMfa': { 'bn-BD': 'MFA যাচাই করুন', en: 'Verify MFA' },
+  'dashboard.localTime': { 'bn-BD': 'স্থানীয় সময় (Asia/Dhaka)', en: 'Local time (Asia/Dhaka)' },
+  'dashboard.lastUpdated': { 'bn-BD': 'সর্বশেষ হালনাগাদ', en: 'Last updated' },
+  'common.actions': { 'bn-BD': 'কার্যক্রম', en: 'Actions' },
+  'common.create': { 'bn-BD': 'তৈরি করুন', en: 'Create' },
+  'common.refresh': { 'bn-BD': 'হালনাগাদ', en: 'Refresh' },
+  'common.noData': { 'bn-BD': 'কোনো তথ্য নেই', en: 'No data' },
+  'common.loading': { 'bn-BD': 'লোড হচ্ছে...', en: 'Loading...' },
+  'common.select': { 'bn-BD': 'নির্বাচন করুন', en: 'Select' },
+  'common.id': { 'bn-BD': 'আইডি', en: 'ID' },
+  'common.description': { 'bn-BD': 'বিবরণ', en: 'Description' },
+  'common.active': { 'bn-BD': 'সক্রিয়', en: 'Active' },
+  'common.date': { 'bn-BD': 'তারিখ', en: 'Date' },
+  'common.currency': { 'bn-BD': 'মুদ্রা', en: 'Currency' },
+  'common.module': { 'bn-BD': 'মডিউল', en: 'Module' },
+  'common.key': { 'bn-BD': 'কী', en: 'Key' },
+  'common.value': { 'bn-BD': 'মান', en: 'Value' },
+  'common.file': { 'bn-BD': 'ফাইল', en: 'File' },
+  'common.password': { 'bn-BD': 'পাসওয়ার্ড', en: 'Password' },
+  'common.upload': { 'bn-BD': 'আপলোড', en: 'Upload' },
+  'common.download': { 'bn-BD': 'ডাউনলোড', en: 'Download' },
+  'common.publish': { 'bn-BD': 'প্রকাশ', en: 'Publish' },
+  'common.retire': { 'bn-BD': 'অবসর', en: 'Retire' },
+  'common.delete': { 'bn-BD': 'মুছে ফেলুন', en: 'Delete' },
+  'common.execute': { 'bn-BD': 'চালান', en: 'Execute' },
+  'common.verify': { 'bn-BD': 'যাচাই', en: 'Verify' },
+  'common.open': { 'bn-BD': 'খুলুন', en: 'Open' },
+  'common.approve': { 'bn-BD': 'অনুমোদন', en: 'Approve' },
+  'common.reject': { 'bn-BD': 'প্রত্যাখ্যান', en: 'Reject' },
+  'common.rotate': { 'bn-BD': 'রোটেট', en: 'Rotate' },
+  'common.suspend': { 'bn-BD': 'স্থগিত', en: 'Suspend' },
+  'common.disable': { 'bn-BD': 'নিষ্ক্রিয়', en: 'Disable' },
+  'common.reactivate': { 'bn-BD': 'পুনঃসক্রিয়', en: 'Reactivate' },
+  'common.terminate': { 'bn-BD': 'সমাপ্ত', en: 'Terminate' },
+  'common.cancelItem': { 'bn-BD': 'বাতিল', en: 'Cancel' },
+  'common.retry': { 'bn-BD': 'পুনঃচেষ্টা', en: 'Retry' },
+  'common.search': { 'bn-BD': 'অনুসন্ধান', en: 'Search' },
 };
 
 @Injectable({ providedIn: 'root' })
@@ -76,6 +142,9 @@ export class I18nService {
 
   setLocale(locale: Locale, persist = true): void {
     this.locale.set(locale);
+    // Drop previous-locale remote overrides immediately so bundled translations
+    // switch atomically while the new locale resources are fetched.
+    this.remoteTranslations.set({});
     if (typeof localStorage !== 'undefined') localStorage.setItem('erp.locale', locale);
     if (persist) void this.persistPreference(locale);
     void this.loadRemoteResources();
@@ -102,7 +171,8 @@ export class I18nService {
   async loadRemoteResources(): Promise<void> {
     if (typeof localStorage === 'undefined') return;
     const token = localStorage.getItem('erp.token');
-    if (!token) return;
+    const tenantId = localStorage.getItem('erp.tenantId');
+    if (!token || !tenantId) return;
     try {
       const locale = this.locale();
       const response = await fetch(
@@ -122,6 +192,7 @@ export class I18nService {
         status?: string;
         version?: number;
       }>;
+      if (locale !== this.locale()) return;
       const merged: Record<string, string> = {};
       for (const item of items
         .filter((item) => item.status === 'Published' && item.resourceKey)
@@ -145,7 +216,6 @@ export class I18nService {
           'Content-Type': 'application/json',
           Accept: 'application/json',
           Authorization: `Bearer ${token}`,
-          'Accept-Language': locale,
         },
         body: JSON.stringify({ language: locale }),
       });

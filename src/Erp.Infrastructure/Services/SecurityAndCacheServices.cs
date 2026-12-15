@@ -263,9 +263,10 @@ public sealed class CacheInvalidationService : ICacheInvalidationService
     private readonly ICacheVersionRepository _versions;
     private readonly IUnitOfWork _uow;
     private readonly CacheVersionTracker _tracker;
+    private readonly ICacheService _cache;
 
-    public CacheInvalidationService(ICacheVersionRepository versions, IUnitOfWork uow, CacheVersionTracker tracker)
-    { _versions = versions; _uow = uow; _tracker = tracker; }
+    public CacheInvalidationService(ICacheVersionRepository versions, IUnitOfWork uow, CacheVersionTracker tracker, ICacheService cache)
+    { _versions = versions; _uow = uow; _tracker = tracker; _cache = cache; }
 
     public async Task<long> InvalidateTenantAsync(Guid tenantId, string ns, CancellationToken ct = default)
     {
@@ -281,6 +282,7 @@ public sealed class CacheInvalidationService : ICacheInvalidationService
             await _versions.UpdateAsync(record, ct);
         }
         await _uow.SaveChangesAsync(ct);
+        await _cache.CacheMetricsAsync("invalidation", ns);
         return _tracker.Bump(tenantId, ns, record.Version - 1);
     }
 
@@ -298,6 +300,7 @@ public sealed class CacheInvalidationService : ICacheInvalidationService
             await _versions.UpdateAsync(record, ct);
         }
         await _uow.SaveChangesAsync(ct);
+        await _cache.CacheMetricsAsync("invalidation", ns);
         _tracker.Bump(null, ns, record.Version - 1);
     }
 }

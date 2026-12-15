@@ -60,12 +60,14 @@ export class ApiService {
     else localStorage.removeItem('erp.tenantId');
   }
 
-  async login(email: string, password: string): Promise<LoginResponse> {
+  async login(email: string, password: string, mfaCode?: string): Promise<LoginResponse> {
+    const payload: Record<string, string> = { identifier: email, password };
+    if (mfaCode) payload['mfaCode'] = mfaCode;
     const result = await this.request<LoginResponse>(
       '/auth/login',
       {
         method: 'POST',
-        body: JSON.stringify({ identifier: email, password }),
+        body: JSON.stringify(payload),
       },
       false,
     );
@@ -92,8 +94,12 @@ export class ApiService {
     return this.request<MembershipInfo[]>('/auth/memberships');
   }
 
-  async loginAndSelectFirstTenant(email: string, password: string): Promise<LoginResponse> {
-    let result = await this.login(email, password);
+  async loginAndSelectFirstTenant(
+    email: string,
+    password: string,
+    mfaCode?: string,
+  ): Promise<LoginResponse> {
+    let result = await this.login(email, password, mfaCode);
     if (!result.tenantId) {
       const memberships = await this.memberships();
       if (memberships.length > 0) result = await this.selectTenant(memberships[0].tenantId);
@@ -101,15 +107,74 @@ export class ApiService {
     return result;
   }
 
-  logout(): void {
+  private clearSession(): void {
     this.token.set(null);
     this.user.set(null);
     this.tenantId.set(null);
     this.persist();
   }
 
+  async logout(): Promise<void> {
+    const currentToken = this.token();
+    this.clearSession();
+    if (!currentToken) return;
+    try {
+      await fetch('/api/v1/auth/logout', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${currentToken}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: '{}',
+      });
+    } catch {
+      /* local state is already cleared */
+    }
+  }
+
   async get<T>(path: string): Promise<T> {
     return this.request<T>(path);
+  }
+
+  async getRoot<T>(path: string): Promise<T> {
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (this.token()) headers['Authorization'] = `Bearer ${this.token()}`;
+    const response = await fetch(path, { headers });
+    if (!response.ok) throw new Error(`HTTP_${response.status}`);
+    const text = await response.text();
+    return (text ? JSON.parse(text) : null) as T;
+  }
+
+  async post<T>(path: string, body: unknown = {}): Promise<T> {
+    return this.request<T>(path, { method: 'POST', body: JSON.stringify(body) });
+  }
+
+  async put<T>(path: string, body: unknown = {}): Promise<T> {
+    return this.request<T>(path, { method: 'PUT', body: JSON.stringify(body) });
+  }
+
+  async delete<T>(path: string): Promise<T> {
+    return this.request<T>(path, { method: 'DELETE' });
+  }
+
+  async upload<T>(path: string, formData: FormData, extraHeaders?: Record<string, string>): Promise<T> {
+    return this.request<T>(path, {
+      method: 'POST',
+      body: formData,
+      headers: extraHeaders,
+    });
+  }
+
+  async download(path: string): Promise<Blob> {
+    const headers: Record<string, string> = {};
+    if (this.token()) headers['Authorization'] = `Bearer ${this.token()}`;
+    const response = await fetch(`/api/v1${path}`, { headers });
+    if (!response.ok) {
+      if (response.status === 401) this.handleUnauthorized();
+      throw new Error(`HTTP_${response.status}`);
+    }
+    return await response.blob();
   }
 
   async request<T>(path: string, init: RequestInit = {}, authenticated = true): Promise<T> {
@@ -117,7 +182,7 @@ export class ApiService {
       Accept: 'application/json',
       'Accept-Language': this.i18n.locale(),
     };
-    if (init.body) headers['Content-Type'] = 'application/json';
+    if (typeof init.body === 'string') headers['Content-Type'] = 'application/json';
     if (authenticated && this.token()) headers['Authorization'] = `Bearer ${this.token()}`;
     const response = await fetch(`/api/v1${path}`, {
       ...init,
@@ -133,10 +198,23 @@ export class ApiService {
       } catch {
         /* ignore parse */
       }
-      if (response.status === 401) this.logout();
+      if (response.status === 401) {
+        this.handleUnauthorized(authenticated);
+      }
       throw new Error(`${code}: ${message}`);
     }
     const text = await response.text();
     return (text ? JSON.parse(text) : null) as T;
+  }
+
+  private handleUnauthorized(authenticated = true): void {
+    this.clearSession();
+    if (
+      authenticated &&
+      typeof window !== 'undefined' &&
+      !window.location.pathname.endsWith('/login')
+    ) {
+      window.location.assign('/login');
+    }
   }
 }

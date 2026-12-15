@@ -158,7 +158,7 @@ public interface ILegalMinimumPolicyValidator
     Task<LegalRuleValidationResult> ValidateTenantPolicyAsync(Guid tenantId, string ruleKey, decimal value, DateOnly asOfDate, CancellationToken ct = default);
 }
 
-public sealed record ResolvedLegalRule(string RuleKey, Guid VersionId, int Version, DateOnly EffectiveFrom, DateOnly? EffectiveTo, Dictionary<string, decimal> Parameters, Dictionary<string, string> Labels, string Disclaimer);
+public sealed record ResolvedLegalRule(string RuleKey, Guid VersionId, int Version, DateOnly EffectiveFrom, DateOnly? EffectiveTo, Dictionary<string, decimal> Parameters, Dictionary<string, string> Labels, string Disclaimer, string? LegalSourceTitle = null, string? LegalReviewReference = null, IReadOnlyList<LegalReviewSignoff>? Signoffs = null);
 public sealed record LegalRuleValidationResult(bool Allowed, string Code, string Message, string? RuleKey, int? Version, decimal? RequiredMinimum);
 
 public interface IModuleRegistry

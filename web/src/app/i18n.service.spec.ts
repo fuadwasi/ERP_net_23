@@ -30,6 +30,7 @@ describe('I18nService', () => {
 
   it('loads remote resources from the API and persists preference for signed-in users', async () => {
     localStorage.setItem('erp.token', 'test-token');
+    localStorage.setItem('erp.tenantId', '11111111-1111-1111-1111-111111111111');
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({

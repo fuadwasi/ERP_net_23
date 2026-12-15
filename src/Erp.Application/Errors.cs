@@ -5,12 +5,14 @@ public sealed class ErpException : Exception
     public int StatusCode { get; }
     public string Code { get; }
     public object? Details { get; }
+    public bool PreserveMessage { get; }
 
-    public ErpException(int statusCode, string code, string message, object? details = null) : base(message)
+    public ErpException(int statusCode, string code, string message, object? details = null, bool preserveMessage = false) : base(message)
     {
         StatusCode = statusCode;
         Code = code;
         Details = details;
+        PreserveMessage = preserveMessage;
     }
 }
 
@@ -50,5 +52,7 @@ public static class ErrorCodes
     public const string SecretAccessDenied = "SECRET_ACCESS_DENIED";
     public const string SupportGrantExpired = "SUPPORT_GRANT_EXPIRED_OR_REVOKED";
     public const string PlatformAccessRequired = "PLATFORM_ACCESS_REQUIRED";
+    public const string PlanUserLimitExceeded = "PLAN_USER_LIMIT_EXCEEDED";
+    public const string ApprovalLimitExceeded = "APPROVAL_LIMIT_EXCEEDED";
     public const string RateLimit = "RATE_LIMIT_EXCEEDED";
 }

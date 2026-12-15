@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Erp.Domain.Entities;
 
 namespace Erp.Application;
@@ -13,6 +14,7 @@ public sealed class AuthorizationService : IAuthorizationService
     private readonly ITenantRepository _tenants;
     private readonly ITenantMembershipRepository _memberships;
     private readonly IUserRepository _users;
+    private readonly IOrganizationUnitRepository _orgUnits;
     private readonly IAuditService _audit;
     private readonly ICacheInvalidationService _cacheInvalidation;
     private readonly IUnitOfWork _uow;
@@ -22,12 +24,12 @@ public sealed class AuthorizationService : IAuthorizationService
 
     public AuthorizationService(IRoleRepository roles, IPermissionRepository permissions, IRoleAssignmentRepository assignments,
         IApprovalLimitRepository limits, IDelegationRepository delegations, IDataAccessPolicyRepository policies,
-        ITenantRepository tenants, ITenantMembershipRepository memberships, IUserRepository users,
+        ITenantRepository tenants, ITenantMembershipRepository memberships, IUserRepository users, IOrganizationUnitRepository orgUnits,
         IAuditService audit, ICacheInvalidationService cacheInvalidation, IUnitOfWork uow,
         ITenantContext context, ISupportAccessGrantRepository supportGrants, ICacheService cache)
     {
         _roles = roles; _permissions = permissions; _assignments = assignments; _limits = limits; _delegations = delegations;
-        _policies = policies; _tenants = tenants; _memberships = memberships; _users = users; _audit = audit;
+        _policies = policies; _tenants = tenants; _memberships = memberships; _users = users; _orgUnits = orgUnits; _audit = audit;
         _cacheInvalidation = cacheInvalidation; _uow = uow; _context = context; _supportGrants = supportGrants; _cache = cache;
     }
 
@@ -72,17 +74,139 @@ public sealed class AuthorizationService : IAuthorizationService
         var isAdminAccount = user.IsPlatformAdmin || roleCodes.Any(c => c is "PlatformAdministrator" or "TenantOwner" or "TenantAdministrator");
         if (isAdminAccount && !user.MfaEnabled)
             return new AuthorizationDecision(false, ErrorCodes.MfaRequired, "MFA enrollment and verification required for administrator accounts.");
+
+        IReadOnlyList<RoleAssignment>? delegatorAssignments = null;
         if (!user.IsPlatformAdmin && !permissionCodes.Contains(permissionCode))
-            return new AuthorizationDecision(false, ErrorCodes.PermissionDenied, $"Missing permission {permissionCode}.");
+        {
+            var delegation = await _delegations.GetActiveForDelegateAsync(tenantId, membership.Id, DateTime.UtcNow, ct);
+            if (delegation is not null && DelegationAllowsPermission(delegation.ScopeJson, permissionCode))
+            {
+                var delegatorMembership = await _memberships.GetByIdAsync(delegation.DelegatorMembershipId, ct);
+                if (delegatorMembership is not null && delegatorMembership.TenantId == tenantId && delegatorMembership.Status == Statuses.MembershipActive)
+                {
+                    var dAssignments = await _assignments.ListByMembershipAsync(delegatorMembership.Id, ct);
+                    var dPermissions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var da in dAssignments)
+                    {
+                        var dRole = await _roles.GetByIdAsync(da.RoleId, ct);
+                        if (dRole is null) continue;
+                        foreach (var p in await _cache.GetOrCreateAsync("platform", "Permissions", $"role:{dRole.Id:D}", token => _roles.GetPermissionsAsync(dRole.Id, token), new CachePolicy(60), ct)) dPermissions.Add(p.Code);
+                    }
+                    if (dPermissions.Contains(permissionCode))
+                    {
+                        delegatorAssignments = dAssignments;
+                        await _audit.AppendAsync(tenantId, "delegation.used", "Delegation", delegation.Id.ToString(), actorUserId: userId, details: new { permissionCode, delegateMembershipId = membership.Id, delegatorMembershipId = delegatorMembership.Id }, ct: ct);
+                    }
+                }
+            }
+            if (delegatorAssignments is null)
+            {
+                await AppendDenialAsync(tenantId, userId, permissionCode, $"Missing permission {permissionCode}.", resourceType, resourceId, ct);
+                return new AuthorizationDecision(false, ErrorCodes.PermissionDenied, $"Missing permission {permissionCode}.");
+            }
+        }
         if (!user.IsPlatformAdmin && permissionCode == Permissions.TenantsManage)
+        {
+            await AppendDenialAsync(tenantId, userId, permissionCode, "Platform access required.", resourceType, resourceId, ct);
             return new AuthorizationDecision(false, ErrorCodes.PlatformAccessRequired, "Platform access required.");
+        }
         if (resourceType is not null)
         {
-            var allowedScopes = assignments.Select(a => a.DataScope).ToList();
+            var allowedScopes = assignments.Select(a => a.DataScope)
+                .Concat(delegatorAssignments?.Select(a => a.DataScope) ?? Enumerable.Empty<string>())
+                .ToList();
             if (!allowedScopes.Any(s => s is "AllTenant" or "BusinessUnit" or "Branch" or "Department" or "Team" or "DirectReports" or "Own" or "Assigned" or "Explicit" or "All"))
+            {
+                await AppendDenialAsync(tenantId, userId, permissionCode, "No matching data scope.", resourceType, resourceId, ct);
                 return new AuthorizationDecision(false, ErrorCodes.Forbidden, "No matching data scope.");
+            }
+            var policies = await _policies.ListByTenantAsync(tenantId, ct);
+            var applicablePolicies = policies.Where(p => p.IsActive
+                && string.Equals(p.ResourceType, resourceType, StringComparison.OrdinalIgnoreCase)
+                && ((p.MembershipId.HasValue && p.MembershipId.Value == membership.Id)
+                    || (p.RoleId.HasValue && assignments.Any(a => a.RoleId == p.RoleId.Value))
+                    || (!p.MembershipId.HasValue && !p.RoleId.HasValue))).ToList();
+            if (applicablePolicies.Any(p => !AbacConditionsSatisfied(p.ConditionsJson)))
+            {
+                await _audit.AppendAsync(tenantId, "abac.denied", "DataAccessPolicy", resourceId, outcome: "Denied", actorUserId: userId, details: new { permissionCode, resourceType, resourceId, conditions = applicablePolicies.Select(p => p.ConditionsJson) }, ct: ct);
+                return new AuthorizationDecision(false, ErrorCodes.PermissionDenied, "Access policy conditions were not met.");
+            }
+        }
+        if (amount.HasValue)
+        {
+            var limits = await _limits.ListByTenantAsync(tenantId, ct);
+            var applicableLimits = limits.Where(l => l.IsActive
+                && ((l.UserId.HasValue && l.UserId.Value == userId)
+                    || (l.RoleId.HasValue && (assignments.Any(a => a.RoleId == l.RoleId.Value) || (delegatorAssignments?.Any(a => a.RoleId == l.RoleId.Value) ?? false))))).ToList();
+            if (applicableLimits.Count > 0)
+            {
+                var max = applicableLimits.Max(l => l.MaxAmount);
+                if (amount.Value > max)
+                {
+                    await AppendDenialAsync(tenantId, userId, permissionCode, $"Approval amount {amount.Value} exceeds limit {max}.", resourceType, resourceId, ct);
+                    return new AuthorizationDecision(false, ErrorCodes.ApprovalLimitExceeded, $"Amount {amount.Value:0.##} exceeds approval limit {max:0.##} {applicableLimits[0].Currency}.");
+                }
+            }
         }
         return new AuthorizationDecision(true, "OK", "Allowed");
+    }
+
+    public async Task<HashSet<Guid>?> GetAllowedOrganizationUnitIdsAsync(Guid tenantId, Guid? membershipId, CancellationToken ct = default)
+    {
+        var user = _context.UserId.HasValue ? await _users.GetByIdAsync(_context.UserId.Value, ct) : null;
+        if (_context.IsPlatformAdmin || user?.IsPlatformAdmin == true) return null;
+        if (!membershipId.HasValue) return new HashSet<Guid>();
+        var assignments = await _assignments.ListByMembershipAsync(membershipId.Value, ct);
+        if (assignments.Any(a => a.DataScope is "AllTenant" or "All")) return null;
+        var all = await _orgUnits.ListByTenantAsync(tenantId, ct);
+        var allowed = new HashSet<Guid>();
+        foreach (var assignment in assignments.Where(a => a.OrgUnitId.HasValue))
+        {
+            var rootId = assignment.OrgUnitId!.Value;
+            if (all.All(u => u.Id != rootId)) continue;
+            allowed.Add(rootId);
+            var queue = new Queue<Guid>();
+            queue.Enqueue(rootId);
+            while (queue.Count > 0)
+            {
+                var current = queue.Dequeue();
+                foreach (var child in all.Where(u => u.ParentId == current))
+                {
+                    if (allowed.Add(child.Id)) queue.Enqueue(child.Id);
+                }
+            }
+        }
+        return allowed;
+    }
+
+    private async Task AppendDenialAsync(Guid tenantId, Guid userId, string permissionCode, string reason, string? resourceType, string? resourceId, CancellationToken ct)
+    {
+        await _audit.AppendAsync(tenantId, "authorization.denied", "Authorization", resourceId, outcome: "Denied", actorUserId: userId, details: new { permissionCode, resourceType, resourceId, reason }, ct: ct);
+    }
+
+    private static bool DelegationAllowsPermission(string? scopeJson, string permissionCode)
+    {
+        if (string.IsNullOrWhiteSpace(scopeJson) || scopeJson.Trim() == "{}") return true;
+        try
+        {
+            using var doc = JsonDocument.Parse(scopeJson);
+            if (doc.RootElement.TryGetProperty("permissions", out var permissions) && permissions.ValueKind == JsonValueKind.Array)
+                return permissions.EnumerateArray().Any(p => string.Equals(p.GetString(), permissionCode, StringComparison.OrdinalIgnoreCase));
+            return true;
+        }
+        catch { return false; }
+    }
+
+    private static bool AbacConditionsSatisfied(string? conditionsJson)
+    {
+        if (string.IsNullOrWhiteSpace(conditionsJson)) return true;
+        try
+        {
+            using var doc = JsonDocument.Parse(conditionsJson);
+            if (doc.RootElement.ValueKind == JsonValueKind.Object && !doc.RootElement.EnumerateObject().Any()) return true;
+            return false;
+        }
+        catch { return false; }
     }
 
     public async Task<Role> CreateRoleAsync(Guid? tenantId, string code, string name, IEnumerable<string> permissionCodes, Guid? actorUserId, CancellationToken ct = default)
@@ -121,7 +245,7 @@ public sealed class AuthorizationService : IAuthorizationService
 
     public async Task<ApprovalLimit> CreateApprovalLimitAsync(Guid tenantId, Guid? roleId, Guid? positionId, Guid? userId, string currency, decimal maxAmount, Guid? actorUserId, CancellationToken ct = default)
     {
-        if (maxAmount < 0) throw new ErpException(422, ErrorCodes.ValidationFailed, "Approval limit must be non-negative.");
+        if (maxAmount <= 0) throw new ErpException(422, ErrorCodes.ValidationFailed, "Approval limit must be greater than zero.");
         var limit = new ApprovalLimit { TenantId = tenantId, RoleId = roleId, PositionId = positionId, UserId = userId, Currency = string.IsNullOrWhiteSpace(currency) ? DomainConstants.DefaultCurrency : currency, MaxAmount = maxAmount, IsActive = true };
         await _limits.AddAsync(limit, ct);
         await _uow.SaveChangesAsync(ct);
