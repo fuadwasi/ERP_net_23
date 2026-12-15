@@ -4,8 +4,8 @@
 - **Project**: ERP Core Platform & Foundation (ERP_net_23)
 - **Project Type**: Greenfield
 - **Start Date**: 2026-12-15T19:30:00Z
-- **Current Stage**: INCEPTION - Workflow Planning complete (gate approved), proceeding to Application Design
-- **Current Status**: Phase 0 pre-flight complete; Requirements gate approved; Story gate approved; Workflow Planning batch (`execution-plan.md`) generated, bmad-reviewed, agy-verified (AGY-046..AGY-049 resolved, closure PASS in `20261215-2110-workflow-planning-closure.md`), Workflow Planning gate approved. No application code, migrations or solution skeleton exist.
+- **Current Stage**: INCEPTION - Application Design complete (gate approved), proceeding to Units Generation
+- **Current Status**: Phase 0 pre-flight complete; Requirements, Story and Workflow Planning gates approved; Application Design batch (architecture with 19 diagrams, ERD 60 tables, engineering standards, module contract, bulk design, email-queue/localization/caching/Bangladesh-designs, API design, security review, ADRs 0001-0005) generated, bmad-reviewed, agy-verified (AGY-050..AGY-057 resolved, closure PASS in `20261215-2140-design-closure.md`), Application Design gate approved. No application code, migrations or solution skeleton exist yet.
 
 ## Workspace State
 - **Existing Code**: No
@@ -36,7 +36,7 @@
 - [x] Requirements Analysis (approved 2026-12-15; agy verification closed AGY-001..AGY-023)
 - [x] User Stories (approved 2026-12-15; agy closure AGY-024..AGY-045, PASS in 20261215-2120-stories-closure2.md)
 - [x] Workflow Planning (approved 2026-12-15; agy AGY-046..AGY-049 resolved, closure PASS)
-- [ ] Application Design
+- [x] Application Design (approved 2026-12-15; agy AGY-050..AGY-057 resolved, closure PASS in `20261215-2140-design-closure.md`)
 - [ ] Units Generation
 
 ### CONSTRUCTION PHASE
@@ -68,6 +68,7 @@
 | Requirements Analysis gate | Product Owner (standing instruction) | 2026-12-15 | `brd.md`, `prd.md`, `srs.md`, `requirement-verification-questions.md`, `decisions.md`, `reviews/bmad-review-requirements.md`, `reviews/agy/issue-log.md` (AGY-001..AGY-023 all Resolved; final closure PASS in `reviews/agy/20261215-2035-requirements-closure2.md`) |
 | User Stories / Story gate | Product Owner (standing instruction) | 2026-12-15 | `personas.md`, `epics.md`, `user-stories.md` (54 stories/165 criteria), `qa-checkpoints.md`, `plans/trace-matrix.md`, `plans/story-generation-plan.md`, `plans/user-stories-assessment.md`, `reviews/bmad-review-stories.md`, `reviews/agy/issue-log.md` (AGY-024..AGY-045 Resolved; closure PASS in `reviews/agy/20261215-2120-stories-closure2.md`) |
 | Workflow Planning gate | Product Owner (standing instruction) | 2026-12-15 | `plans/execution-plan.md`, `reviews/bmad-review-execution-plan.md`, `reviews/agy/issue-log.md` (AGY-046..AGY-049 Resolved; closure PASS in `reviews/agy/20261215-2110-workflow-planning-closure.md`) |
+| Application Design gate | Product Owner (standing instruction) | 2026-12-15 | `inception/application-design/` (architecture, ERD 60 tables, engineering standards, module contract, bulk design, communication-email-queue, localization, caching, Bangladesh labour-law designs, API design, security review, ADR-0001..0005), `reviews/bmad-review-design.md`, `reviews/agy/issue-log.md` (AGY-050..AGY-057 Resolved; closure PASS in `reviews/agy/20261215-2140-design-closure.md`) |
 
 ## Requirements Artifacts
 | Artifact | Path | Status |
