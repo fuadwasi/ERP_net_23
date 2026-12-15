@@ -1,0 +1,11 @@
+namespace Erp.Api;
+
+public static class ErpEndpoints
+{
+    public static void MapAll(WebApplication app)
+    {
+        EndpointsCore.MapCore(app);
+        EndpointsOrgAuthConfig.MapOrgAuthConfig(app);
+        EndpointsOps.MapOps(app);
+    }
+}

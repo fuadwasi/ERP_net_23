@@ -1,0 +1,41 @@
+﻿### Final Pre-Release Closure Verification (`ERP_net_23`)
+
+Read-only verification completed; no workspace files were modified (`git status --short` unchanged at 58 paths).
+
+#### 1. Verification of `AGY-080` and `AGY-081`
+- **`AGY-080` (Post-edit build, test, coverage, and BOM removal) ΓÇö Resolved**:
+  - **BOM & edit check**: [LocalizationService.cs](file:///C:/00_WorkingDir/LnD/ERP_net_23/src/Erp.Application/LocalizationService.cs#L1-L133) starts with bytes `75 73 69` (`using`, UTF-8 BOM removed), has `LastWriteTime = 2026-12-15 23:54:35.823`, and enforces `&& r.TenantId == tenantId` at line 133. No `.cs` file in `src/` or `tests/` is newer than `23:54:35.823` (the only BOM files in `src/` are EF-generated `20261215155955_InitialCreate.Designer.cs` and `ErpDbContextModelSnapshot.cs`).
+  - **Binaries & coverage timestamps**: Compiled binaries and test/coverage artifacts all post-date `23:54:35.823`:
+    - `Erp.Application.dll` (`src/Erp.Application`, `src/Erp.Infrastructure`, `src/Erp.Api`, and all 3 test `bin/` folders): `2026-12-15 23:54:54.991`
+    - `Erp.UnitTests.dll`: `2026-12-15 23:54:55.503`
+    - `Erp.ArchitectureTests.dll`: `2026-12-15 23:54:58.897`
+    - `Erp.ApiTests.dll`: `2026-12-15 23:54:59.322`
+    - Backend Cobertura XML ([coverage.cobertura.xml](file:///C:/00_WorkingDir/LnD/ERP_net_23/artifacts/coverage/b7c3ac23-c931-48e4-a28f-c10a10e5355e/coverage.cobertura.xml)): `2026-12-15 23:55:54.682` ΓÇö `92.93%` line (`5746/6183`) / `63.52%` branch (`1698/2673`); `Erp.Api` `96.44%`, `Erp.Application` `92.10%`, `Erp.Domain` `99.20%`, `Erp.Infrastructure` `89.09%`.
+    - Angular coverage ([index.html](file:///C:/00_WorkingDir/LnD/ERP_net_23/web/coverage/web/index.html)): `2026-12-15 23:56:05.140` (`2026-12-15T17:56:05.125Z`) ΓÇö Statements `91.6%` (`349/381`), Branches `77.65%` (`146/188`), Functions `80.95%` (`34/42`), Lines `96.42%` (`243/252`). `web/dist/web/browser/index.html` (`23:33:51.230`) post-dates the latest `web/src/` edit (`23:33:33.164`).
+    - Playwright E2E ([.last-run.json](file:///C:/00_WorkingDir/LnD/ERP_net_23/e2e/test-results/.last-run.json)): `2026-12-15 23:56:17.060` (`{"status": "passed", "failedTests": []}`, post-dating `e2e/tests/admin-flows.spec.ts` `23:33:39.643`).
+  - **Source test counts & live non-DB checks**: Source `[Fact]`/`[Theory]`/`it(`/ `test(` counts match `22` unit, `13` architecture, `92` API/integration (`12` `CacheServiceTests`), `18` Angular, and `4` Playwright. Live `--no-build` execution (`DOTNET_CLI_TELEMETRY_OPTOUT=1`) passed: `Erp.UnitTests` **22/22**, `Erp.ArchitectureTests` **13/13**, `CacheServiceTests` **12/12**.
+- **`AGY-081` (Governance, issue-log, and release doc alignment) ΓÇö Substantively Resolved** (with one minor citation slip logged as `AGY-083`):
+  - [issue-log.md](file:///C:/00_WorkingDir/LnD/ERP_net_23/aidlc-docs/reviews/agy/issue-log.md#L9-L99) contains **81** sequential rows (`AGY-001`..`AGY-081`: `9` Blocking, `32` Major, `40` Minor), all `valid` and `Resolved`, `0` open, `none` waivers.
+  - [audit.md](file:///C:/00_WorkingDir/LnD/ERP_net_23/aidlc-docs/audit.md#L149-L157), [retrospective.md](file:///C:/00_WorkingDir/LnD/ERP_net_23/aidlc-docs/operations/retrospective.md#L8-L15), [bmad-review-build-and-test.md](file:///C:/00_WorkingDir/LnD/ERP_net_23/aidlc-docs/reviews/bmad-review-build-and-test.md#L11-L18), [release-checklist.md](file:///C:/00_WorkingDir/LnD/ERP_net_23/aidlc-docs/operations/release-checklist.md#L4-L29), [release-notes.md](file:///C:/00_WorkingDir/LnD/ERP_net_23/aidlc-docs/operations/release-notes.md#L4-L26), [README.md](file:///C:/00_WorkingDir/LnD/ERP_net_23/README.md#L5-L134), and [aidlc-state.md](file:///C:/00_WorkingDir/LnD/ERP_net_23/aidlc-docs/aidlc-state.md#L7-L51) align to `AGY-001..AGY-081` / `92.93%` line / `63.52%` branch / `22+13+92+18+4` tests, and honestly leave Build & Test / Release Readiness gates, merge to `main`, and tag `v1.0.0` pending (`git branch -a` is on `release/erp-core-v1`; `git tag -l` is empty).
+
+---
+
+### Findings Table
+
+| AGY-xxx | Severity | File / Section | Issue | Evidence | Fix |
+|---|---|---|---|---|---|
+| AGY-082 | Minor | [openapi.yaml](file:///C:/00_WorkingDir/LnD/ERP_net_23/docs/api/openapi.yaml), [release-checklist.md](file:///C:/00_WorkingDir/LnD/ERP_net_23/aidlc-docs/operations/release-checklist.md#L12), [build-and-test-summary.md](file:///C:/00_WorkingDir/LnD/ERP_net_23/aidlc-docs/construction/build-and-test/build-and-test-summary.md#L24), [release-notes.md](file:///C:/00_WorkingDir/LnD/ERP_net_23/aidlc-docs/operations/release-notes.md#L7), [audit.md](file:///C:/00_WorkingDir/LnD/ERP_net_23/aidlc-docs/audit.md#L155), [README.md](file:///C:/00_WorkingDir/LnD/ERP_net_23/README.md#L20) | Committed OpenAPI contract (`132` paths) predates routes added during `AGY-071` remediation and omits the per-document legal requirement endpoints, contradicting the checked item in `release-checklist.md:12`. | [openapi.yaml](file:///C:/00_WorkingDir/LnD/ERP_net_23/docs/api/openapi.yaml) has `LastWriteTime = 2026-12-15 22:32:08` (`132` paths, `0` matches for `legal-document-requirements`), whereas [EndpointsCore.cs](file:///C:/00_WorkingDir/LnD/ERP_net_23/src/Erp.Api/EndpointsCore.cs#L175-L195) (`23:14:43`) and [ApiContracts.cs](file:///C:/00_WorkingDir/LnD/ERP_net_23/src/Erp.Api/ApiContracts.cs#L65) added `/api/v1/tenants/current/legal-document-requirements` (GET/POST) and `/api/v1/tenants/current/legal-document-requirements/{id}` (PUT/DELETE). [release-checklist.md](file:///C:/00_WorkingDir/LnD/ERP_net_23/aidlc-docs/operations/release-checklist.md#L12) marks `[x] docs/api/openapi.yaml committed and matches running API routes (132 paths exported from /openapi/v1.json; regenerate after any route change)`. | Regenerate `docs/api/openapi.yaml` from live `/openapi/v1.json` (134 paths) and update the path count across `release-checklist.md`, `build-and-test-summary.md`, `release-notes.md`, `README.md`, and `audit.md` (or record PO acceptance for the Minor export lag). |
+| AGY-083 | Minor | [aidlc-state.md](file:///C:/00_WorkingDir/LnD/ERP_net_23/aidlc-docs/aidlc-state.md#L8) | `aidlc-state.md` attributes `AGY-079..AGY-081` solely to `20261215-2358-prerelease-closure2.md` and omits `20261215-2352-prerelease-final.md`. | [aidlc-state.md](file:///C:/00_WorkingDir/LnD/ERP_net_23/aidlc-docs/aidlc-state.md#L8) states `final verification 20261215-2358-prerelease-closure2.md raised AGY-079..AGY-081`, whereas [issue-log.md](file:///C:/00_WorkingDir/LnD/ERP_net_23/aidlc-docs/reviews/agy/issue-log.md#L87-L89) and [audit.md](file:///C:/00_WorkingDir/LnD/ERP_net_23/aidlc-docs/audit.md#L155) show `20261215-2358-prerelease-closure2.md` raised `AGY-079` and [20261215-2352-prerelease-final.md](file:///C:/00_WorkingDir/LnD/ERP_net_23/aidlc-docs/reviews/agy/20261215-2352-prerelease-final.md) raised `AGY-080` and `AGY-081`. | Update [aidlc-state.md](file:///C:/00_WorkingDir/LnD/ERP_net_23/aidlc-docs/aidlc-state.md#L8) to cite `20261215-2358-prerelease-closure2.md` (`AGY-079`) and `20261215-2352-prerelease-final.md` (`AGY-080..AGY-081`). |
+
+---
+
+### Verdict
+
+**FAIL** ΓÇö `AGY-080` is resolved and `AGY-081` is substantively resolved with zero Blocking or Major findings remaining. Two new valid Minor findings remain (`AGY-082`: stale `docs/api/openapi.yaml` missing the 2 `legal-document-requirements` paths added under `AGY-071`; `AGY-083`: `aidlc-state.md:8` omitting `20261215-2352-prerelease-final.md`); per AMD-05, fix or explicitly PO-accept both Minor findings in `issue-log.md` before closing the Build & Test and Release Readiness gates.
+
+---
+
+### Checks Not Possible
+1. **`dotnet build`, `dotnet format --verify-no-changes`, SQL Server `Erp.ApiTests` (80 DB tests), Angular Vitest/build, and Playwright E2E (4 flows)**: Not re-executed in this read-only session (`Do not modify files`, plus sandbox restrictions on SQL Server Named Pipes and MSBuild BuildHost).
+2. **External / Container / Production Prerequisites**: Docker Compose, GNU `make`, GitHub Actions CI, backup/restore drills, load/DR testing, external `ISecretStore` / `IEmailProviderAdapter` bindings, and qualified Bangladesh legal/compliance sign-off remain external/unexecuted as disclosed in [release-checklist.md](file:///C:/00_WorkingDir/LnD/ERP_net_23/aidlc-docs/operations/release-checklist.md#L22-L32).
+

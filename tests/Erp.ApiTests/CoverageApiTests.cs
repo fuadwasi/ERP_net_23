@@ -1,0 +1,281 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using Erp.Application;
+using Erp.Domain.Entities;
+using Erp.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace Erp.ApiTests;
+
+[Collection("api")]
+public class CoverageApiTests
+{
+    private readonly ApiTestFixture _fx;
+    public CoverageApiTests(ApiTestFixture fx) { _fx = fx; }
+
+    [Fact]
+    public async Task Account_WhenUserManaged_PreferencesSessionsResendSuspendReactivateTerminateWork()
+    {
+        var demo = await _fx.GetDemoTokenAsync();
+        var email = $"managed-{Guid.NewGuid():N}@example.test";
+        var roles = await _fx.GetJsonAsync("/api/v1/roles", demo);
+        var employeeRole = roles.EnumerateArray().First(r => r.GetProperty("code").GetString() == "Employee").GetProperty("id").GetString()!;
+        var invitation = await _fx.PostJsonAsync("/api/v1/invitations", new { email, roleId = employeeRole, dataScope = "Own" }, demo);
+        var invitationId = invitation.GetProperty("id").GetString()!;
+        var resendSince = DateTime.UtcNow;
+        var resend = await _fx.PostJsonAsync($"/api/v1/invitations/{invitationId}/resend", new { }, demo);
+        Assert.Equal("Pending", resend.GetProperty("status").GetString());
+        // accept latest invitation token
+        var captured = await _fx.WaitForCapturedAfterAsync(email, resendSince);
+        var token = ApiTestFixture.ExtractToken(captured.Text);
+        var accept = await _fx.SendAsync(HttpMethod.Post, "/api/v1/invitations/accept", new { token, displayName = "Managed User", password = "ManagedPass!2026", preferredLanguage = "en" });
+        Assert.Equal(HttpStatusCode.OK, accept.StatusCode);
+        var acceptBody = JsonSerializer.Deserialize<JsonElement>(await accept.Content.ReadAsStringAsync());
+        var userId = acceptBody.GetProperty("user").GetProperty("id").GetString()!;
+        var login = await _fx.PostJsonAsync("/api/v1/auth/login", new { identifier = email, password = "ManagedPass!2026" });
+        var userToken = login.GetProperty("accessToken").GetString()!;
+        var sessionId = login.GetProperty("sessionId").GetString()!;
+        var sessions = await _fx.GetJsonAsync("/api/v1/auth/sessions", userToken);
+        Assert.True(sessions.GetArrayLength() >= 1);
+        var deleteSession = await _fx.SendAsync(HttpMethod.Delete, $"/api/v1/auth/sessions/{sessionId}", null, userToken);
+        Assert.Equal(HttpStatusCode.OK, deleteSession.StatusCode);
+        var login2 = await _fx.PostJsonAsync("/api/v1/auth/login", new { identifier = email, password = "ManagedPass!2026" });
+        var userToken2 = login2.GetProperty("accessToken").GetString()!;
+        var logout = await _fx.PostJsonAsync("/api/v1/auth/logout", new { }, userToken2);
+        Assert.True(logout.GetProperty("loggedOut").GetBoolean());
+        // preferences self-service
+        var login3 = await _fx.PostJsonAsync("/api/v1/auth/login", new { identifier = email, password = "ManagedPass!2026" });
+        var userToken3 = login3.GetProperty("accessToken").GetString()!;
+        var prefs = await _fx.PutJsonAsync("/api/v1/users/me/preferences", new { language = "bn-BD" }, userToken3);
+        Assert.Equal("bn-BD", prefs.GetProperty("preferredLanguage").GetString());
+        var suspend = await _fx.PostJsonAsync($"/api/v1/users/{userId}/suspend", new { reason = "review" }, demo);
+        Assert.Equal("TemporarilySuspended", suspend.GetProperty("status").GetString());
+        var reactivate = await _fx.PostJsonAsync($"/api/v1/users/{userId}/reactivate", new { reason = "clear" }, demo);
+        Assert.Equal("Active", reactivate.GetProperty("status").GetString());
+        var terminate = await _fx.PostJsonAsync($"/api/v1/users/{userId}/terminate", new { reason = "exit" }, demo);
+        Assert.Equal("Terminated", terminate.GetProperty("status").GetString());
+        var terminateAgain = await _fx.SendAsync(HttpMethod.Post, $"/api/v1/users/{userId}/terminate", new { reason = "again" }, demo);
+        Assert.Equal(HttpStatusCode.Conflict, terminateAgain.StatusCode);
+    }
+
+    [Fact]
+    public async Task Organization_WhenPositionsUnitsAndDeletionRequested_HandlesInUseAndReportsInvalidType()
+    {
+        var demo = await _fx.GetDemoTokenAsync();
+        var suffix = Guid.NewGuid().ToString("N")[..5].ToUpperInvariant();
+        var unit = await _fx.PostJsonAsync("/api/v1/org/units", new { type = "Department", code = "POSU" + suffix, name = "Positions Unit" }, demo);
+        var unitId = unit.GetProperty("id").GetString()!;
+        var pos = await _fx.PostJsonAsync("/api/v1/org/positions", new { code = "POS" + suffix, title = "Supervisor", grade = "G-3", organizationUnitId = unitId }, demo);
+        Assert.Equal("Supervisor", pos.GetProperty("title").GetString());
+        var positions = await _fx.GetJsonAsync("/api/v1/org/positions", demo);
+        Assert.Contains(positions.EnumerateArray(), p => p.GetProperty("code").GetString() == "POS" + suffix);
+        await _fx.PostJsonAsync("/api/v1/org/transfers", new { employeeReference = "EMP-INUSE-" + suffix, targetOrgUnitId = unitId, effectiveFrom = "2026-01-01" }, demo);
+        var inUse = await _fx.SendAsync(HttpMethod.Delete, $"/api/v1/org/units/{unitId}", null, demo);
+        Assert.Equal(HttpStatusCode.Conflict, inUse.StatusCode);
+        var unused = await _fx.PostJsonAsync("/api/v1/org/units", new { type = "Team", code = "UNUSED" + suffix, name = "Unused Team" }, demo);
+        var deleted = await _fx.SendAsync(HttpMethod.Delete, $"/api/v1/org/units/{unused.GetProperty("id").GetString()}", null, demo);
+        Assert.Equal(HttpStatusCode.OK, deleted.StatusCode);
+        var invalidReport = await _fx.SendAsync(HttpMethod.Post, "/api/v1/org/reporting", new { employeeReference = "E1", managerEmployeeReference = "M1", relationshipType = "Bogus", effectiveFrom = "2026-01-01" }, demo);
+        Assert.Equal(422, (int)invalidReport.StatusCode);
+    }
+
+    [Fact]
+    public async Task Authorization_WhenRolesAndPoliciesManaged_ListsAndCreatesAllControls()
+    {
+        var demo = await _fx.GetDemoTokenAsync();
+        var suffix = Guid.NewGuid().ToString("N")[..5].ToUpperInvariant();
+        var role = await _fx.PostJsonAsync("/api/v1/roles", new { code = "CUSTOM" + suffix, name = "Custom Role", permissionCodes = new[] { Permissions.UsersRead, Permissions.OrganizationRead } }, demo);
+        var roleId = role.GetProperty("id").GetString()!;
+        var duplicate = await _fx.SendAsync(HttpMethod.Post, "/api/v1/roles", new { code = "CUSTOM" + suffix, name = "Duplicate", permissionCodes = new[] { Permissions.UsersRead } }, demo);
+        Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
+        var roles = await _fx.GetJsonAsync("/api/v1/roles", demo);
+        Assert.Contains(roles.EnumerateArray(), r => r.GetProperty("code").GetString() == "CUSTOM" + suffix);
+        var permissions = await _fx.GetJsonAsync("/api/v1/permissions", demo);
+        Assert.True(permissions.GetArrayLength() > 10);
+        var memberships = await _fx.GetJsonAsync("/api/v1/auth/memberships", demo);
+        var membershipId = memberships.EnumerateArray().First().GetProperty("membershipId").GetString()!;
+        var assignment = await _fx.PostJsonAsync("/api/v1/roles/assignments", new { membershipId, roleId, dataScope = "AllTenant" }, demo);
+        Assert.Equal("AllTenant", assignment.GetProperty("dataScope").GetString());
+        var assignments = await _fx.GetJsonAsync("/api/v1/roles/assignments", demo);
+        Assert.True(assignments.GetArrayLength() >= 1);
+        var limit = await _fx.PostJsonAsync("/api/v1/approval-limits", new { roleId, currency = "BDT", maxAmount = 125000m }, demo);
+        Assert.Equal(125000m, limit.GetProperty("maxAmount").GetDecimal());
+        var limits = await _fx.GetJsonAsync("/api/v1/approval-limits", demo);
+        Assert.True(limits.GetArrayLength() >= 1);
+        var delegation = await _fx.PostJsonAsync("/api/v1/delegations", new { delegatorMembershipId = membershipId, delegateMembershipId = membershipId, startsAtUtc = DateTime.UtcNow.AddMinutes(-1), endsAtUtc = DateTime.UtcNow.AddHours(1), scopeJson = "{}" }, demo);
+        Assert.Equal(membershipId, delegation.GetProperty("delegateMembershipId").GetString());
+        var delegations = await _fx.GetJsonAsync("/api/v1/delegations", demo);
+        Assert.True(delegations.GetArrayLength() >= 1);
+        var policy = await _fx.PostJsonAsync("/api/v1/data-access-policies", new { roleId, resourceType = "Document", dataScope = "Branch", conditionsJson = "{}" }, demo);
+        Assert.Equal("Branch", policy.GetProperty("dataScope").GetString());
+        var invalidDelegation = await _fx.SendAsync(HttpMethod.Post, "/api/v1/delegations", new { delegatorMembershipId = membershipId, delegateMembershipId = membershipId, startsAtUtc = DateTime.UtcNow.AddHours(1), endsAtUtc = DateTime.UtcNow }, demo);
+        Assert.Equal(422, (int)invalidDelegation.StatusCode);
+    }
+
+    [Fact]
+    public async Task ConfigLegalAndLocalizationAdmin_WhenListsAndRetirementsRequested_Work()
+    {
+        var demo = await _fx.GetDemoTokenAsync();
+        var defs = await _fx.GetJsonAsync("/api/v1/config/definitions", demo);
+        Assert.True(defs.GetArrayLength() > 5);
+        var ruleSets = await _fx.GetJsonAsync("/api/v1/legal/rule-sets", demo);
+        Assert.True(ruleSets.GetArrayLength() >= 1);
+        var code = "RET-" + Guid.NewGuid().ToString("N")[..6];
+        var set = await _fx.PostJsonAsync("/api/v1/legal/rule-sets", new { code, jurisdiction = "BD", legalSourceTitle = "Bangladesh Labour Act, 2006", name = "Retirable Rule" }, demo);
+        var version = await _fx.PostJsonAsync($"/api/v1/legal/rule-sets/{set.GetProperty("id").GetString()}/versions", new { version = 1, effectiveFrom = "2026-01-01", parametersJson = "{}", labelsJson = "{}", status = "Draft" }, demo);
+        await _fx.PostJsonAsync("/api/v1/legal/signoffs", new { ruleVersionId = version.GetProperty("id").GetString(), reviewerName = "Barrister Test", reviewerOrganization = "Legal Review Chambers", signoffReference = "LR-RET-1", scope = "Test rule pack" }, demo);
+        await _fx.PostJsonAsync($"/api/v1/legal/rule-versions/{version.GetProperty("id").GetString()}/approve", new { legalReviewReference = "LR-RET-1" }, demo);
+        var versions = await _fx.GetJsonAsync($"/api/v1/legal/rule-sets/{set.GetProperty("id").GetString()}/versions", demo);
+        Assert.Equal(1, versions.GetArrayLength());
+        var retired = await _fx.PostJsonAsync($"/api/v1/legal/rule-versions/{version.GetProperty("id").GetString()}/retire", new { }, demo);
+        Assert.Equal("Retired", retired.GetProperty("status").GetString());
+        var calendars = await _fx.GetJsonAsync("/api/v1/legal/calendars", demo);
+        Assert.True(calendars.GetArrayLength() >= 1);
+        var signoffs = await _fx.GetJsonAsync("/api/v1/legal/signoffs", demo);
+        Assert.True(signoffs.GetArrayLength() >= 1);
+        // localization templates and resources lifecycle
+        var templates = await _fx.GetJsonAsync("/api/v1/communications/templates", demo);
+        Assert.True(templates.GetArrayLength() >= 3);
+        var tpl = await _fx.PostJsonAsync("/api/v1/communications/templates", new { module = "Core", templateKey = "Lifecycle" + Guid.NewGuid().ToString("N")[..4], locale = "en", subject = "Hello {{name}}", html = "<p>Hello {{name}}</p>", text = "Hello {{name}}" }, demo);
+        var published = await _fx.PostJsonAsync($"/api/v1/communications/templates/{tpl.GetProperty("id").GetString()}/publish", new { }, demo);
+        Assert.Equal("Published", published.GetProperty("status").GetString());
+        var key = "lifecycle.key." + Guid.NewGuid().ToString("N")[..6];
+        var bn = await _fx.PostJsonAsync("/api/v1/localization/resources", new { module = "Core", key, locale = "bn-BD", text = "বাংলা" }, demo);
+        var en = await _fx.PostJsonAsync("/api/v1/localization/resources", new { module = "Core", key, locale = "en", text = "English" }, demo);
+        var bnId = bn.GetProperty("id").GetString()!;
+        var enId = en.GetProperty("id").GetString()!;
+        await _fx.PostJsonAsync($"/api/v1/localization/resources/{bnId}/publish", new { }, demo);
+        await _fx.PostJsonAsync($"/api/v1/localization/resources/{enId}/publish", new { }, demo);
+        var resources = await _fx.GetJsonAsync("/api/v1/localization/resources?module=Core", demo);
+        Assert.Contains(resources.EnumerateArray(), r => r.GetProperty("resourceKey").GetString() == key && r.GetProperty("locale").GetString() == "bn-BD");
+        var retiredBn = await _fx.PostJsonAsync($"/api/v1/localization/resources/{bnId}/retire", new { }, demo);
+        Assert.Equal("Retired", retiredBn.GetProperty("status").GetString());
+        var retiredEn = await _fx.PostJsonAsync($"/api/v1/localization/resources/{enId}/retire", new { }, demo);
+        Assert.Equal("Retired", retiredEn.GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task EmailAdmin_WhenQueueInspectedAndIdempotencyReplayed_WorksAndConflictsOnDifferentBody()
+    {
+        var demo = await _fx.GetDemoTokenAsync();
+        var email = $"idem-{Guid.NewGuid():N}@example.test";
+        var key = "idem-" + Guid.NewGuid().ToString("N");
+        var first = await _fx.PostJsonAsync("/api/v1/email/test", new { toAddress = email, locale = "en" }, demo, idempotencyKey: key);
+        var second = await _fx.PostJsonAsync("/api/v1/email/test", new { toAddress = email, locale = "en" }, demo, idempotencyKey: key);
+        Assert.Equal(first.GetProperty("messageId").GetString(), second.GetProperty("messageId").GetString());
+        var conflict = await _fx.SendAsync(HttpMethod.Post, "/api/v1/email/test", new { toAddress = "other-" + email, locale = "en" }, demo, idempotencyKey: key);
+        Assert.Equal(HttpStatusCode.Conflict, conflict.StatusCode);
+        Assert.Equal(ErrorCodes.IdempotencyConflict, JsonSerializer.Deserialize<JsonElement>(await conflict.Content.ReadAsStringAsync()).GetProperty("code").GetString());
+        var messageId = first.GetProperty("messageId").GetString()!;
+        var queue = await _fx.GetJsonAsync("/api/v1/email-queue", demo);
+        Assert.True(queue.GetProperty("items").GetArrayLength() >= 1);
+        var attempts = await _fx.GetJsonAsync($"/api/v1/email-queue/{messageId}/attempts", demo);
+        Assert.True(attempts.GetArrayLength() >= 0);
+        var suppressions = await _fx.GetJsonAsync("/api/v1/email-queue/suppressions", demo);
+        Assert.True(suppressions.GetArrayLength() >= 1);
+        var providers = await _fx.GetJsonAsync("/api/v1/email/providers", demo);
+        Assert.True(providers.GetArrayLength() >= 1);
+        var inspect = await _fx.GetJsonAsync($"/api/v1/email-queue/{messageId}", demo);
+        Assert.Equal("Queued", inspect.GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task WorkflowAndJobs_WhenListedAndCancelled_CoverAdminManagementPaths()
+    {
+        var demo = await _fx.GetDemoTokenAsync();
+        var code = "L-" + Guid.NewGuid().ToString("N")[..5];
+        await _fx.PostJsonAsync("/api/v1/workflow/definitions", new { code, name = "List Workflow", version = 1, stepsJson = "[{\"step\":1}]", conditionsJson = "{}" }, demo);
+        var defs = await _fx.GetJsonAsync("/api/v1/workflow/definitions", demo);
+        Assert.Contains(defs.EnumerateArray(), d => d.GetProperty("code").GetString() == code);
+        var inst = await _fx.PostJsonAsync("/api/v1/workflow/instances", new { code, entityType = "Doc", entityId = "D1", amount = 100m, currency = "BDT" }, demo);
+        var instances = await _fx.GetJsonAsync("/api/v1/workflow/instances", demo);
+        Assert.True(instances.GetArrayLength() >= 1);
+        var cancel = await _fx.PostJsonAsync($"/api/v1/workflow/instances/{inst.GetProperty("id").GetString()}/cancel", new { }, demo);
+        Assert.Equal("Cancelled", cancel.GetProperty("status").GetString());
+        var job = await _fx.PostJsonAsync("/api/v1/jobs", new { name = "List Job", jobType = "Sample", nextRunUtc = DateTime.UtcNow.AddMinutes(5), recurring = false }, demo);
+        var jobs = await _fx.GetJsonAsync("/api/v1/jobs", demo);
+        Assert.Contains(jobs.EnumerateArray(), j => j.GetProperty("id").GetString() == job.GetProperty("id").GetString());
+        var modules = await _fx.GetJsonAsync("/api/v1/modules", demo);
+        Assert.True(modules.GetArrayLength() >= 10);
+        var clients = await _fx.GetJsonAsync("/api/v1/api-clients", demo);
+        Assert.True(clients.GetArrayLength() >= 0);
+        var hooks = await _fx.GetJsonAsync("/api/v1/webhook-subscriptions", demo);
+        Assert.True(hooks.GetArrayLength() >= 0);
+        var retention = await _fx.GetJsonAsync("/api/v1/retention-policies", demo);
+        Assert.True(retention.GetArrayLength() >= 1);
+    }
+
+    [Fact]
+    public async Task Document_WhenNotHeld_CanBeDeletedAndTenantDomainAddedAndRetired()
+    {
+        var demo = await _fx.GetDemoTokenAsync();
+        var upload = await _fx.UploadMultipartAsync("/api/v1/documents", new Dictionary<string, string> { ["category"] = "General" }, "delete-me.txt", "text/plain", Encoding.UTF8.GetBytes("plain text"), demo);
+        var id = JsonSerializer.Deserialize<JsonElement>(await upload.Content.ReadAsStringAsync()).GetProperty("id").GetString()!;
+        var delete = await _fx.SendAsync(HttpMethod.Delete, $"/api/v1/documents/{id}", null, demo);
+        Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
+        // tenant domain and retire via platform admin
+        var platform = await _fx.GetPlatformTokenAsync();
+        var (tenantId, _, _) = await _fx.ProvisionTenantAsync("DOM");
+        var domain = $"dom-{Guid.NewGuid().ToString("N")[..8]}.example.test";
+        var added = await _fx.PostJsonAsync($"/api/v1/tenants/{tenantId}/domains", new { domain }, platform);
+        Assert.Equal(domain, added.GetProperty("domain").GetString());
+        var retired = await _fx.PostJsonAsync($"/api/v1/tenants/{tenantId}/retire", new { }, platform);
+        Assert.Equal("Retired", retired.GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task UserPreferences_WhenUpdated_PersistsLanguagePreference()
+    {
+        var demo = await _fx.GetDemoTokenAsync();
+        var login = await _fx.PostJsonAsync("/api/v1/auth/login", new { identifier = "demo@erp.local", password = ApiTestFixture.DemoPassword });
+        var userId = login.GetProperty("user").GetProperty("id").GetString()!;
+        var updated = await _fx.PutJsonAsync("/api/v1/users/me/preferences", new { language = "bn-BD" }, demo);
+        Assert.Equal("bn-BD", updated.GetProperty("preferredLanguage").GetString());
+        Assert.Equal(userId, updated.GetProperty("id").GetString());
+        var reset = await _fx.PutJsonAsync("/api/v1/users/me/preferences", new { language = "en" }, demo);
+        Assert.Equal("en", reset.GetProperty("preferredLanguage").GetString());
+        var invalid = await _fx.SendAsync(HttpMethod.Put, "/api/v1/users/me/preferences", new { language = "fr-FR" }, demo);
+        Assert.Equal(422, (int)invalid.StatusCode);
+    }
+
+    [Fact]
+    public async Task BulkImport_WhenOrganizationUnitsCommitted_ImportsUnitsByCodeAndParent()
+    {
+        var demo = await _fx.GetDemoTokenAsync();
+        var suffix = Guid.NewGuid().ToString("N")[..5].ToUpperInvariant();
+        var csv = "type,code,name,parentCode\nBranch,BR" + suffix + ",Imported Branch,\nDepartment,DP" + suffix + ",Imported Department,BR" + suffix + "\n";
+        var upload = await _fx.UploadMultipartAsync("/api/v1/imports", new Dictionary<string, string> { ["importType"] = "organization-units", ["mode"] = "AllOrNothing", ["dryRun"] = "false", ["locale"] = "en" }, "orgs.csv", "text/csv", Encoding.UTF8.GetBytes(csv), demo, "org-" + suffix);
+        Assert.Equal(HttpStatusCode.OK, upload.StatusCode);
+        var result = JsonSerializer.Deserialize<JsonElement>(await upload.Content.ReadAsStringAsync());
+        Assert.Equal(2, result.GetProperty("committedRows").GetInt32());
+        var units = await _fx.GetJsonAsync("/api/v1/org/units", demo);
+        Assert.Contains(units.EnumerateArray(), u => u.GetProperty("code").GetString() == "BR" + suffix);
+        Assert.Contains(units.EnumerateArray(), u => u.GetProperty("code").GetString() == "DP" + suffix);
+    }
+
+    [Fact]
+    public async Task BulkImport_WhenCancelBeforeProcessing_CancelsBatch()
+    {
+        var demo = await _fx.GetDemoTokenAsync();
+        var usage = await _fx.GetJsonAsync("/api/v1/tenants/current/usage", demo);
+        var tenantId = Guid.Parse(usage.GetProperty("tenantId").GetString()!);
+        Guid batchId;
+        using (var scope = _fx.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+            var batch = new ImportBatch { Id = Guid.NewGuid(), TenantId = tenantId, ImportType = "users", FileName = "stub.csv", Mode = "PartialSuccess", Status = "Queued", IdempotencyKey = "stub-" + Guid.NewGuid().ToString("N"), RequestHash = "x", CreatedAtUtc = DateTime.UtcNow };
+            batchId = batch.Id;
+            db.ImportBatches.Add(batch);
+            await db.SaveChangesAsync();
+        }
+        var cancel = await _fx.PostJsonAsync($"/api/v1/imports/{batchId}/cancel", new { }, demo);
+        Assert.True(cancel.GetProperty("cancelled").GetBoolean());
+        var status = await _fx.GetJsonAsync($"/api/v1/imports/{batchId}", demo);
+        Assert.Equal("Cancelled", status.GetProperty("status").GetString());
+    }
+
+}

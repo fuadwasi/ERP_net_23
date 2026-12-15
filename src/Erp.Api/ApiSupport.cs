@@ -1,0 +1,348 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Threading.RateLimiting;
+using Erp.Application;
+using Erp.Domain.Entities;
+using Erp.Infrastructure.Persistence;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.IdentityModel.Tokens;
+
+namespace Erp.Api;
+
+public static class JwtKeyProvider
+{
+    private static readonly byte[] FallbackKey = RandomNumberGenerator.GetBytes(32);
+    public static SymmetricSecurityKey GetKey(IConfiguration configuration)
+    {
+        var raw = configuration["Jwt:SigningKey"] ?? configuration["ERPNET_JWT_SIGNING_KEY"] ?? Environment.GetEnvironmentVariable("ERPNET_JWT_SIGNING_KEY");
+        if (string.IsNullOrWhiteSpace(raw)) return new SymmetricSecurityKey(FallbackKey);
+        var bytes = Encoding.UTF8.GetBytes(raw);
+        if (bytes.Length < 32) bytes = SHA256.HashData(bytes);
+        return new SymmetricSecurityKey(bytes);
+    }
+}
+
+public sealed class JwtTokenService : ITokenService
+{
+    private readonly IConfiguration _configuration;
+    public JwtTokenService(IConfiguration configuration) { _configuration = configuration; }
+
+    public string GenerateAccessToken(User user, Guid? tenantId, Guid? membershipId, Guid? sessionId, bool isPlatformAdmin, Guid? supportGrantId, DateTime expiresAtUtc)
+    {
+        var claims = new List<Claim>
+        {
+            new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+            new(JwtRegisteredClaimNames.Email, user.Email),
+            new("display_name", user.DisplayName),
+            new("preferred_language", user.PreferredLanguage),
+            new("platform_admin", isPlatformAdmin ? "true" : "false"),
+            new("security_stamp", user.SecurityStamp)
+        };
+        if (tenantId.HasValue) claims.Add(new Claim("tenant_id", tenantId.Value.ToString()));
+        if (membershipId.HasValue) claims.Add(new Claim("membership_id", membershipId.Value.ToString()));
+        if (sessionId.HasValue) claims.Add(new Claim("session_id", sessionId.Value.ToString()));
+        if (supportGrantId.HasValue) claims.Add(new Claim("support_grant_id", supportGrantId.Value.ToString()));
+        var creds = new SigningCredentials(JwtKeyProvider.GetKey(_configuration), SecurityAlgorithms.HmacSha256);
+        var token = new JwtSecurityToken(issuer: "ERP_net_23", audience: "ERP_net_23", claims: claims, notBefore: DateTime.UtcNow.AddSeconds(-5), expires: expiresAtUtc, signingCredentials: creds);
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+
+    public string GenerateOpaqueToken(int bytes = 32)
+    {
+        var data = RandomNumberGenerator.GetBytes(bytes);
+        return Convert.ToBase64String(data).Replace('+', '-').Replace('/', '_').TrimEnd('=');
+    }
+
+    public string Sha256(string value)
+    {
+        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(value ?? string.Empty));
+        return Convert.ToHexString(bytes).ToLowerInvariant();
+    }
+
+    public string NormalizeEmail(string email) => (email ?? string.Empty).Trim().ToLowerInvariant();
+}
+
+public sealed class SecurityHeadersMiddleware
+{
+    private readonly RequestDelegate _next;
+    public SecurityHeadersMiddleware(RequestDelegate next) { _next = next; }
+    public async Task InvokeAsync(HttpContext context)
+    {
+        context.Response.Headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'";
+        context.Response.Headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains";
+        context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+        context.Response.Headers["X-Frame-Options"] = "DENY";
+        context.Response.Headers["Referrer-Policy"] = "no-referrer";
+        await _next(context);
+    }
+}
+
+public sealed class RequestObservabilityMiddleware
+{
+    private readonly RequestDelegate _next;
+    public RequestObservabilityMiddleware(RequestDelegate next) { _next = next; }
+    public async Task InvokeAsync(HttpContext context)
+    {
+        var correlationId = context.Request.Headers["X-Correlation-Id"].FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(correlationId)) correlationId = Guid.NewGuid().ToString("N");
+        context.Items["CorrelationId"] = correlationId;
+        context.Response.Headers["X-Correlation-Id"] = correlationId;
+        if (context.Request.ContentLength is > 0 and < 1_500_000 && context.Request.Method is "POST" or "PUT" or "PATCH")
+        {
+            context.Request.EnableBuffering();
+            using var reader = new StreamReader(context.Request.Body, Encoding.UTF8, leaveOpen: true);
+            context.Items["RawBody"] = await reader.ReadToEndAsync();
+            context.Request.Body.Position = 0;
+        }
+        var tc = context.RequestServices.GetRequiredService<ITenantContext>();
+        tc.CorrelationId = correlationId;
+        tc.IpAddress = context.Connection.RemoteIpAddress?.ToString();
+        context.Response.OnStarting(async () =>
+        {
+            var resolved = "en";
+            try
+            {
+                var localization = context.RequestServices.GetService<ILocalizationService>();
+                var tenantContext = context.RequestServices.GetService<ITenantContext>();
+                if (localization is not null)
+                {
+                    resolved = await localization.ResolveLocaleAsync(tenantContext?.TenantId, tenantContext?.UserId,
+                        context.Request.Headers["X-Locale"].ToString(), context.Request.Headers["Accept-Language"].ToString(), CancellationToken.None);
+                }
+            }
+            catch { resolved = "en"; }
+            context.Response.Headers["X-Resolved-Locale"] = resolved;
+        });
+        await _next(context);
+    }
+}
+
+public sealed class ApiExceptionMiddleware
+{
+    private readonly RequestDelegate _next;
+    private readonly ILogger<ApiExceptionMiddleware> _logger;
+    public ApiExceptionMiddleware(RequestDelegate next, ILogger<ApiExceptionMiddleware> logger) { _next = next; _logger = logger; }
+
+    public async Task InvokeAsync(HttpContext context)
+    {
+        try { await _next(context); }
+        catch (ErpException ex)
+        {
+            await WriteErrorAsync(context, ex.StatusCode, ex.Code, ex.Message, ex.Details);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            await WriteErrorAsync(context, 401, ErrorCodes.Unauthenticated, "Authentication is required.", null);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unhandled API error. CorrelationId={CorrelationId}", context.Items["CorrelationId"]);
+            await WriteErrorAsync(context, 500, "INTERNAL_ERROR", "An unexpected error occurred.", null);
+        }
+    }
+
+    public static async Task WriteErrorAsync(HttpContext context, int statusCode, string code, string fallback, object? details)
+    {
+        if (context.Response.HasStarted) return;
+        context.Response.Clear();
+        context.Response.StatusCode = statusCode;
+        context.Response.ContentType = "application/json; charset=utf-8";
+        context.Response.Headers["Content-Security-Policy"] = "default-src 'self'";
+        context.Response.Headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains";
+        context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+        context.Response.Headers["X-Frame-Options"] = "DENY";
+        context.Response.Headers["Referrer-Policy"] = "no-referrer";
+        var localized = fallback;
+        try
+        {
+            var loc = context.RequestServices.GetService<ILocalizationService>();
+            var tc = context.RequestServices.GetService<ITenantContext>();
+            if (loc is not null)
+            {
+                var explicitLocale = context.Request.Headers["X-Locale"].ToString();
+                var acceptLanguage = context.Request.Headers["Accept-Language"].ToString();
+                var resolvedLocale = await loc.ResolveLocaleAsync(tc?.TenantId, tc?.UserId, explicitLocale, acceptLanguage, CancellationToken.None);
+                localized = await loc.GetMessageAsync(tc?.TenantId, code, resolvedLocale, null, null, CancellationToken.None);
+            }
+        }
+        catch { localized = fallback; }
+        var payload = new { code, message = localized, details, correlationId = context.Items["CorrelationId"]?.ToString() ?? context.TraceIdentifier };
+        await context.Response.WriteAsync(JsonSerializer.Serialize(payload, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }));
+    }
+}
+
+public sealed class TenantContextMiddleware
+{
+    private readonly RequestDelegate _next;
+    public TenantContextMiddleware(RequestDelegate next) { _next = next; }
+    public async Task InvokeAsync(HttpContext context)
+    {
+        var tc = context.RequestServices.GetRequiredService<ITenantContext>();
+        tc.CorrelationId = context.Items["CorrelationId"]?.ToString() ?? Guid.NewGuid().ToString("N");
+        var path = (context.Request.Path.Value ?? string.Empty).ToLowerInvariant();
+        var isAuthenticated = context.User.Identity?.IsAuthenticated == true;
+        var publicAuthPath = path is "/api/v1/auth/login" or "/api/v1/auth/refresh" or "/api/v1/auth/recovery/request" or "/api/v1/auth/recovery/confirm" or "/api/v1/invitations/accept";
+        if (!isAuthenticated && publicAuthPath)
+        {
+            // Anonymous credential/token resolution is explicitly bounded to these public flows and
+            // still enforces tenant equality in application queries and audit records.
+            tc.IsGlobalAccess = true;
+        }
+        if (isAuthenticated)
+        {
+            var userIdRaw = context.User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+            Guid? userId = Guid.TryParse(userIdRaw, out var u) ? u : null;
+            RoleContextParsing(context, tc, userId);
+            if (userId.HasValue)
+            {
+                var userRepo = context.RequestServices.GetRequiredService<IUserRepository>();
+                var user = await userRepo.GetByIdAsync(userId.Value);
+                if (user is null || user.Status is Statuses.UserSuspended or Statuses.UserDisabled or Statuses.UserTerminated)
+                {
+                    await ApiExceptionMiddleware.WriteErrorAsync(context, 401, ErrorCodes.Unauthenticated, "Account is not active.", null);
+                    return;
+                }
+                var stamp = context.User.FindFirstValue("security_stamp");
+                if (!string.IsNullOrWhiteSpace(stamp) && !string.Equals(stamp, user.SecurityStamp, StringComparison.Ordinal))
+                {
+                    await ApiExceptionMiddleware.WriteErrorAsync(context, 401, ErrorCodes.Unauthenticated, "Session is no longer valid.", null);
+                    return;
+                }
+                if (tc.SessionId.HasValue)
+                {
+                    var sessions = context.RequestServices.GetRequiredService<IUserSessionRepository>();
+                    var session = await sessions.GetByIdAsync(tc.SessionId.Value);
+                    if (session is null || session.RevokedAtUtc.HasValue || session.ExpiresAtUtc <= DateTime.UtcNow || session.UserId != user.Id)
+                    {
+                        await ApiExceptionMiddleware.WriteErrorAsync(context, 401, ErrorCodes.Unauthenticated, "Session is no longer valid.", null);
+                        return;
+                    }
+                }
+                if (tc.TenantId.HasValue && !tc.SupportGrantId.HasValue)
+                {
+                    var headerTenant = context.Request.Headers["X-Tenant-Id"].FirstOrDefault();
+                    if (!string.IsNullOrWhiteSpace(headerTenant) && Guid.TryParse(headerTenant, out var htid) && htid != tc.TenantId.Value)
+                    {
+                        await ApiExceptionMiddleware.WriteErrorAsync(context, 403, ErrorCodes.TenantMismatch, "Tenant context mismatch.", null);
+                        return;
+                    }
+                }
+                if (!tc.TenantId.HasValue && (path is "/api/v1/auth/memberships" or "/api/v1/auth/session/tenant" or "/api/v1/auth/logout" or "/api/v1/users/me/preferences" || path.StartsWith("/api/v1/auth/sessions") || path.StartsWith("/api/v1/auth/mfa")))
+                {
+                    // Pre-tenant self-service auth/profile endpoints operate on the authenticated user's own account only.
+                    tc.IsGlobalAccess = true;
+                }
+            }
+        }
+        await _next(context);
+    }
+
+    private static void RoleContextParsing(HttpContext context, ITenantContext tc, Guid? userId)
+    {
+        tc.UserId = userId;
+        if (Guid.TryParse(context.User.FindFirstValue("tenant_id"), out var tenantId)) tc.TenantId = tenantId;
+        if (Guid.TryParse(context.User.FindFirstValue("membership_id"), out var membershipId)) tc.MembershipId = membershipId;
+        if (Guid.TryParse(context.User.FindFirstValue("session_id"), out var sessionId)) tc.SessionId = sessionId;
+        if (Guid.TryParse(context.User.FindFirstValue("support_grant_id"), out var grantId)) tc.SupportGrantId = grantId;
+        tc.IsPlatformAdmin = string.Equals(context.User.FindFirstValue("platform_admin"), "true", StringComparison.OrdinalIgnoreCase);
+    }
+}
+
+public sealed class ApiMetrics
+{
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, long> _counters = new();
+    public void Increment(string key, long value = 1) => _counters.AddOrUpdate(key, value, (_, old) => old + value);
+    public IDictionary<string, long> Snapshot() => _counters.ToDictionary(k => k.Key, v => v.Value);
+}
+
+public static class ApiHelpers
+{
+    public static Guid RequireTenant(this HttpContext context)
+    {
+        var tc = context.RequestServices.GetRequiredService<ITenantContext>();
+        if (!tc.TenantId.HasValue) throw new ErpException(403, ErrorCodes.TenantMismatch, "Tenant context is required. Select a tenant first.");
+        return tc.TenantId.Value;
+    }
+
+    public static Guid RequireUser(this HttpContext context)
+    {
+        var tc = context.RequestServices.GetRequiredService<ITenantContext>();
+        return tc.UserId ?? throw new ErpException(401, ErrorCodes.Unauthenticated, "Authentication is required.");
+    }
+
+    public static async Task RequireAuthAsync(this HttpContext context)
+    {
+        if (context.User.Identity?.IsAuthenticated != true) throw new ErpException(401, ErrorCodes.Unauthenticated, "Authentication is required.");
+        var tc = context.RequestServices.GetRequiredService<ITenantContext>();
+        if (!tc.UserId.HasValue) throw new ErpException(401, ErrorCodes.Unauthenticated, "Authentication is required.");
+        await Task.CompletedTask;
+    }
+
+    public static async Task RequirePermissionAsync(this HttpContext context, string permission, decimal? amount = null)
+    {
+        await context.RequireAuthAsync();
+        var tc = context.RequestServices.GetRequiredService<ITenantContext>();
+        if (permission.StartsWith("platform.", StringComparison.OrdinalIgnoreCase))
+        {
+            var users = context.RequestServices.GetRequiredService<IUserRepository>();
+            var user = await users.GetByIdAsync(tc.UserId!.Value);
+            if (user is null || !user.IsPlatformAdmin) throw new ErpException(403, ErrorCodes.PlatformAccessRequired, "Platform administrator access is required.");
+            if (!user.MfaEnabled) throw new ErpException(403, ErrorCodes.MfaRequired, "MFA enrollment and verification is required for administrator accounts.");
+            return;
+        }
+        var tenantId = tc.TenantId ?? throw new ErpException(403, ErrorCodes.TenantMismatch, "Tenant context is required.");
+        var authz = context.RequestServices.GetRequiredService<IAuthorizationService>();
+        var decision = await authz.AuthorizeAsync(tenantId, tc.UserId!.Value, tc.MembershipId, permission, amount: amount);
+        if (!decision.Allowed)
+        {
+            var status = decision.Code == ErrorCodes.Unauthenticated ? 401 : 403;
+            throw new ErpException(status, decision.Code, decision.Reason);
+        }
+    }
+
+    public static async Task<string> ResolveLocaleAsync(this HttpContext context, Guid? tenantId, Guid? userId, CancellationToken ct = default)
+    {
+        var localization = context.RequestServices.GetService<ILocalizationService>();
+        if (localization is null) return LocaleFormatter.ResolveRequestLocale(context.Request.Headers["X-Locale"].ToString(), context.Request.Headers["Accept-Language"].ToString()) ?? "en";
+        return await localization.ResolveLocaleAsync(tenantId, userId,
+            context.Request.Headers["X-Locale"].ToString(), context.Request.Headers["Accept-Language"].ToString(), ct);
+    }
+
+    public static T Body<T>(this HttpContext context, T? value) where T : class
+    {
+        return value ?? throw new ErpException(422, ErrorCodes.ValidationFailed, "Request body is required.");
+    }
+
+    public static async Task<IResult> WithIdempotencyAsync(this HttpContext context, Func<Task<(int StatusCode, object Response)>> action)
+    {
+        var key = context.Request.Headers["Idempotency-Key"].FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            var direct = await action();
+            return Results.Json(direct.Response, statusCode: direct.StatusCode);
+        }
+        var rawBody = context.Items.TryGetValue("RawBody", out var rb) ? rb?.ToString() ?? string.Empty : string.Empty;
+        var hashProvider = context.RequestServices.GetRequiredService<ITokenService>();
+        var requestHash = hashProvider.Sha256(key + "|" + context.Request.Method + "|" + context.Request.Path + "|" + rawBody);
+        var tc = context.RequestServices.GetRequiredService<ITenantContext>();
+        var idem = context.RequestServices.GetRequiredService<IIdempotencyService>();
+        var replay = await idem.TryGetReplayAsync(tc.TenantId, key, requestHash);
+        if (replay.Replayed) return Results.Content(replay.ResponseJson, "application/json", Encoding.UTF8, replay.StatusCode);
+        var (status, response) = await action();
+        var json = JsonSerializer.Serialize(response, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        await idem.SaveAsync(tc.TenantId, key, requestHash, status, json);
+        return Results.Content(json, "application/json", Encoding.UTF8, status);
+    }
+}
+
+public static class ApiCorsConfig
+{
+    public static string[] AllowedOrigins(IConfiguration config)
+    {
+        var raw = config["Cors:AllowedOrigins"] ?? "http://localhost:4200,https://localhost:4200,http://localhost:4300";
+        return raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    }
+}

@@ -1,0 +1,172 @@
+using Erp.Application;
+using Erp.Domain.Entities;
+
+namespace Erp.Api;
+
+public static class EndpointsOrgAuthConfig
+{
+    public static void MapOrgAuthConfig(this WebApplication app)
+    {
+        var org = app.MapGroup("/api/v1/org");
+        org.MapGet("/units", async (HttpContext ctx, OrganizationService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.OrganizationRead);
+            return Results.Ok(await svc.ListUnitsAsync(ctx.RequireTenant(), ct));
+        });
+        org.MapPost("/units", async (CreateOrgUnitRequest req, HttpContext ctx, OrganizationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.OrganizationManage);
+            var unit = await svc.CreateUnitAsync(ctx.RequireTenant(), req.Type, req.Code, req.Name, req.ParentId, tc.UserId, ct);
+            return Results.Created($"/api/v1/org/units/{unit.Id}", unit);
+        });
+        org.MapDelete("/units/{id:guid}", async (Guid id, HttpContext ctx, OrganizationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.OrganizationManage);
+            await svc.DeleteUnitAsync(ctx.RequireTenant(), id, tc.UserId, ct);
+            return Results.Ok(new { deleted = true });
+        });
+        org.MapGet("/positions", async (HttpContext ctx, OrganizationService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.OrganizationRead);
+            return Results.Ok(await svc.ListPositionsAsync(ctx.RequireTenant(), ct));
+        });
+        org.MapPost("/positions", async (CreatePositionRequest req, HttpContext ctx, OrganizationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.OrganizationManage);
+            var p = await svc.CreatePositionAsync(ctx.RequireTenant(), req.Code, req.Title, req.Grade, req.OrganizationUnitId, tc.UserId, ct);
+            return Results.Created($"/api/v1/org/positions/{p.Id}", p);
+        });
+        org.MapPost("/transfers", async (TransferRequest req, HttpContext ctx, OrganizationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.OrganizationManage);
+            var a = await svc.TransferAsync(ctx.RequireTenant(), req.EmployeeReference, req.EmployeeName, req.TargetOrgUnitId, req.PositionId, req.EffectiveFrom, req.Reason, tc.UserId, ct);
+            return Results.Ok(a);
+        });
+        org.MapGet("/employees/{reference}/assignment", async (string reference, DateOnly? asOf, HttpContext ctx, OrganizationService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.OrganizationRead);
+            return Results.Ok(await svc.GetAssignmentAsOfAsync(ctx.RequireTenant(), reference, asOf ?? DateOnly.FromDateTime(DateTime.UtcNow), ct));
+        });
+        org.MapGet("/employees/{reference}/assignments", async (string reference, HttpContext ctx, OrganizationService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.OrganizationRead);
+            return Results.Ok(await svc.GetAssignmentHistoryAsync(ctx.RequireTenant(), reference, ct));
+        });
+        org.MapPost("/reporting", async (ReportingRequest req, HttpContext ctx, OrganizationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.OrganizationManage);
+            var r = await svc.CreateReportingAsync(ctx.RequireTenant(), req.EmployeeReference, req.ManagerEmployeeReference, req.RelationshipType, req.EffectiveFrom, req.EffectiveTo, req.IsActing, req.IsDelegated, tc.UserId, ct);
+            return Results.Ok(r);
+        });
+        org.MapGet("/employees/{reference}/reporting", async (string reference, DateOnly? asOf, HttpContext ctx, OrganizationService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.OrganizationRead);
+            return Results.Ok(await svc.GetReportingAsOfAsync(ctx.RequireTenant(), reference, asOf ?? DateOnly.FromDateTime(DateTime.UtcNow), ct));
+        });
+
+        var authz = app.MapGroup("/api/v1");
+        authz.MapGet("/roles", async (HttpContext ctx, AuthorizationService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.AuthorizationRead);
+            return Results.Ok(await svc.ListRolesAsync(ctx.RequireTenant(), ct));
+        });
+        authz.MapPost("/roles", async (CreateRoleRequest req, HttpContext ctx, AuthorizationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.AuthorizationManage);
+            var role = await svc.CreateRoleAsync(ctx.RequireTenant(), req.Code, req.Name, req.PermissionCodes ?? [], tc.UserId, ct);
+            return Results.Created($"/api/v1/roles/{role.Id}", role);
+        });
+        authz.MapGet("/permissions", async (HttpContext ctx, AuthorizationService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.AuthorizationRead);
+            return Results.Ok(await svc.ListPermissionsAsync(ct));
+        });
+        authz.MapGet("/roles/assignments", async (HttpContext ctx, AuthorizationService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.AuthorizationRead);
+            return Results.Ok(await svc.ListAssignmentsAsync(ctx.RequireTenant(), ct));
+        });
+        authz.MapPost("/roles/assignments", async (AssignRoleRequest req, HttpContext ctx, AuthorizationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.AuthorizationManage);
+            return Results.Ok(await svc.AssignRoleAsync(ctx.RequireTenant(), req.MembershipId, req.RoleId, req.DataScope, req.OrgUnitId, tc.UserId, ct));
+        });
+        authz.MapGet("/approval-limits", async (HttpContext ctx, AuthorizationService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.AuthorizationRead);
+            return Results.Ok(await svc.ListLimitsAsync(ctx.RequireTenant(), ct));
+        });
+        authz.MapPost("/approval-limits", async (ApprovalLimitRequest req, HttpContext ctx, AuthorizationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.AuthorizationManage);
+            return Results.Ok(await svc.CreateApprovalLimitAsync(ctx.RequireTenant(), req.RoleId, req.PositionId, req.UserId, req.Currency ?? "BDT", req.MaxAmount, tc.UserId, ct));
+        });
+        authz.MapGet("/delegations", async (HttpContext ctx, AuthorizationService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.AuthorizationRead);
+            return Results.Ok(await svc.ListDelegationsAsync(ctx.RequireTenant(), ct));
+        });
+        authz.MapPost("/delegations", async (DelegationRequest req, HttpContext ctx, AuthorizationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.AuthorizationManage);
+            return Results.Ok(await svc.CreateDelegationAsync(ctx.RequireTenant(), req.DelegatorMembershipId, req.DelegateMembershipId, req.StartsAtUtc, req.EndsAtUtc, req.ScopeJson, tc.UserId, ct));
+        });
+        authz.MapPost("/data-access-policies", async (DataPolicyRequest req, HttpContext ctx, AuthorizationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.AuthorizationManage);
+            return Results.Ok(await svc.CreateDataAccessPolicyAsync(ctx.RequireTenant(), req.RoleId, req.MembershipId, req.ResourceType, req.DataScope, req.ConditionsJson, tc.UserId, ct));
+        });
+
+        var cfg = app.MapGroup("/api/v1/config");
+        cfg.MapGet("/definitions", async (HttpContext ctx, ConfigurationService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.ConfigRead);
+            return Results.Ok(await svc.ListDefinitionsAsync(ct));
+        });
+        cfg.MapPost("/definitions", async (ConfigDefinitionRequest req, HttpContext ctx, ConfigurationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.ConfigManage);
+            var def = new ConfigurationDefinition { Key = req.Key, DisplayNameKey = req.DisplayNameKey, DescriptionKey = req.DescriptionKey ?? req.DisplayNameKey, DataType = req.DataType, DefaultValue = req.DefaultValue, AllowedScopesCsv = req.AllowedScopesCsv ?? "Platform,Tenant", IsOverridable = req.IsOverridable, IsMandatoryMinimum = req.IsMandatoryMinimum, ValidationPattern = req.ValidationPattern, Sensitivity = req.Sensitivity ?? "Public" };
+            return Results.Ok(await svc.CreateDefinitionAsync(def, tc.UserId, ct));
+        });
+        cfg.MapPut("/values", async (ConfigSetRequest req, HttpContext ctx, ConfigurationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.ConfigManage);
+            Guid? tenantId = req.Scope == "Platform" ? null : ctx.RequireTenant();
+            var value = await svc.SetValueAsync(tenantId, req.Key, req.Scope, req.ScopeReference ?? string.Empty, req.Value, req.EffectiveFromUtc, tc.UserId, ct);
+            return Results.Ok(new { value.Id, value.Key, value.Scope, value.ScopeReference, value.Value, value.EffectiveFromUtc, value.EffectiveToUtc, value.Version });
+        });
+        cfg.MapGet("/resolve", async (string key, string? branch, string? module, HttpContext ctx, ConfigurationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.ConfigRead);
+            Guid? tenantId = tc.TenantId;
+            if (!tenantId.HasValue) throw new ErpException(403, ErrorCodes.TenantMismatch, "Tenant context required.");
+            return Results.Ok(await svc.ResolveAsync(tenantId, key, branch, module, tc.UserId, ct));
+        });
+        cfg.MapGet("/history", async (string key, HttpContext ctx, ConfigurationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.ConfigRead);
+            return Results.Ok(await svc.GetHistoryAsync(tc.TenantId, key, ct));
+        });
+
+        var secrets = app.MapGroup("/api/v1/secrets");
+        secrets.MapGet("", async (HttpContext ctx, SecretService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.SecretsManage);
+            var list = await svc.ListAsync(ctx.RequireTenant(), ct);
+            return Results.Ok(list.Select(s => new { s.Id, s.Name, s.ProviderKey, s.MaskedHint, s.Version, s.LastRotatedAtUtc, s.IsRevoked, s.CreatedAtUtc }));
+        });
+        secrets.MapPost("", async (SecretSaveRequest req, HttpContext ctx, SecretService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.SecretsManage);
+            var r = await svc.SaveAsync(ctx.RequireTenant(), req.Name, req.ProviderKey ?? req.Name, req.Value, tc.UserId, ct);
+            return Results.Ok(new { r.Id, r.Name, r.ProviderKey, r.MaskedHint, r.Version, r.LastRotatedAtUtc });
+        });
+        secrets.MapPost("/{id:guid}/rotate", async (Guid id, SecretRotateRequest req, HttpContext ctx, SecretService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.SecretsManage);
+            var r = await svc.RotateAsync(ctx.RequireTenant(), id, req.Value, tc.UserId, ct);
+            return Results.Ok(new { r.Id, r.Name, r.MaskedHint, r.Version, r.LastRotatedAtUtc });
+        });
+    }
+}

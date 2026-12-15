@@ -1,0 +1,71 @@
+import { defineConfig, devices } from "@playwright/test";
+import * as fs from "node:fs";
+import * as path from "node:path";
+
+function loadEnv(): Record<string, string> {
+  const result: Record<string, string> = {};
+  const envPath = path.resolve(__dirname, "..", ".env");
+  if (fs.existsSync(envPath)) {
+    for (const line of fs.readFileSync(envPath, "utf8").split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#") || !trimmed.includes("="))
+        continue;
+      const index = trimmed.indexOf("=");
+      result[trimmed.slice(0, index)] = trimmed.slice(index + 1);
+    }
+  }
+  return result;
+}
+
+const fileEnv = loadEnv();
+const baseConnection =
+  process.env.ERPNET_TEST_CONNECTION ??
+  fileEnv.ERPNET_TEST_CONNECTION ??
+  "Server=localhost;Database=ErpNet_Test;Trusted_Connection=True;TrustServerCertificate=True;Encrypt=False";
+const e2eConnection = baseConnection.replace(
+  /Database=[^;]+/i,
+  "Database=ErpNet_E2E",
+);
+
+export default defineConfig({
+  testDir: "./tests",
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
+  fullyParallel: false,
+  workers: 1,
+  reporter: [["list"]],
+  use: {
+    baseURL: "http://localhost:4200",
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+  },
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  webServer: [
+    {
+      command:
+        "dotnet run --project ../src/Erp.Api --no-launch-profile --urls http://localhost:5080",
+      url: "http://localhost:5080/health/ready",
+      timeout: 180_000,
+      reuseExistingServer: !process.env.CI,
+      env: {
+        ASPNETCORE_ENVIRONMENT: "Development",
+        ConnectionStrings__Default: e2eConnection,
+        Jwt__SigningKey: "E2E-Signing-Key-At-Least-32-Bytes-Long-2026",
+        Seed__AdminEmail: "admin@erp.local",
+        Seed__AdminPassword: "E2eAdmin!2026",
+        Seed__DemoTenant: "true",
+        Seed__DemoEmail: "demo@erp.local",
+        Seed__DemoPassword: "E2eDemo!2026",
+        Communication__EmailQueue__Enabled: "true",
+        Communication__EmailQueue__DispatchIntervalSeconds: "60",
+        Storage__LocalPath: path.resolve(__dirname, "..", ".e2e-storage"),
+      },
+    },
+    {
+      command: "npm --prefix ../web start -- --port 4200",
+      url: "http://localhost:4200",
+      timeout: 180_000,
+      reuseExistingServer: !process.env.CI,
+    },
+  ],
+});

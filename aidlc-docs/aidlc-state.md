@@ -4,15 +4,15 @@
 - **Project**: ERP Core Platform & Foundation (ERP_net_23)
 - **Project Type**: Greenfield
 - **Start Date**: 2026-12-15T19:30:00Z
-- **Current Stage**: INCEPTION - Workspace Detection (completed), proceeding to Requirements Analysis
-- **Current Status**: Phase 0 pre-flight complete; AI-DLC rules imported unedited (v1.0.0), BMAD method and core-tools installed, repository scaffold seeded. No application code, migrations or solution skeleton exist.
+- **Current Stage**: OPERATIONS - Build and Test and Release Readiness gates approved (final pre-release `agy` closure PASS); release v1.0.0 merge/tag/push pending
+- **Current Status**: Phase 0 pre-flight, Requirements, Story, Workflow Planning, Application Design and Units Generation gates approved. Units final targeted `agy` closure PASS in `aidlc-docs/reviews/agy/20261215-2250-units-closure4.md` (AGY-001..AGY-083 all Resolved, 0 open, no waivers). Construction completed across 15 units: full ASP.NET Core .NET 10 solution (Domain/Application/Infrastructure/Api), EF Core real SQL Server migration with RLS/block predicates and seed, Angular console, Playwright E2E, unit/architecture/integration tests, OpenAPI export, Docker/Compose/Makefile/CI files. Build and Test verified after pre-release hardening: build 0 warnings/0 errors; 22 unit + 13 architecture + 92 API/integration tests passed; Angular 18 tests + lint/format/build passed; Playwright 4/4 passed; coverage floors met (API suite 92.93% line / 63.52% branch; console lines 96.42%); dependency/secret scans clean. Pre-release `agy` sweep (`20261215-2315-prerelease-sweep.md`) raised valid findings AGY-063..AGY-075 (4 Blocking, 7 Major, 2 Minor: RLS hardening, cross-tenant isolation, persisted cache coherence, locale/UI wiring, email atomicity/retention, legal contracts/signoff, real tenant export, PDF test assertions, doc accuracy); closure verification `20261215-2340-prerelease-closure.md` confirmed those resolved and raised follow-ups AGY-076..AGY-078 (tenant retention override/platform publish denial/export content type); closure verification `20261215-2358-prerelease-closure2.md` raised AGY-079; final verification `20261215-2352-prerelease-final.md` raised AGY-080..AGY-081 (post-edit rebuild/test, governance-reference alignment); post-closure verification `20261215-2355-prerelease-final2.md` raised AGY-082..AGY-083 (OpenAPI 134 paths with legal-document-requirements endpoints, state citation accuracy), all fixed. Full build (0 warnings/errors), dotnet format verify, 22 unit + 13 architecture + 92 API/integration tests (fresh real SQL Server), Angular 18 tests/lint/build, Playwright 4/4 (fresh ErpNet_E2E) were re-executed after the final code edit (API coverage 92.93% line / 63.52% branch; console lines 96.42%). OpenAPI regenerated (134 paths); docs rebuilt/tests not touched after final code verification. Final targeted closure `aidlc-docs/reviews/agy/20261216-0005-prerelease-final3.md` returned PASS with 0 valid findings; issue log AGY-001..AGY-083 all valid/Resolved (83 total: 9 Blocking, 32 Major, 42 Minor, 0 open, no waivers). Build and Test and Release Readiness gates APPROVED by Product Owner (standing instruction) 2026-12-16. Production readiness/runbooks/release checklist/retrospective written; external prerequisites (qualified Bangladesh legal sign-off, production secret manager/SMTP adapter, Docker/make/CI/backup/load verification) disclosed as pre-go-live items.
 
 ## Workspace State
-- **Existing Code**: No
-- **Programming Languages**: None (greenfield)
-- **Build System**: None yet
-- **Project Structure**: Empty (documentation and agent scaffold only)
-- **Reverse Engineering Needed**: No
+- **Existing Code**: Yes (ASP.NET Core .NET 10 API + Infrastructure + Application + Domain, Angular 22 web, Playwright E2E, tests)
+- **Programming Languages**: C# (.NET 10), TypeScript/Angular, SQL (SQL Server)
+- **Build System**: .NET SDK (`Erp.slnx`), npm/Angular CLI, Playwright; Makefile and GitHub Actions CI provided
+- **Project Structure**: `src/Erp.{Domain,Application,Infrastructure,Api}`, `tests/Erp.{UnitTests,ArchitectureTests,ApiTests}`, `web/`, `e2e/`, `docs/api/openapi.yaml`, `aidlc-docs/`
+- **Reverse Engineering Needed**: No (greenfield)
 - **Workspace Root**: C:\00_WorkingDir\LnD\ERP_net_23
 
 ## Code Location Rules
@@ -33,22 +33,22 @@
 ### INCEPTION PHASE
 - [x] Workspace Detection (greenfield; informational, no approval required)
 - [ ] Reverse Engineering (skipped: greenfield)
-- [ ] Requirements Analysis
-- [ ] User Stories
-- [ ] Workflow Planning
-- [ ] Application Design
-- [ ] Units Generation
+- [x] Requirements Analysis (approved 2026-12-15; agy verification closed AGY-001..AGY-023)
+- [x] User Stories (approved 2026-12-15; agy closure AGY-024..AGY-045, PASS in 20261215-2120-stories-closure2.md)
+- [x] Workflow Planning (approved 2026-12-15; agy AGY-046..AGY-049 resolved, closure PASS)
+- [x] Application Design (approved 2026-12-15; agy AGY-050..AGY-057 resolved, closure PASS in `20261215-2140-design-closure.md`)
+- [x] Units Generation (approved 2026-12-15; agy AGY-058..AGY-062 resolved, closure PASS in `20261215-2250-units-closure4.md`)
 
 ### CONSTRUCTION PHASE
-- [ ] Functional Design
-- [ ] NFR Requirements
-- [ ] NFR Design
-- [ ] Infrastructure Design
-- [ ] Code Generation
-- [ ] Build and Test
+- [x] Functional Design (15 unit functional designs in `aidlc-docs/construction/u-*/functional-design/`)
+- [x] NFR Requirements (15 unit NFR requirements)
+- [x] NFR Design (15 unit NFR designs)
+- [x] Infrastructure Design (15 unit infrastructure designs)
+- [x] Code Generation (code-generation plans in `aidlc-docs/construction/plans/`; implementation and tests under `src/`, `tests/`, `web/`, `e2e/`)
+- [x] Build and Test (build 0 warnings/errors; 22 unit + 13 architecture + 92 API/integration tests; Angular 18 tests + lint/format/build; Playwright 4/4; coverage floors met; pre-release `agy` closure PASS; gate approved 2026-12-16)
 
 ### OPERATIONS PHASE
-- [ ] Operations (production readiness, runbooks, release)
+- [ ] Operations (release v1.0.0 merge to `main`/tag/push in progress; production readiness, migration plan, runbooks, release checklist/notes, retrospective prepared)
 
 ## Phase 0 Evidence
 | Item | Evidence |
@@ -65,6 +65,24 @@
 | Stage | Approver | Date | Evidence |
 |---|---|---|---|
 | Phase 0 pre-flight | Product Owner (standing instruction) | 2026-12-15 | This file, `audit.md`, initial commit |
+| Requirements Analysis gate | Product Owner (standing instruction) | 2026-12-15 | `brd.md`, `prd.md`, `srs.md`, `requirement-verification-questions.md`, `decisions.md`, `reviews/bmad-review-requirements.md`, `reviews/agy/issue-log.md` (AGY-001..AGY-023 all Resolved; final closure PASS in `reviews/agy/20261215-2035-requirements-closure2.md`) |
+| User Stories / Story gate | Product Owner (standing instruction) | 2026-12-15 | `personas.md`, `epics.md`, `user-stories.md` (54 stories/165 criteria), `qa-checkpoints.md`, `plans/trace-matrix.md`, `plans/story-generation-plan.md`, `plans/user-stories-assessment.md`, `reviews/bmad-review-stories.md`, `reviews/agy/issue-log.md` (AGY-024..AGY-045 Resolved; closure PASS in `reviews/agy/20261215-2120-stories-closure2.md`) |
+| Workflow Planning gate | Product Owner (standing instruction) | 2026-12-15 | `plans/execution-plan.md`, `reviews/bmad-review-execution-plan.md`, `reviews/agy/issue-log.md` (AGY-046..AGY-049 Resolved; closure PASS in `reviews/agy/20261215-2110-workflow-planning-closure.md`) |
+| Application Design gate | Product Owner (standing instruction) | 2026-12-15 | `inception/application-design/` (architecture, ERD 60 tables, engineering standards, module contract, bulk design, communication-email-queue, localization, caching, Bangladesh labour-law designs, API design, security review, ADR-0001..0005), `reviews/bmad-review-design.md`, `reviews/agy/issue-log.md` (AGY-050..AGY-057 Resolved; closure PASS in `reviews/agy/20261215-2140-design-closure.md`) |
+| Units Generation gate | Product Owner (standing instruction) | 2026-12-15 | `plans/unit-plan.md` (15 units, 54 stories, 165 tests), `ticket-tree.md`, `unit-trace-closure.md`, `reviews/bmad-review-units.md`, `reviews/agy/issue-log.md` (AGY-058..AGY-062 Resolved; closure PASS in `reviews/agy/20261215-2250-units-closure4.md`) |
+| Build and Test gate | Product Owner (standing instruction) | 2026-12-16 | `construction/` (15 unit design sets, plans, 11 build/test evidence docs), `reviews/bmad-review-build-and-test.md`, tests (22 unit/13 architecture/92 API; 18 Angular; 4 Playwright), coverage (API 92.93% line, Angular 96.42%), `reviews/agy/issue-log.md` (AGY-001..AGY-083 all Resolved; pre-release sweep through final closure PASS in `reviews/agy/20261216-0005-prerelease-final3.md`) |
+| Release Readiness gate | Product Owner (standing instruction) | 2026-12-16 | `operations/` (production-readiness, migration-plan, 14 runbooks, release-checklist, release-notes, retrospective), final targeted pre-release `agy` closure PASS `reviews/agy/20261216-0005-prerelease-final3.md` (0 open findings, no waivers); external prerequisites (qualified legal sign-off, production secret/SMTP adapters, Docker/make/CI/backup/load execution) documented |
+
+## Requirements Artifacts
+| Artifact | Path | Status |
+|---|---|---|
+| BRD (Mary) | `aidlc-docs/inception/requirements/brd.md` | Approved |
+| PRD (John) | `aidlc-docs/inception/requirements/prd.md` | Approved |
+| SRS (John) | `aidlc-docs/inception/requirements/srs.md` | Approved |
+| Requirements questions | `aidlc-docs/inception/requirements/requirement-verification-questions.md` | 22/22 answered |
+| Decision register | `aidlc-docs/inception/requirements/decisions.md` | D-01..D-31 recorded, D-27..D-31 locked by AMD-01..05 |
+| BMAD review | `aidlc-docs/reviews/bmad-review-requirements.md` | Complete |
+| `agy` evidence | `aidlc-docs/reviews/agy/20261215-*.md` | Complete; issue log closed (0 open, 0 waivers) |
 
 ## Next Step
-Proceed with AI-DLC Requirements Analysis and BMAD requirements batch (BRD, PRD, SRS, requirement questions, decisions), then `agy` verification and Requirements gate.
+Run mandatory pre-release `agy` verification sweep on complete BMAD document set/release evidence, resolve valid findings, then approve Build and Test / Release Readiness gates, merge `release/erp-core-v1` to `main`, tag `v1.0.0`, push, and complete post-release smoke checks; external prerequisites (qualified Bangladesh legal sign-off, production secret manager/SMTP adapter, Docker/make/CI/backup/load execution) remain explicitly disclosed in `operations/release-checklist.md`.
