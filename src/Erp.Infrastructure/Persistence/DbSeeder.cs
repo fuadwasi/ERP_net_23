@@ -6,11 +6,11 @@ using Microsoft.Extensions.Configuration;
 
 namespace Erp.Infrastructure.Persistence;
 
-public static class DbSeeder
+public static partial class DbSeeder
 {
     public static async Task SeedAsync(ErpDbContext db, IPasswordHasher hasher, IConfiguration config, CancellationToken ct = default)
     {
-        if (await db.Permissions.AnyAsync(ct)) return;
+        if (await db.Permissions.AnyAsync(ct)) { await EnsureErrorLocalizationAsync(db, ct); return; }
 
         var plans = new[]
         {
@@ -181,6 +181,7 @@ public static class DbSeeder
             new RetentionPolicy { TenantId = null, DataCategory = "Documents", RetentionDays = 365, UpdatedAtUtc = DateTime.UtcNow });
 
         await db.SaveChangesAsync(ct);
+        await EnsureErrorLocalizationAsync(db, ct);
 
         var adminEmail = config["Seed:AdminEmail"] ?? "admin@erp.local";
         var adminPassword = config["Seed:AdminPassword"];

@@ -6,6 +6,7 @@ using Erp.Domain.Entities;
 using Erp.Infrastructure.Persistence;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Erp.Infrastructure.Services;
 
@@ -138,12 +139,43 @@ public sealed class MemoryCacheService : ICacheService
     private readonly IMemoryCache _cache;
     private readonly CacheVersionTracker _versions;
     private readonly IConfiguration _configuration;
+    private readonly IServiceScopeFactory? _scopeFactory;
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new();
     private readonly ConcurrentDictionary<string, DateTime> _tracked = new();
     private readonly ConcurrentDictionary<string, long> _metrics = new();
+    private readonly ConcurrentDictionary<string, DateTime> _lastVersionSync = new();
 
-    public MemoryCacheService(IMemoryCache cache, CacheVersionTracker versions, IConfiguration configuration)
-    { _cache = cache; _versions = versions; _configuration = configuration; }
+    public MemoryCacheService(IMemoryCache cache, CacheVersionTracker versions, IConfiguration configuration, IServiceScopeFactory? scopeFactory = null)
+    { _cache = cache; _versions = versions; _configuration = configuration; _scopeFactory = scopeFactory; }
+
+    private async Task SyncPersistedVersionsAsync(Guid? tenantId, string feature, CancellationToken ct)
+    {
+        if (_scopeFactory is null) return;
+        var syncKey = $"{tenantId?.ToString("D") ?? "platform"}:{feature}";
+        var intervalSeconds = _configuration.GetValue("Platform:Cache:VersionCheckSeconds", 5);
+        var now = DateTime.UtcNow;
+        if (intervalSeconds > 0 && _lastVersionSync.TryGetValue(syncKey, out var last) && (now - last).TotalSeconds < intervalSeconds) return;
+        _lastVersionSync[syncKey] = now;
+        try
+        {
+            using var scope = _scopeFactory.CreateScope();
+            var tenantContext = scope.ServiceProvider.GetService<ITenantContext>();
+            if (tenantContext is not null) tenantContext.IsGlobalAccess = true;
+            var repository = scope.ServiceProvider.GetService<ICacheVersionRepository>();
+            if (repository is null) return;
+            var stamp = await repository.GetAsync(tenantId, feature, ct);
+            if (stamp is not null) _versions.Set(tenantId, feature, Math.Max(stamp.Version, _versions.Get(tenantId, feature)));
+            if (tenantId.HasValue)
+            {
+                var platformStamp = await repository.GetAsync(null, feature, ct);
+                if (platformStamp is not null) _versions.Set(null, feature, Math.Max(platformStamp.Version, _versions.Get(null, feature)));
+            }
+        }
+        catch
+        {
+            // Version-stamp lookup failure falls back to the in-process version tracker; loader path remains available.
+        }
+    }
 
     public async Task<T> GetOrCreateAsync<T>(string tenantOrPlatformKey, string feature, string key, Func<CancellationToken, Task<T>> loader, CachePolicy? policy = null, CancellationToken ct = default)
     {
@@ -158,8 +190,10 @@ public sealed class MemoryCacheService : ICacheService
         }
         var isPlatform = string.Equals(tenantOrPlatformKey, "platform", StringComparison.OrdinalIgnoreCase);
         Guid? tenantId = isPlatform ? null : (Guid.TryParse(tenantOrPlatformKey, out var parsed) ? parsed : null);
+        await SyncPersistedVersionsAsync(tenantId, feature, ct);
         var version = _versions.Get(tenantId, feature);
-        var fullKey = isPlatform ? CacheKeyPolicy.PlatformKey(feature, key, version) : CacheKeyPolicy.TenantKey(tenantId ?? Guid.Empty, feature, key, version);
+        var platformVersion = isPlatform ? 1 : _versions.Get(null, feature);
+        var fullKey = isPlatform ? CacheKeyPolicy.PlatformKey(feature, key, version) : CacheKeyPolicy.TenantKey(tenantId ?? Guid.Empty, feature, key, version, platformVersion);
         if (_cache.TryGetValue(fullKey, out T? cached) && cached is not null)
         {
             await CacheMetricsAsync("hit", feature);
@@ -196,7 +230,8 @@ public sealed class MemoryCacheService : ICacheService
                 }
                 var defaultTtl = _configuration.GetValue("Platform:Cache:DefaultTtlSeconds", 300);
                 var featureTtl = _configuration.GetValue($"Platform:Cache:Features:{feature}:TtlSeconds", 0);
-                var ttl = CacheKeyPolicy.ResolveTtlSeconds(feature, featureTtl, policy?.TtlSeconds ?? defaultTtl);
+                var policyTtl = policy?.TtlSeconds ?? (CacheKeyPolicy.DefaultFeatureTtls.TryGetValue(feature, out var defaultFeatureTtl) ? defaultFeatureTtl : defaultTtl);
+                var ttl = CacheKeyPolicy.ResolveTtlSeconds(feature, featureTtl, policyTtl);
                 var options = new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(Math.Max(1, ttl)) };
                 _cache.Set(fullKey, value, options);
                 _tracked[fullKey] = DateTime.UtcNow;

@@ -3,7 +3,7 @@ info:
   title: Erp.Api | v1
   version: 1.0.0
 servers:
-- url: http://localhost:5081/
+- url: http://localhost:5083/
 paths:
   /health:
     get:
@@ -266,6 +266,58 @@ paths:
     get:
       tags:
       - Erp.Api
+      responses:
+        '200':
+          description: OK
+  /api/v1/tenants/current/legal-document-requirements:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LegalDocumentRequirementInput'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/tenants/current/legal-document-requirements/{id}:
+    put:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LegalDocumentRequirementInput'
+        required: true
+      responses:
+        '200':
+          description: OK
+    delete:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       responses:
         '200':
           description: OK
@@ -2556,6 +2608,19 @@ components:
           type:
           - 'null'
           - string
+    LegalDocumentRequirementInput:
+      required:
+      - category
+      - documentName
+      type: object
+      properties:
+        category:
+          type: string
+        documentName:
+          type: string
+        isRequired:
+          type: boolean
+          default: true
     LegalHoldRequest:
       required:
       - hold

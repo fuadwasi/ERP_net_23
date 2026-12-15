@@ -4,6 +4,11 @@ using Erp.Domain.Entities;
 
 namespace Erp.Application;
 
+public interface IEmailQueueOptions
+{
+    string DefaultFromAddress { get; }
+}
+
 public sealed class CommunicationService : ICommunicationService
 {
     private readonly IEmailQueueRepository _queue;
@@ -14,16 +19,22 @@ public sealed class CommunicationService : ICommunicationService
     private readonly IClock _clock;
     private readonly IUnitOfWork _uow;
     private readonly IEmailQueueMetrics _metrics;
+    private readonly ISecretProtector _protector;
+    private readonly IEmailQueueOptions _emailOptions;
+    private readonly ICacheService _cache;
 
     public CommunicationService(IEmailQueueRepository queue, IEmailProviderConfigurationRepository providers,
         INotificationTemplateRepository templates, ITenantRepository tenants, ILocaleFormatter formatter,
-        IClock clock, IUnitOfWork uow, IEmailQueueMetrics metrics)
+        IClock clock, IUnitOfWork uow, IEmailQueueMetrics metrics, ISecretProtector protector, IEmailQueueOptions emailOptions, ICacheService cache)
     {
         _queue = queue; _providers = providers; _templates = templates; _tenants = tenants;
         _formatter = formatter; _clock = clock; _uow = uow; _metrics = metrics;
+        _protector = protector; _emailOptions = emailOptions; _cache = cache;
     }
 
-    public async Task<EmailQueueMessage> EnqueueAsync(EmailEnqueueRequest request, CancellationToken ct = default)
+    public Task<EmailQueueMessage> EnqueueAsync(EmailEnqueueRequest request, CancellationToken ct = default) => EnqueueCoreAsync(request, save: true, ct);
+
+    private async Task<EmailQueueMessage> EnqueueCoreAsync(EmailEnqueueRequest request, bool save, CancellationToken ct = default)
     {
         if (request.TenantId == Guid.Empty) throw new ErpException(422, ErrorCodes.ValidationFailed, "Tenant context is required for email.");
         if (string.IsNullOrWhiteSpace(request.ToAddress) || !Regex.IsMatch(request.ToAddress, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
@@ -33,6 +44,8 @@ public sealed class CommunicationService : ICommunicationService
         var provider = request.ProviderConfigurationId.HasValue
             ? await _providers.GetByIdAsync(request.ProviderConfigurationId.Value, ct)
             : await _providers.GetActiveDefaultAsync(request.TenantId, ct);
+        if (provider is not null && provider.TenantId != request.TenantId)
+            throw new ErpException(404, ErrorCodes.NotFound, "Email provider configuration not found for tenant.");
         if (!string.IsNullOrWhiteSpace(request.IdempotencyKey))
         {
             var existing = await _queue.FindByIdempotencyAsync(request.TenantId, request.IdempotencyKey!, ct);
@@ -40,6 +53,7 @@ public sealed class CommunicationService : ICommunicationService
         }
         var templateValidation = TemplateRenderer.ValidateTemplate(request.Subject + "\n" + request.HtmlBody + "\n" + request.TextBody);
         if (!templateValidation.Valid) throw new ErpException(422, ErrorCodes.TemplatePlaceholderInvalid, templateValidation.Error ?? "Invalid template placeholder.");
+        var defaultFrom = _emailOptions.DefaultFromAddress;
         var message = new EmailQueueMessage
         {
             TenantId = request.TenantId,
@@ -47,7 +61,7 @@ public sealed class CommunicationService : ICommunicationService
             ToDisplayName = request.ToDisplayName,
             Cc = request.Cc,
             Bcc = request.Bcc,
-            FromAddress = string.IsNullOrWhiteSpace(request.FromAddress) ? provider?.FromAddress ?? "no-reply@example.test" : request.FromAddress,
+            FromAddress = string.IsNullOrWhiteSpace(request.FromAddress) ? provider?.FromAddress ?? defaultFrom : request.FromAddress,
             FromName = request.FromName ?? provider?.FromName,
             ReplyTo = request.ReplyTo ?? provider?.ReplyTo,
             Subject = request.Subject,
@@ -56,7 +70,7 @@ public sealed class CommunicationService : ICommunicationService
             TemplateKey = request.TemplateKey ?? "Custom",
             Locale = _formatter.ResolveLocale(request.Locale, null, null),
             TemplateVersion = request.TemplateVersion,
-            TemplateDataProtected = request.TemplateData,
+            TemplateDataProtected = string.IsNullOrWhiteSpace(request.TemplateData) ? null : _protector.Protect(request.TemplateData),
             ProviderConfigurationId = request.ProviderConfigurationId ?? provider?.Id,
             Status = Statuses.EmailQueued,
             Priority = request.Priority,
@@ -70,16 +84,19 @@ public sealed class CommunicationService : ICommunicationService
             UpdatedAtUtc = _clock.UtcNow
         };
         await _queue.AddAsync(message, ct);
-        await _uow.SaveChangesAsync(ct);
+        if (save) await _uow.SaveChangesAsync(ct);
         return message;
     }
 
-    public async Task<EmailQueueMessage> EnqueueLocalizedAsync(Guid tenantId, string toAddress, string? toName, string recipientLocale, string templateKey, Dictionary<string, string> data, string? idempotencyKey, Guid? createdByUserId, int priority = 5, DateTime? scheduledForUtc = null, CancellationToken ct = default)
+    public async Task<EmailQueueMessage> EnqueueLocalizedAsync(Guid tenantId, string toAddress, string? toName, string recipientLocale, string templateKey, Dictionary<string, string> data, string? idempotencyKey, Guid? createdByUserId, int priority = 5, DateTime? scheduledForUtc = null, bool deferSave = false, CancellationToken ct = default)
     {
         var tenant = await _tenants.GetByIdAsync(tenantId, ct);
         var locale = _formatter.ResolveLocale(recipientLocale, null, tenant?.DefaultLanguage);
-        var template = await _templates.GetPublishedAsync(templateKey, locale, _clock.UtcNow, ct)
-                       ?? await _templates.GetPublishedAsync(templateKey, "en", _clock.UtcNow, ct);
+        var tenantKey = tenantId.ToString("D");
+        var templateCacheKey = "tpl:" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(templateKey + ":" + locale))).ToLowerInvariant()[..24];
+        var template = await _cache.GetOrCreateAsync(tenantKey, "EmailTemplates", templateCacheKey, async token =>
+                await _templates.GetPublishedAsync(tenantId, templateKey, locale, _clock.UtcNow, token)
+                ?? await _templates.GetPublishedAsync(tenantId, templateKey, "en", _clock.UtcNow, token), new CachePolicy(600), ct);
         string subject, html, text; int version;
         if (template is not null)
         {
@@ -93,9 +110,10 @@ public sealed class CommunicationService : ICommunicationService
             (subject, html, text, version) = BuildFallback(templateKey, locale, data);
         }
         var provider = await _providers.GetActiveDefaultAsync(tenantId, ct);
-        return await EnqueueAsync(new EmailEnqueueRequest(tenantId, toAddress, toName, null, null,
-            provider?.FromAddress ?? "no-reply@example.test", provider?.FromName ?? "ERP Core Platform", provider?.ReplyTo,
-            subject, html, text, templateKey, locale, version, null, provider?.Id, Statuses.EmailQueued, priority, scheduledForUtc, 5, idempotencyKey, Guid.NewGuid().ToString("N"), createdByUserId), ct);
+        var defaultFrom = _emailOptions.DefaultFromAddress;
+        return await EnqueueCoreAsync(new EmailEnqueueRequest(tenantId, toAddress, toName, null, null,
+            provider?.FromAddress ?? defaultFrom, provider?.FromName ?? "ERP Core Platform", provider?.ReplyTo,
+            subject, html, text, templateKey, locale, version, null, provider?.Id, Statuses.EmailQueued, priority, scheduledForUtc, 5, idempotencyKey, Guid.NewGuid().ToString("N"), createdByUserId), save: !deferSave, ct);
     }
 
     public async Task<EmailQueueMessage> EnqueueTestAsync(Guid tenantId, string toAddress, string locale, Guid? createdByUserId, CancellationToken ct = default)
@@ -104,7 +122,7 @@ public sealed class CommunicationService : ICommunicationService
             throw new ErpException(422, ErrorCodes.ValidationFailed, "Valid recipient email is required.");
         return await EnqueueLocalizedAsync(tenantId, toAddress ?? string.Empty, null, locale, "TestEmail",
             new Dictionary<string, string> { ["tenant"] = "ERP_net_23", ["time"] = _formatter.FormatDate(_clock.UtcNow, locale) },
-            "test-email-" + Guid.NewGuid().ToString("N"), createdByUserId, priority: 10, ct: ct);
+            "test-email-" + Guid.NewGuid().ToString("N"), createdByUserId, priority: 10, deferSave: false, ct: ct);
     }
 
     private (string Subject, string Html, string Text, int Version) BuildFallback(string templateKey, string locale, Dictionary<string, string> data)

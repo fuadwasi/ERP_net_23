@@ -7,8 +7,9 @@ namespace Erp.Application;
 
 public sealed record StatutoryCalendarResolution(Guid CalendarId, int Version, DateOnly AsOfDate, string Jurisdiction, string Locale, IReadOnlyList<StatutoryHoliday> Holidays);
 public sealed record TenantDataExportResult(ExportRequest Export, string RawDownloadToken);
+public sealed record TenantExportDownload(byte[] Content, string Format, string FileName);
 
-public sealed class LegalService : ILegalRuleProvider
+public sealed class LegalService : ILegalRuleProvider, IStatutoryCalendarProvider, IStatutoryTemplateProvider, ILegalMinimumPolicyValidator
 {
     private readonly ILegalRepository _legal;
     private readonly IAuditService _audit;
@@ -40,7 +41,7 @@ public sealed class LegalService : ILegalRuleProvider
         if (set.TenantId.HasValue && set.TenantId != tenantId) throw new ErpException(403, ErrorCodes.Forbidden, "Rule set belongs to another tenant.");
         if (effectiveTo.HasValue && effectiveTo.Value < effectiveFrom) throw new ErpException(422, ErrorCodes.InvalidEffectiveRange, "Effective end cannot be before start.");
         try { JsonDocument.Parse(parametersJson); JsonDocument.Parse(labelsJson); } catch { throw new ErpException(422, ErrorCodes.ValidationFailed, "Parameters and labels must be valid JSON."); }
-        var versions = await _legal.ListVersionsAsync(ruleSetId, ct);
+        var versions = await _legal.ListVersionsAsync(ruleSetId, tenantId, ct);
         if (versions.Any(v => v.Version == version)) throw new ErpException(409, ErrorCodes.Conflict, "Rule version already exists.");
         var normalizedStatus = string.IsNullOrWhiteSpace(status) ? Statuses.LegalDraft : status!;
         if (normalizedStatus is not (Statuses.LegalDraft or Statuses.LegalPendingReview)) throw new ErpException(422, ErrorCodes.ValidationFailed, "New versions start as Draft or PendingLegalReview.");
@@ -66,15 +67,20 @@ public sealed class LegalService : ILegalRuleProvider
     public async Task<BangladeshLegalRuleVersion> ApproveVersionAsync(Guid? tenantId, Guid versionId, string legalReviewReference, Guid? approvedByUserId, CancellationToken ct = default)
     {
         var version = await _legal.GetVersionByIdAsync(versionId, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "Rule version not found.");
-        if (version.TenantId.HasValue && version.TenantId != tenantId) throw new ErpException(403, ErrorCodes.Forbidden, "Rule version belongs to another tenant.");
+        if (version.TenantId != tenantId) throw new ErpException(403, ErrorCodes.Forbidden, "Rule version belongs to another tenant.");
         if (version.Status == Statuses.LegalApproved) throw new ErpException(409, ErrorCodes.Conflict, "Version is already approved.");
         if (string.IsNullOrWhiteSpace(legalReviewReference)) throw new ErpException(422, ErrorCodes.LegalReviewRequired, "Legal review reference is required before approval.");
-        version.Status = Statuses.LegalApproved; version.LegalReviewReference = legalReviewReference.Trim(); version.ApprovedByUserId = approvedByUserId; version.ApprovedAtUtc = _clock.UtcNow;
-        var siblings = await _legal.ListVersionsAsync(version.RuleSetId, ct);
+        var reference = legalReviewReference.Trim();
+        var signoffs = await _legal.ListSignoffsAsync(tenantId, ct);
+        if (!signoffs.Any(s => s.RuleVersionId == version.Id && string.Equals(s.SignoffReference, reference, StringComparison.OrdinalIgnoreCase) && s.Status == "Signed"))
+            throw new ErpException(422, ErrorCodes.LegalReviewRequired, "A recorded legal review signoff matching the reference is required before approval.");
+        version.Status = Statuses.LegalApproved; version.LegalReviewReference = reference; version.ApprovedByUserId = approvedByUserId; version.ApprovedAtUtc = _clock.UtcNow;
+        var siblings = await _legal.ListVersionsAsync(version.RuleSetId, tenantId, ct);
         foreach (var prior in siblings.Where(v => v.Id != version.Id && v.Status == Statuses.LegalApproved && (v.EffectiveTo == null || v.EffectiveTo > version.EffectiveFrom) && v.EffectiveFrom < version.EffectiveFrom))
         {
             prior.EffectiveTo = version.EffectiveFrom.AddDays(-1);
             prior.Status = Statuses.LegalRetired; prior.RetiredAtUtc = DateTime.SpecifyKind(version.EffectiveFrom.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
+            prior.SupersededByVersion = version.Version;
             await _legal.UpdateVersionAsync(prior, ct);
         }
         await _legal.UpdateVersionAsync(version, ct);
@@ -87,7 +93,8 @@ public sealed class LegalService : ILegalRuleProvider
     public async Task<BangladeshLegalRuleVersion> RetireVersionAsync(Guid? tenantId, Guid versionId, Guid? actorUserId, CancellationToken ct = default)
     {
         var version = await _legal.GetVersionByIdAsync(versionId, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "Rule version not found.");
-        if (version.TenantId.HasValue && version.TenantId != tenantId) throw new ErpException(403, ErrorCodes.Forbidden, "Rule version belongs to another tenant.");
+        if (version.TenantId != tenantId) throw new ErpException(403, ErrorCodes.Forbidden, "Rule version belongs to another tenant.");
+        if (version.Status == Statuses.LegalRetired) throw new ErpException(409, ErrorCodes.Conflict, "Version is already retired.");
         version.Status = Statuses.LegalRetired; version.RetiredAtUtc = _clock.UtcNow;
         version.EffectiveTo ??= DateOnly.FromDateTime(_clock.UtcNow);
         await _legal.UpdateVersionAsync(version, ct);
@@ -106,11 +113,11 @@ public sealed class LegalService : ILegalRuleProvider
             BangladeshLegalRuleVersion? selected = null; BangladeshLegalRuleSet? selectedSet = null;
             foreach (var set in sets.Where(s => string.Equals(s.Code, ruleKey, StringComparison.OrdinalIgnoreCase)))
             {
-                var versions = await _legal.ListVersionsAsync(set.Id, token);
+                var versions = await _legal.ListVersionsAsync(set.Id, tenantId, token);
                 var candidate = LegalPolicyEvaluator.ResolveVersion(versions, asOfDate);
                 if (candidate is not null) { selected = candidate; selectedSet = set; break; }
             }
-            if (selected is null) throw new ErpException(404, ErrorCodes.LegalRuleUnavailable, $"No approved legal rule version for {ruleKey} on {asOfDate:yyyy-MM-dd}.");
+            if (selected is null) throw new ErpException(404, ErrorCodes.LegalRuleNotFound, $"No approved legal rule version for {ruleKey} on {asOfDate:yyyy-MM-dd}.");
             var parameters = new Dictionary<string, decimal>();
             try
             {
@@ -143,13 +150,13 @@ public sealed class LegalService : ILegalRuleProvider
                 await _audit.AppendAsync(tenantId, "legal.tenant-policy.rejected", "LegalRule", ruleKey, outcome: "Denied", details: new { ruleKey, version = rule.Version, requiredMinimum = minimum, attempted = value }, ct: ct);
             return result;
         }
-        catch (ErpException ex) when (ex.Code == ErrorCodes.LegalRuleUnavailable)
+        catch (ErpException ex) when (ex.Code is ErrorCodes.LegalRuleUnavailable or ErrorCodes.LegalRuleNotFound)
         {
-            return new LegalRuleValidationResult(false, ErrorCodes.LegalRuleUnavailable, ex.Message, ruleKey, null, null);
+            return new LegalRuleValidationResult(false, ErrorCodes.LegalRuleNotFound, ex.Message, ruleKey, null, null);
         }
     }
 
-    public async Task<IReadOnlyList<BangladeshLegalRuleVersion>> ListVersionsAsync(Guid ruleSetId, CancellationToken ct = default) => await _legal.ListVersionsAsync(ruleSetId, ct);
+    public async Task<IReadOnlyList<BangladeshLegalRuleVersion>> ListVersionsAsync(Guid ruleSetId, Guid? tenantId, CancellationToken ct = default) => await _legal.ListVersionsAsync(ruleSetId, tenantId, ct);
     public async Task<IReadOnlyList<StatutoryCalendar>> ListCalendarsAsync(Guid? tenantId, CancellationToken ct = default) => await _legal.ListCalendarsAsync(tenantId, ct);
     public async Task<IReadOnlyList<LegalReviewSignoff>> ListSignoffsAsync(Guid? tenantId, CancellationToken ct = default) => await _legal.ListSignoffsAsync(tenantId, ct);
 
@@ -169,6 +176,7 @@ public sealed class LegalService : ILegalRuleProvider
     {
         if (string.IsNullOrWhiteSpace(legalReviewReference)) throw new ErpException(422, ErrorCodes.LegalReviewRequired, "Legal review reference is required.");
         var calendar = await _legal.GetCalendarByIdAsync(calendarId, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "Statutory calendar not found.");
+        if (calendar.TenantId != tenantId) throw new ErpException(403, ErrorCodes.Forbidden, "Statutory calendar belongs to another tenant or platform.");
         calendar.Status = Statuses.LegalApproved; calendar.LegalReviewReference = legalReviewReference; calendar.ApprovedByUserId = approvedByUserId; calendar.ApprovedAtUtc = _clock.UtcNow;
         await _legal.UpdateCalendarAsync(calendar, ct);
         await _uow.SaveChangesAsync(ct);
@@ -204,6 +212,7 @@ public sealed class LegalService : ILegalRuleProvider
     {
         if (string.IsNullOrWhiteSpace(legalReviewReference)) throw new ErpException(422, ErrorCodes.LegalReviewRequired, "Legal review reference is required.");
         var template = await _legal.GetStatutoryTemplateByIdAsync(templateId, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "Statutory template not found.");
+        if (template.TenantId != tenantId) throw new ErpException(403, ErrorCodes.Forbidden, "Statutory template belongs to another tenant or platform.");
         template.Status = Statuses.LegalApproved; template.LegalReviewReference = legalReviewReference;
         await _legal.UpdateStatutoryTemplateAsync(template, ct);
         await _uow.SaveChangesAsync(ct);
@@ -315,8 +324,21 @@ public sealed class DataGovernanceService
     private readonly IAuditService _audit;
     private readonly IUnitOfWork _uow;
     private readonly IClock _clock;
-    public DataGovernanceService(IRetentionPolicyRepository retention, IExportRepository exports, IDocumentRepository documents, IDocumentStorage storage, ITokenService tokens, IAuditService audit, IUnitOfWork uow, IClock clock)
-    { _retention = retention; _exports = exports; _documents = documents; _storage = storage; _tokens = tokens; _audit = audit; _uow = uow; _clock = clock; }
+    private readonly ITenantRepository _tenants;
+    private readonly IUserRepository _users;
+    private readonly IOrganizationUnitRepository _orgUnits;
+    private readonly IEmailQueueRepository _emailQueue;
+    private readonly ITenantLegalDocumentRequirementRepository _legalRequirements;
+    private readonly IImportExportCodec _codec;
+    public DataGovernanceService(IRetentionPolicyRepository retention, IExportRepository exports, IDocumentRepository documents,
+        IDocumentStorage storage, ITokenService tokens, IAuditService audit, IUnitOfWork uow, IClock clock,
+        ITenantRepository tenants, IUserRepository users, IOrganizationUnitRepository orgUnits, IEmailQueueRepository emailQueue,
+        ITenantLegalDocumentRequirementRepository legalRequirements, IImportExportCodec codec)
+    {
+        _retention = retention; _exports = exports; _documents = documents; _storage = storage; _tokens = tokens;
+        _audit = audit; _uow = uow; _clock = clock; _tenants = tenants; _users = users; _orgUnits = orgUnits;
+        _emailQueue = emailQueue; _legalRequirements = legalRequirements; _codec = codec;
+    }
 
     public async Task<IReadOnlyList<RetentionPolicy>> ListRetentionAsync(Guid? tenantId, CancellationToken ct = default) => await _retention.ListAsync(tenantId, ct);
 
@@ -324,7 +346,7 @@ public sealed class DataGovernanceService
     {
         if (retentionDays < 1) throw new ErpException(422, ErrorCodes.ValidationFailed, "Retention days must be positive.");
         var policy = await _retention.GetAsync(tenantId, dataCategory, ct);
-        if (policy is null)
+        if (policy is null || policy.TenantId != tenantId)
         {
             policy = new RetentionPolicy { TenantId = tenantId, DataCategory = dataCategory, RetentionDays = retentionDays, UpdatedByUserId = actorUserId, UpdatedAtUtc = _clock.UtcNow };
             await _retention.AddAsync(policy, ct);
@@ -341,15 +363,22 @@ public sealed class DataGovernanceService
 
     public async Task<TenantDataExportResult> RequestTenantExportAsync(Guid tenantId, Guid? actorUserId, string format = "json", CancellationToken ct = default)
     {
+        var normalizedFormat = string.IsNullOrWhiteSpace(format) ? "json" : format.Trim().ToLowerInvariant();
+        if (normalizedFormat is not ("json" or "csv")) throw new ErpException(422, ErrorCodes.ValidationFailed, "Unsupported export format. Use json or csv.");
+        var bytes = await BuildTenantExportAsync(tenantId, normalizedFormat, ct);
+        var exportId = Guid.NewGuid();
+        var fileName = $"tenant-{tenantId:D}-export-{exportId:N}.{normalizedFormat}";
+        var storageKey = await _storage.SaveAsync(tenantId, "exports", fileName, bytes, ct);
         var token = _tokens.GenerateOpaqueToken(32);
         var export = new ExportRequest
         {
+            Id = exportId,
             TenantId = tenantId,
             ExportType = "TenantData",
-            Format = "json",
+            Format = normalizedFormat,
             Status = "Completed",
-            FileName = $"tenant-{tenantId:D}-export.json",
-            StorageKey = $"tenant-{tenantId:D}/exports/tenant-export.json",
+            FileName = fileName,
+            StorageKey = storageKey,
             DownloadTokenHash = _tokens.Sha256(token),
             ExpiresAtUtc = _clock.UtcNow.AddMinutes(15),
             CreatedByUserId = actorUserId,
@@ -358,11 +387,50 @@ public sealed class DataGovernanceService
         };
         await _exports.AddAsync(export, ct);
         await _uow.SaveChangesAsync(ct);
-        await _audit.AppendAsync(tenantId, "data-export.request", "ExportRequest", export.Id.ToString(), actorUserId: actorUserId, details: new { export.ExportType, expiry = export.ExpiresAtUtc }, ct: ct);
+        await _audit.AppendAsync(tenantId, "data-export.request", "ExportRequest", export.Id.ToString(), actorUserId: actorUserId, details: new { export.ExportType, export.Format, expiry = export.ExpiresAtUtc }, ct: ct);
         return new TenantDataExportResult(export, token);
     }
 
-    public async Task<byte[]> DownloadExportAsync(Guid tenantId, Guid exportId, string token, Guid? actorUserId, CancellationToken ct = default)
+    private async Task<byte[]> BuildTenantExportAsync(Guid tenantId, string format, CancellationToken ct)
+    {
+        var tenant = await _tenants.GetByIdAsync(tenantId, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "Tenant not found.");
+        var users = await _users.ListByTenantAsync(tenantId, ct);
+        var orgUnits = await _orgUnits.ListByTenantAsync(tenantId, ct);
+        var requirements = await _legalRequirements.ListByTenantAsync(tenantId, ct);
+        var queueRows = await _emailQueue.ListAsync(tenantId, null, 1, 200, ct);
+        var userRows = users.Select(u => new { u.Id, u.Email, u.DisplayName, u.EmployeeId, u.Status, u.PreferredLanguage }).ToList();
+        var unitRows = orgUnits.Select(o => new { o.Id, o.Code, o.Name, o.Type, o.ParentId, o.IsActive }).ToList();
+        var requirementRows = requirements.Select(r => new { r.Id, r.Category, r.DocumentName, r.IsRequired }).ToList();
+        var queueSummary = queueRows.Select(m => new { m.Id, m.ToAddress, m.Subject, m.Status, m.Priority, m.Locale, m.CreatedAtUtc, m.SentAtUtc }).ToList();
+        if (format == "csv")
+        {
+            var rows = new List<IReadOnlyList<string>>
+            {
+                new[] { "section", "id", "code_or_email", "name", "status_or_type", "extra" },
+                new[] { "tenant", tenant.Id.ToString(), tenant.Code, tenant.Name, tenant.Status, $"{tenant.Country};{tenant.Currency};{tenant.TimeZone};{tenant.DefaultLanguage}" }
+            };
+            rows.AddRange(userRows.Select(u => (IReadOnlyList<string>)new[] { "user", u.Id.ToString(), u.Email, u.DisplayName, u.Status, u.EmployeeId ?? string.Empty }));
+            rows.AddRange(unitRows.Select(o => (IReadOnlyList<string>)new[] { "organizationUnit", o.Id.ToString(), o.Code, o.Name, o.Type, o.ParentId?.ToString() ?? string.Empty }));
+            rows.AddRange(requirementRows.Select(r => (IReadOnlyList<string>)new[] { "legalDocumentRequirement", r.Id.ToString(), r.Category, r.DocumentName, r.IsRequired ? "Required" : "Optional", string.Empty }));
+            rows.AddRange(queueSummary.Select(m => (IReadOnlyList<string>)new[] { "emailQueue", m.Id.ToString(), m.ToAddress, m.Subject, m.Status, m.Locale }));
+            return _codec.WriteCsv(rows);
+        }
+        var payload = new
+        {
+            tenantId,
+            exportType = "TenantData",
+            generatedAtUtc = _clock.UtcNow,
+            note = "Tenant-scoped non-secret metadata export. Passwords, secrets, tokens, credentials and email bodies are excluded.",
+            tenant = new { tenant.Id, tenant.Code, tenant.Name, tenant.LegalName, tenant.Status, tenant.Country, tenant.Currency, tenant.TimeZone, tenant.DefaultLanguage, tenant.SupportedLanguages, tenant.PlanCode, tenant.MaxUsers },
+            users = userRows,
+            organizationUnits = unitRows,
+            legalDocumentRequirements = requirementRows,
+            emailQueue = queueSummary
+        };
+        return JsonSerializer.SerializeToUtf8Bytes(payload, new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping, WriteIndented = true });
+    }
+
+    public async Task<TenantExportDownload> DownloadExportAsync(Guid tenantId, Guid exportId, string token, Guid? actorUserId, CancellationToken ct = default)
     {
         var export = await _exports.GetByIdAsync(exportId, ct);
         if (export is null || export.TenantId != tenantId || export.Status != "Completed") throw new ErpException(404, ErrorCodes.NotFound, "Export not found.");
@@ -376,12 +444,13 @@ public sealed class DataGovernanceService
             await _audit.AppendAsync(tenantId, "data-export.download.denied", "ExportRequest", export.Id.ToString(), outcome: "Denied", actorUserId: actorUserId, ct: ct);
             throw new ErpException(404, ErrorCodes.NotFound, "Export not found.");
         }
-        var payload = System.Text.Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { tenantId, exportType = export.ExportType, generatedAtUtc = _clock.UtcNow, note = "No secrets or tokens included." }));
+        var storageKey = export.StorageKey ?? throw new ErpException(404, ErrorCodes.NotFound, "Export content is not available.");
+        var payload = await _storage.ReadAsync(storageKey, ct);
         export.ConsumedAtUtc = _clock.UtcNow;
         await _exports.UpdateAsync(export, ct);
         await _uow.SaveChangesAsync(ct);
         await _audit.AppendAsync(tenantId, "data-export.download", "ExportRequest", export.Id.ToString(), actorUserId: actorUserId, ct: ct);
-        return payload;
+        return new TenantExportDownload(payload, export.Format, export.FileName ?? $"export-{export.Id}.{export.Format}");
     }
 
     public async Task<object> DeleteExpiredDocumentsAsync(Guid tenantId, Guid? actorUserId, CancellationToken ct = default)

@@ -13,6 +13,13 @@ namespace Erp.Infrastructure.Services;
 
 public sealed record CapturedEmail(Guid Id, Guid TenantId, string To, string From, string Subject, string Html, string Text, string TemplateKey, string Locale, string ProviderKey, DateTime CapturedAtUtc);
 
+public sealed class EmailQueueOptions : IEmailQueueOptions
+{
+    private readonly IConfiguration _configuration;
+    public EmailQueueOptions(IConfiguration configuration) { _configuration = configuration; }
+    public string DefaultFromAddress => _configuration["Communication:EmailQueue:FromAddress"] ?? "no-reply@example.test";
+}
+
 public sealed class CaptureEmailStore
 {
     public ConcurrentQueue<CapturedEmail> Captured { get; } = new();
@@ -72,9 +79,13 @@ public sealed class EmailDispatcher : BackgroundService, IEmailDispatcher
     private double _oldestPendingAge;
     private long _deadLetterCount;
     private volatile bool _running;
+    private readonly SemaphoreSlim _concurrencyGate;
 
     public EmailDispatcher(IServiceScopeFactory scopeFactory, IConfiguration configuration, IEmailQueueMetrics metrics)
-    { _scopeFactory = scopeFactory; _configuration = configuration; _metrics = metrics; }
+    {
+        _scopeFactory = scopeFactory; _configuration = configuration; _metrics = metrics;
+        _concurrencyGate = new SemaphoreSlim(Math.Max(1, configuration.GetValue("Communication:EmailQueue:MaxConcurrency", 4)));
+    }
 
     public int ResolveIntervalSeconds()
     {
@@ -112,6 +123,7 @@ public sealed class EmailDispatcher : BackgroundService, IEmailDispatcher
         var instanceId = $"{Environment.MachineName}:{Environment.ProcessId}:{Guid.NewGuid():N}";
         int claimed = 0, sent = 0, retried = 0, dead = 0, suppressed = 0;
         var startedAt = DateTime.UtcNow;
+        await _concurrencyGate.WaitAsync(ct);
         try
         {
             using var scope = _scopeFactory.CreateScope();
@@ -122,6 +134,7 @@ public sealed class EmailDispatcher : BackgroundService, IEmailDispatcher
             var adapter = sp.GetRequiredService<IEmailProviderAdapter>();
             var secretStore = sp.GetRequiredService<ISecretStore>();
             var clock = sp.GetRequiredService<IClock>();
+            var processedByProvider = new Dictionary<Guid, int>();
             for (var i = 0; i < batchSize; i++)
             {
                 if (ct.IsCancellationRequested) break;
@@ -131,6 +144,28 @@ public sealed class EmailDispatcher : BackgroundService, IEmailDispatcher
                 claimed++;
                 var message = await db.EmailQueueMessages.IgnoreQueryFilters().FirstOrDefaultAsync(m => m.Id == id.Value, ct);
                 if (message is null) continue;
+                if (message.ProviderConfigurationId.HasValue)
+                {
+                    var configuredProvider = await db.EmailProviderConfigurations.IgnoreQueryFilters()
+                        .FirstOrDefaultAsync(p => p.Id == message.ProviderConfigurationId.Value && p.TenantId == message.TenantId, ct);
+                    var cycleLimit = configuredProvider?.MaxPerCycle ?? 0;
+                    if (cycleLimit > 0)
+                    {
+                        processedByProvider.TryGetValue(configuredProvider!.Id, out var performed);
+                        if (performed >= cycleLimit)
+                        {
+                            message.Status = Statuses.EmailQueued;
+                            message.AttemptCount = Math.Max(0, message.AttemptCount - 1);
+                            message.LockOwner = null;
+                            message.LockLeaseExpiresAtUtc = null;
+                            message.UpdatedAtUtc = now;
+                            db.EmailQueueMessages.Update(message);
+                            await db.SaveChangesAsync(ct);
+                            break;
+                        }
+                        processedByProvider[configuredProvider.Id] = performed + 1;
+                    }
+                }
                 var outcome = await ProcessClaimedAsync(db, message, adapter, secretStore, clock, maxAttemptsDefault, baseDelay, retentionDays, ct);
                 if (outcome == "Sent") sent++;
                 else if (outcome == "Retry") retried++;
@@ -142,10 +177,21 @@ public sealed class EmailDispatcher : BackgroundService, IEmailDispatcher
             _oldestPendingAge = queueRows.Count == 0 ? 0 : queueRows.Max(m => (clock.UtcNow - m.CreatedAtUtc).TotalSeconds);
             _deadLetterCount = await db.EmailQueueMessages.IgnoreQueryFilters().CountAsync(m => m.Status == "DeadLettered", ct);
             _totalSent += sent; _totalFailed += dead; _totalDeadLettered += dead;
-            // retention cleanup for terminal rows
-            var cutoff = clock.UtcNow.AddDays(-retentionDays);
-            var oldTerminal = await db.EmailQueueMessages.IgnoreQueryFilters()
-                .Where(m => (m.Status == "Sent" || m.Status == "DeadLettered" || m.Status == "Cancelled" || m.Status == "Suppressed") && m.UpdatedAtUtc < cutoff).Select(m => m.Id).ToListAsync(ct);
+            // retention cleanup for terminal rows honoring tenant/platform RetentionPolicies (EmailQueue/Communication categories)
+            var policies = await db.RetentionPolicies.IgnoreQueryFilters()
+                .Where(p => p.DataCategory == "EmailQueue" || p.DataCategory == "Communication").ToListAsync(ct);
+            var platformPolicyDays = policies.Where(p => p.TenantId == null).Select(p => (int?)p.RetentionDays).FirstOrDefault();
+            var tenantPolicyDays = policies.Where(p => p.TenantId.HasValue).GroupBy(p => p.TenantId!.Value).ToDictionary(g => g.Key, g => g.First().RetentionDays);
+            var effectivePlatformDays = platformPolicyDays ?? retentionDays;
+            var minimumConfiguredDays = new[] { effectivePlatformDays }.Concat(tenantPolicyDays.Count > 0 ? tenantPolicyDays.Values : new[] { effectivePlatformDays }).Min();
+            var retainCandidates = await db.EmailQueueMessages.IgnoreQueryFilters()
+                .Where(m => (m.Status == "Sent" || m.Status == "DeadLettered" || m.Status == "Cancelled" || m.Status == "Suppressed") && m.UpdatedAtUtc < clock.UtcNow.AddDays(-minimumConfiguredDays))
+                .Select(m => new { m.Id, m.TenantId, m.UpdatedAtUtc }).ToListAsync(ct);
+            var oldTerminal = retainCandidates.Where(m =>
+            {
+                var days = tenantPolicyDays.TryGetValue(m.TenantId, out var tenantDays) ? tenantDays : effectivePlatformDays;
+                return m.UpdatedAtUtc < clock.UtcNow.AddDays(-Math.Max(1, days));
+            }).Select(m => m.Id).ToList();
             if (oldTerminal.Count > 0)
             {
                 await db.EmailDeliveryAttempts.IgnoreQueryFilters().Where(a => oldTerminal.Contains(a.EmailQueueMessageId)).ExecuteDeleteAsync(ct);
@@ -160,6 +206,7 @@ public sealed class EmailDispatcher : BackgroundService, IEmailDispatcher
         }
         finally
         {
+            _concurrencyGate.Release();
             var duration = (long)(DateTime.UtcNow - startedAt).TotalMilliseconds;
             _lastRunAtUtc = DateTime.UtcNow;
             _lastHeartbeatUtc = DateTime.UtcNow;
@@ -172,7 +219,7 @@ public sealed class EmailDispatcher : BackgroundService, IEmailDispatcher
     {
         var conn = db.Database.GetDbConnection();
         var shouldClose = conn.State != ConnectionState.Open;
-        if (shouldClose) await conn.OpenAsync(ct);
+        if (shouldClose) await db.Database.OpenConnectionAsync(ct);
         try
         {
             await using var cmd = conn.CreateCommand();
@@ -190,7 +237,7 @@ WHERE Id = (
             var result = await cmd.ExecuteScalarAsync(ct);
             return result is Guid g ? g : null;
         }
-        finally { if (shouldClose && conn.State == ConnectionState.Open) await conn.CloseAsync(); }
+        finally { if (shouldClose && conn.State == ConnectionState.Open) await db.Database.CloseConnectionAsync(); }
     }
 
     private static void AddParam(DbCommand cmd, string name, object value)

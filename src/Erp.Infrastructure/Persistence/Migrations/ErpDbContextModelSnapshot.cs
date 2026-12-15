@@ -247,6 +247,9 @@ namespace Erp.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly?>("EffectiveTo")
                         .HasColumnType("date");
 
+                    b.Property<int?>("SupersededByVersion")
+                        .HasColumnType("int");
+
                     b.Property<string>("LabelsJson")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");

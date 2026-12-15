@@ -32,6 +32,8 @@ public static class ErrorCodes
     public const string LegalReviewRequired = "LEGAL_REVIEW_REQUIRED";
     public const string LegalMinimumViolation = "LEGAL_MINIMUM_VIOLATION";
     public const string LegalRuleUnavailable = "LEGAL_RULE_UNAVAILABLE";
+    public const string LegalRuleNotFound = "LEGAL_RULE_NOT_FOUND";
+    public const string LegalRuleAmbiguous = "LEGAL_RULE_AMBIGUOUS";
     public const string TemplatePlaceholderInvalid = "TEMPLATE_PLACEHOLDER_INVALID";
     public const string PermissionDenied = "PERMISSION_DENIED";
     public const string SelfApprovalNotAllowed = "SELF_APPROVAL_NOT_ALLOWED";

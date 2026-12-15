@@ -50,6 +50,9 @@ public sealed class TenantLegalDocumentRequirementRepository : RepositoryBase<Te
 {
     public TenantLegalDocumentRequirementRepository(ErpDbContext db) : base(db) { }
     public async Task<IReadOnlyList<TenantLegalDocumentRequirement>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default) => await Set.Where(x => x.TenantId == tenantId).ToListAsync(ct);
+    public async Task<TenantLegalDocumentRequirement?> GetByIdAsync(Guid tenantId, Guid id, CancellationToken ct = default) => await Set.IgnoreQueryFilters().FirstOrDefaultAsync(x => x.TenantId == tenantId && x.Id == id, ct);
+    public override Task UpdateAsync(TenantLegalDocumentRequirement requirement, CancellationToken ct = default) { Set.Update(requirement); return Task.CompletedTask; }
+    public Task DeleteAsync(TenantLegalDocumentRequirement requirement, CancellationToken ct = default) { Set.Remove(requirement); return Task.CompletedTask; }
 }
 public sealed class UserRepository : RepositoryBase<User>, IUserRepository
 {
@@ -228,10 +231,10 @@ public sealed class EmailSuppressionRepository : RepositoryBase<EmailSuppression
 public sealed class NotificationTemplateRepository : RepositoryBase<NotificationTemplate>, INotificationTemplateRepository
 {
     public NotificationTemplateRepository(ErpDbContext db) : base(db) { }
-    public async Task<NotificationTemplate?> GetPublishedAsync(string templateKey, string locale, DateTime now, CancellationToken ct = default)
+    public async Task<NotificationTemplate?> GetPublishedAsync(Guid? tenantId, string templateKey, string locale, DateTime now, CancellationToken ct = default)
     {
-        var candidates = await Set.IgnoreQueryFilters().Where(t => t.TemplateKey == templateKey && t.Locale == locale && t.Status == "Published").ToListAsync(ct);
-        return candidates.OrderByDescending(t => t.TenantId == null ? 0 : 1).ThenByDescending(t => t.Version).FirstOrDefault();
+        var candidates = await Set.IgnoreQueryFilters().Where(t => t.TemplateKey == templateKey && t.Locale == locale && t.Status == "Published" && (t.TenantId == null || t.TenantId == tenantId)).ToListAsync(ct);
+        return candidates.OrderByDescending(t => t.TenantId.HasValue && tenantId.HasValue && t.TenantId == tenantId).ThenByDescending(t => t.Version).FirstOrDefault();
     }
     public async Task<IReadOnlyList<NotificationTemplate>> ListAsync(Guid? tenantId, string? templateKey = null, CancellationToken ct = default)
     {
@@ -249,10 +252,10 @@ public sealed class NotificationMessageRepository : RepositoryBase<NotificationM
 public sealed class LocalizationResourceRepository : RepositoryBase<LocalizationResource>, ILocalizationResourceRepository
 {
     public LocalizationResourceRepository(ErpDbContext db) : base(db) { }
-    public async Task<LocalizationResource?> GetPublishedAsync(string module, string key, string locale, CancellationToken ct = default)
+    public async Task<LocalizationResource?> GetPublishedAsync(Guid? tenantId, string module, string key, string locale, CancellationToken ct = default)
     {
-        var list = await Set.IgnoreQueryFilters().Where(r => r.Module == module && r.ResourceKey == key && r.Locale == locale && r.Status == "Published").ToListAsync(ct);
-        return list.OrderByDescending(r => r.TenantId == null ? 0 : 1).ThenByDescending(r => r.Version).FirstOrDefault();
+        var list = await Set.IgnoreQueryFilters().Where(r => r.Module == module && r.ResourceKey == key && r.Locale == locale && r.Status == "Published" && (r.TenantId == null || r.TenantId == tenantId)).ToListAsync(ct);
+        return list.OrderByDescending(r => r.TenantId.HasValue && tenantId.HasValue && r.TenantId == tenantId).ThenByDescending(r => r.Version).FirstOrDefault();
     }
     public async Task<IReadOnlyList<LocalizationResource>> ListAsync(string? module = null, string? locale = null, Guid? tenantId = null, CancellationToken ct = default)
     {
@@ -381,7 +384,7 @@ public sealed class LegalRepository : RepositoryBase<BangladeshLegalRuleSet>, IL
     public async Task<BangladeshLegalRuleSet?> GetRuleSetByIdAsync(Guid id, CancellationToken ct = default) => await Set.IgnoreQueryFilters().FirstOrDefaultAsync(r => r.Id == id, ct);
     public async Task AddRuleSetAsync(BangladeshLegalRuleSet set, CancellationToken ct = default) => await Set.AddAsync(set, ct);
     public async Task<BangladeshLegalRuleSet?> GetRuleSetByCodeAsync(Guid? tenantId, string code, CancellationToken ct = default) => await Set.IgnoreQueryFilters().FirstOrDefaultAsync(r => r.Code == code && (r.TenantId == null || r.TenantId == tenantId), ct);
-    public async Task<IReadOnlyList<BangladeshLegalRuleVersion>> ListVersionsAsync(Guid ruleSetId, CancellationToken ct = default) => await Db.BangladeshLegalRuleVersions.IgnoreQueryFilters().Where(v => v.RuleSetId == ruleSetId).OrderBy(v => v.Version).ToListAsync(ct);
+    public async Task<IReadOnlyList<BangladeshLegalRuleVersion>> ListVersionsAsync(Guid ruleSetId, Guid? tenantId, CancellationToken ct = default) => await Db.BangladeshLegalRuleVersions.IgnoreQueryFilters().Where(v => v.RuleSetId == ruleSetId && (v.TenantId == null || v.TenantId == tenantId)).OrderBy(v => v.Version).ToListAsync(ct);
     public async Task<BangladeshLegalRuleVersion?> GetVersionByIdAsync(Guid id, CancellationToken ct = default) => await Db.BangladeshLegalRuleVersions.IgnoreQueryFilters().FirstOrDefaultAsync(v => v.Id == id, ct);
     public async Task AddVersionAsync(BangladeshLegalRuleVersion version, CancellationToken ct = default) => await Db.BangladeshLegalRuleVersions.AddAsync(version, ct);
     public async Task UpdateVersionAsync(BangladeshLegalRuleVersion version, CancellationToken ct = default) => Db.BangladeshLegalRuleVersions.Update(version);
@@ -414,7 +417,11 @@ public sealed class RetentionPolicyRepository : RepositoryBase<RetentionPolicy>,
 {
     public RetentionPolicyRepository(ErpDbContext db) : base(db) { }
     public async Task<IReadOnlyList<RetentionPolicy>> ListAsync(Guid? tenantId, CancellationToken ct = default) => await Set.IgnoreQueryFilters().Where(p => p.TenantId == null || p.TenantId == tenantId).ToListAsync(ct);
-    public async Task<RetentionPolicy?> GetAsync(Guid? tenantId, string dataCategory, CancellationToken ct = default) => await Set.IgnoreQueryFilters().FirstOrDefaultAsync(p => p.DataCategory == dataCategory && (p.TenantId == tenantId || p.TenantId == null), ct);
+    public async Task<RetentionPolicy?> GetAsync(Guid? tenantId, string dataCategory, CancellationToken ct = default) =>
+        await Set.IgnoreQueryFilters()
+            .Where(p => p.DataCategory == dataCategory && (p.TenantId == tenantId || p.TenantId == null))
+            .OrderByDescending(p => p.TenantId != null)
+            .FirstOrDefaultAsync(ct);
 }
 public sealed class CacheVersionRepository : RepositoryBase<CacheVersionStamp>, ICacheVersionRepository
 {

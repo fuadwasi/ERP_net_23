@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -111,6 +111,7 @@ namespace Erp.Infrastructure.Persistence.Migrations
                     CreatedByUserId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
                     CreatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
                     RetiredAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    SupersededByVersion = table.Column<int>(type: "int", nullable: true),
                     TenantId = table.Column<Guid>(type: "uniqueidentifier", nullable: true)
                 },
                 constraints: table =>
@@ -1384,15 +1385,18 @@ namespace Erp.Infrastructure.Persistence.Migrations
 RETURNS TABLE WITH SCHEMABINDING AS RETURN
 SELECT 1 AS fn_result
 WHERE CAST(SESSION_CONTEXT(N'IsPlatformAdmin') AS bit) = 1
-   OR SESSION_CONTEXT(N'TenantId') IS NULL
    OR @TenantId = CAST(SESSION_CONTEXT(N'TenantId') AS uniqueidentifier);");
             migrationBuilder.Sql(@"CREATE OR ALTER FUNCTION dbo.fn_TenantCatalogPredicate(@TenantId uniqueidentifier)
 RETURNS TABLE WITH SCHEMABINDING AS RETURN
 SELECT 1 AS fn_result
 WHERE CAST(SESSION_CONTEXT(N'IsPlatformAdmin') AS bit) = 1
-   OR SESSION_CONTEXT(N'TenantId') IS NULL
    OR @TenantId IS NULL
    OR @TenantId = CAST(SESSION_CONTEXT(N'TenantId') AS uniqueidentifier);");
+            migrationBuilder.Sql(@"CREATE OR ALTER FUNCTION dbo.fn_TenantCatalogWritePredicate(@TenantId uniqueidentifier)
+RETURNS TABLE WITH SCHEMABINDING AS RETURN
+SELECT 1 AS fn_result
+WHERE CAST(SESSION_CONTEXT(N'IsPlatformAdmin') AS bit) = 1
+   OR (SESSION_CONTEXT(N'TenantId') IS NOT NULL AND @TenantId IS NOT NULL AND @TenantId = CAST(SESSION_CONTEXT(N'TenantId') AS uniqueidentifier));");
             migrationBuilder.Sql(@"CREATE SECURITY POLICY dbo.TenantStrictPolicy
     ADD FILTER PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.TenantDomains,
     ADD FILTER PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.TenantSubscriptions,
@@ -1429,7 +1433,43 @@ WHERE CAST(SESSION_CONTEXT(N'IsPlatformAdmin') AS bit) = 1
     ADD FILTER PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.TenantModuleEnablements,
     ADD FILTER PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.ImportBatches,
     ADD FILTER PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.ImportRows,
-    ADD FILTER PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.ExportRequests
+    ADD FILTER PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.ExportRequests,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.TenantDomains,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.TenantSubscriptions,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.TenantLegalDocumentRequirements,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.SupportAccessGrants,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.TenantMemberships,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.Invitations,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.RoleAssignments,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.DataAccessPolicies,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.ApprovalLimits,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.Delegations,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.OrganizationUnits,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.Positions,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.EmployeeOrganizationAssignments,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.ReportingRelationships,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.SecretReferences,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.EmailProviderConfigurations,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.EmailQueueMessages,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.EmailDeliveryAttempts,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.EmailSuppressions,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.NotificationMessages,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.AuditEvents,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.WorkflowInstances,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.WorkflowTransitions,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.DocumentMetadata,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.NumberSequences,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.SequenceAllocations,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.ScheduledJobs,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.JobExecutions,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.ApiClients,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.WebhookSubscriptions,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.WebhookDeliveries,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.FeatureEntitlements,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.TenantModuleEnablements,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.ImportBatches,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.ImportRows,
+    ADD BLOCK PREDICATE dbo.fn_TenantStrictPredicate(TenantId) ON dbo.ExportRequests
     WITH (STATE = ON);");
             migrationBuilder.Sql(@"CREATE SECURITY POLICY dbo.TenantCatalogPolicy
     ADD FILTER PREDICATE dbo.fn_TenantCatalogPredicate(TenantId) ON dbo.Roles,
@@ -1443,14 +1483,26 @@ WHERE CAST(SESSION_CONTEXT(N'IsPlatformAdmin') AS bit) = 1
     ADD FILTER PREDICATE dbo.fn_TenantCatalogPredicate(TenantId) ON dbo.CacheVersionStamps,
     ADD FILTER PREDICATE dbo.fn_TenantCatalogPredicate(TenantId) ON dbo.ConfigurationValues,
     ADD FILTER PREDICATE dbo.fn_TenantCatalogPredicate(TenantId) ON dbo.ConfigurationVersions,
-    ADD FILTER PREDICATE dbo.fn_TenantCatalogPredicate(TenantId) ON dbo.WorkflowDefinitions
+    ADD FILTER PREDICATE dbo.fn_TenantCatalogPredicate(TenantId) ON dbo.WorkflowDefinitions,
+    ADD BLOCK PREDICATE dbo.fn_TenantCatalogWritePredicate(TenantId) ON dbo.Roles,
+    ADD BLOCK PREDICATE dbo.fn_TenantCatalogWritePredicate(TenantId) ON dbo.NotificationTemplates,
+    ADD BLOCK PREDICATE dbo.fn_TenantCatalogWritePredicate(TenantId) ON dbo.LocalizationResources,
+    ADD BLOCK PREDICATE dbo.fn_TenantCatalogWritePredicate(TenantId) ON dbo.BangladeshLegalRuleSets,
+    ADD BLOCK PREDICATE dbo.fn_TenantCatalogWritePredicate(TenantId) ON dbo.BangladeshLegalRuleVersions,
+    ADD BLOCK PREDICATE dbo.fn_TenantCatalogWritePredicate(TenantId) ON dbo.StatutoryCalendars,
+    ADD BLOCK PREDICATE dbo.fn_TenantCatalogWritePredicate(TenantId) ON dbo.StatutoryTemplates,
+    ADD BLOCK PREDICATE dbo.fn_TenantCatalogWritePredicate(TenantId) ON dbo.RetentionPolicies,
+    ADD BLOCK PREDICATE dbo.fn_TenantCatalogWritePredicate(TenantId) ON dbo.CacheVersionStamps,
+    ADD BLOCK PREDICATE dbo.fn_TenantCatalogWritePredicate(TenantId) ON dbo.ConfigurationValues,
+    ADD BLOCK PREDICATE dbo.fn_TenantCatalogWritePredicate(TenantId) ON dbo.ConfigurationVersions,
+    ADD BLOCK PREDICATE dbo.fn_TenantCatalogWritePredicate(TenantId) ON dbo.WorkflowDefinitions
     WITH (STATE = ON);");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.Sql("DROP SECURITY POLICY IF EXISTS dbo.TenantStrictPolicy; DROP SECURITY POLICY IF EXISTS dbo.TenantCatalogPolicy; DROP FUNCTION IF EXISTS dbo.fn_TenantStrictPredicate; DROP FUNCTION IF EXISTS dbo.fn_TenantCatalogPredicate;");
+            migrationBuilder.Sql("DROP SECURITY POLICY IF EXISTS dbo.TenantStrictPolicy; DROP SECURITY POLICY IF EXISTS dbo.TenantCatalogPolicy; DROP FUNCTION IF EXISTS dbo.fn_TenantStrictPredicate; DROP FUNCTION IF EXISTS dbo.fn_TenantCatalogPredicate; DROP FUNCTION IF EXISTS dbo.fn_TenantCatalogWritePredicate; DROP FUNCTION IF EXISTS dbo.fn_TenantCatalogWritePredicate;");
             migrationBuilder.DropTable(
                 name: "ApiClients");
 

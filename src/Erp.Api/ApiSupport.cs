@@ -100,10 +100,21 @@ public sealed class RequestObservabilityMiddleware
         var tc = context.RequestServices.GetRequiredService<ITenantContext>();
         tc.CorrelationId = correlationId;
         tc.IpAddress = context.Connection.RemoteIpAddress?.ToString();
-        context.Response.OnStarting(() =>
+        context.Response.OnStarting(async () =>
         {
-            context.Response.Headers["X-Resolved-Locale"] = new LocaleFormatter().ResolveLocale(context.Request.Headers["Accept-Language"].FirstOrDefault() ?? context.Request.Headers["X-Locale"].FirstOrDefault(), null, null);
-            return Task.CompletedTask;
+            var resolved = "en";
+            try
+            {
+                var localization = context.RequestServices.GetService<ILocalizationService>();
+                var tenantContext = context.RequestServices.GetService<ITenantContext>();
+                if (localization is not null)
+                {
+                    resolved = await localization.ResolveLocaleAsync(tenantContext?.TenantId, tenantContext?.UserId,
+                        context.Request.Headers["X-Locale"].ToString(), context.Request.Headers["Accept-Language"].ToString(), CancellationToken.None);
+                }
+            }
+            catch { resolved = "en"; }
+            context.Response.Headers["X-Resolved-Locale"] = resolved;
         });
         await _next(context);
     }
@@ -151,8 +162,10 @@ public sealed class ApiExceptionMiddleware
             var tc = context.RequestServices.GetService<ITenantContext>();
             if (loc is not null)
             {
-                var requested = context.Request.Headers["Accept-Language"].FirstOrDefault() ?? context.Request.Headers["X-Locale"].FirstOrDefault();
-                localized = await loc.GetMessageAsync(tc?.TenantId, code, requested, null, null);
+                var explicitLocale = context.Request.Headers["X-Locale"].ToString();
+                var acceptLanguage = context.Request.Headers["Accept-Language"].ToString();
+                var resolvedLocale = await loc.ResolveLocaleAsync(tc?.TenantId, tc?.UserId, explicitLocale, acceptLanguage, CancellationToken.None);
+                localized = await loc.GetMessageAsync(tc?.TenantId, code, resolvedLocale, null, null, CancellationToken.None);
             }
         }
         catch { localized = fallback; }
@@ -169,7 +182,16 @@ public sealed class TenantContextMiddleware
     {
         var tc = context.RequestServices.GetRequiredService<ITenantContext>();
         tc.CorrelationId = context.Items["CorrelationId"]?.ToString() ?? Guid.NewGuid().ToString("N");
-        if (context.User.Identity?.IsAuthenticated == true)
+        var path = (context.Request.Path.Value ?? string.Empty).ToLowerInvariant();
+        var isAuthenticated = context.User.Identity?.IsAuthenticated == true;
+        var publicAuthPath = path is "/api/v1/auth/login" or "/api/v1/auth/refresh" or "/api/v1/auth/recovery/request" or "/api/v1/auth/recovery/confirm" or "/api/v1/invitations/accept";
+        if (!isAuthenticated && publicAuthPath)
+        {
+            // Anonymous credential/token resolution is explicitly bounded to these public flows and
+            // still enforces tenant equality in application queries and audit records.
+            tc.IsGlobalAccess = true;
+        }
+        if (isAuthenticated)
         {
             var userIdRaw = context.User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? context.User.FindFirstValue(ClaimTypes.NameIdentifier);
             Guid? userId = Guid.TryParse(userIdRaw, out var u) ? u : null;
@@ -207,6 +229,11 @@ public sealed class TenantContextMiddleware
                         await ApiExceptionMiddleware.WriteErrorAsync(context, 403, ErrorCodes.TenantMismatch, "Tenant context mismatch.", null);
                         return;
                     }
+                }
+                if (!tc.TenantId.HasValue && (path is "/api/v1/auth/memberships" or "/api/v1/auth/session/tenant" or "/api/v1/auth/logout" or "/api/v1/users/me/preferences" || path.StartsWith("/api/v1/auth/sessions") || path.StartsWith("/api/v1/auth/mfa")))
+                {
+                    // Pre-tenant self-service auth/profile endpoints operate on the authenticated user's own account only.
+                    tc.IsGlobalAccess = true;
                 }
             }
         }
@@ -274,6 +301,14 @@ public static class ApiHelpers
             var status = decision.Code == ErrorCodes.Unauthenticated ? 401 : 403;
             throw new ErpException(status, decision.Code, decision.Reason);
         }
+    }
+
+    public static async Task<string> ResolveLocaleAsync(this HttpContext context, Guid? tenantId, Guid? userId, CancellationToken ct = default)
+    {
+        var localization = context.RequestServices.GetService<ILocalizationService>();
+        if (localization is null) return LocaleFormatter.ResolveRequestLocale(context.Request.Headers["X-Locale"].ToString(), context.Request.Headers["Accept-Language"].ToString()) ?? "en";
+        return await localization.ResolveLocaleAsync(tenantId, userId,
+            context.Request.Headers["X-Locale"].ToString(), context.Request.Headers["Accept-Language"].ToString(), ct);
     }
 
     public static T Body<T>(this HttpContext context, T? value) where T : class

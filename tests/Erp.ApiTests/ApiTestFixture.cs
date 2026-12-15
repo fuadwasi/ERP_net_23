@@ -256,7 +256,13 @@ public sealed class ApiTestFixture : WebApplicationFactory<Program>
         return await CreateClient().SendAsync(request);
     }
 
-    public IServiceScope CreateScope() => Services.CreateScope();
+    public IServiceScope CreateScope()
+    {
+        var scope = Services.CreateScope();
+        var tenantContext = scope.ServiceProvider.GetService<ITenantContext>();
+        if (tenantContext is not null) tenantContext.IsGlobalAccess = true;
+        return scope;
+    }
 
     public static string ExtractToken(string body)
     {

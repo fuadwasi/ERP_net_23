@@ -127,6 +127,7 @@ public class CoverageApiTests
         var code = "RET-" + Guid.NewGuid().ToString("N")[..6];
         var set = await _fx.PostJsonAsync("/api/v1/legal/rule-sets", new { code, jurisdiction = "BD", legalSourceTitle = "Bangladesh Labour Act, 2006", name = "Retirable Rule" }, demo);
         var version = await _fx.PostJsonAsync($"/api/v1/legal/rule-sets/{set.GetProperty("id").GetString()}/versions", new { version = 1, effectiveFrom = "2026-01-01", parametersJson = "{}", labelsJson = "{}", status = "Draft" }, demo);
+        await _fx.PostJsonAsync("/api/v1/legal/signoffs", new { ruleVersionId = version.GetProperty("id").GetString(), reviewerName = "Barrister Test", reviewerOrganization = "Legal Review Chambers", signoffReference = "LR-RET-1", scope = "Test rule pack" }, demo);
         await _fx.PostJsonAsync($"/api/v1/legal/rule-versions/{version.GetProperty("id").GetString()}/approve", new { legalReviewReference = "LR-RET-1" }, demo);
         var versions = await _fx.GetJsonAsync($"/api/v1/legal/rule-sets/{set.GetProperty("id").GetString()}/versions", demo);
         Assert.Equal(1, versions.GetArrayLength());

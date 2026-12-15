@@ -29,7 +29,8 @@ public static class EndpointsOps
             await ctx.RequirePermissionAsync(Permissions.EmailQueueManage);
             return await ctx.WithIdempotencyAsync(async () =>
             {
-                var msg = await commSvc.EnqueueTestAsync(ctx.RequireTenant(), req.ToAddress, req.Locale ?? "en", tc.UserId, ct);
+                var locale = string.IsNullOrWhiteSpace(req.Locale) ? await ctx.ResolveLocaleAsync(ctx.RequireTenant(), tc.UserId, ct) : req.Locale!;
+                var msg = await commSvc.EnqueueTestAsync(ctx.RequireTenant(), req.ToAddress, locale, tc.UserId, ct);
                 return (200, (object)new { messageId = msg.Id, status = msg.Status, queued = true });
             });
         });
@@ -38,7 +39,9 @@ public static class EndpointsOps
             await ctx.RequirePermissionAsync(Permissions.EmailQueueManage);
             var tenantId = ctx.RequireTenant();
             var provider = await ctx.RequestServices.GetRequiredService<IEmailProviderConfigurationRepository>().GetActiveDefaultAsync(tenantId, ct);
-            var msg = await commSvc.EnqueueAsync(new EmailEnqueueRequest(tenantId, req.ToAddress, req.ToDisplayName, null, null, provider?.FromAddress ?? "no-reply@example.test", provider?.FromName, provider?.ReplyTo, req.Subject, req.HtmlBody, req.TextBody, "Custom", new LocaleFormatter().ResolveLocale(req.Locale, null, null), 1, null, provider?.Id, Statuses.EmailQueued, req.Priority, req.ScheduledForUtc ?? req.ScheduledForUtc, 5, req.IdempotencyKey, Guid.NewGuid().ToString("N"), tc.UserId), ct);
+            var resolvedLocale = string.IsNullOrWhiteSpace(req.Locale) ? await ctx.ResolveLocaleAsync(tenantId, tc.UserId, ct) : new LocaleFormatter().ResolveLocale(req.Locale, null, null);
+            var defaultFrom = ctx.RequestServices.GetRequiredService<IEmailQueueOptions>().DefaultFromAddress;
+            var msg = await commSvc.EnqueueAsync(new EmailEnqueueRequest(tenantId, req.ToAddress, req.ToDisplayName, null, null, provider?.FromAddress ?? defaultFrom, provider?.FromName, provider?.ReplyTo, req.Subject, req.HtmlBody, req.TextBody, "Custom", resolvedLocale, 1, null, provider?.Id, Statuses.EmailQueued, req.Priority, req.ScheduledForUtc, 5, req.IdempotencyKey, Guid.NewGuid().ToString("N"), tc.UserId), ct);
             return Results.Ok(new { messageId = msg.Id, status = msg.Status, queued = true });
         });
         comm.MapGet("/email-queue", async (HttpContext ctx, EmailQueueAdminService svc, string? status, int page = 1, int pageSize = 20, CancellationToken ct = default) =>
@@ -93,7 +96,7 @@ public static class EndpointsOps
         comm.MapPost("/communications/templates/{id:guid}/publish", async (Guid id, HttpContext ctx, LocalizationService svc, ITenantContext tc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.LocalizationManage);
-            return Results.Ok(await svc.PublishTemplateAsync(id, tc.UserId, ct));
+            return Results.Ok(await svc.PublishTemplateAsync(ctx.RequireTenant(), id, tc.UserId, ct));
         });
 
         // Localization
@@ -112,18 +115,23 @@ public static class EndpointsOps
         loc.MapPost("/resources/{id:guid}/publish", async (Guid id, HttpContext ctx, LocalizationService svc, ITenantContext tc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.LocalizationManage);
-            return Results.Ok(await svc.PublishResourceAsync(id, tc.UserId, ct));
+            return Results.Ok(await svc.PublishResourceAsync(ctx.RequireTenant(), id, tc.UserId, ct));
         });
         loc.MapPost("/resources/{id:guid}/retire", async (Guid id, HttpContext ctx, LocalizationService svc, ITenantContext tc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.LocalizationManage);
-            return Results.Ok(await svc.RetireResourceAsync(id, tc.UserId, ct));
+            return Results.Ok(await svc.RetireResourceAsync(ctx.RequireTenant(), id, tc.UserId, ct));
         });
         loc.MapGet("/resolve", async (string key, string? module, string? locale, HttpContext ctx, ILocalizationService svc, ITenantContext tc, CancellationToken ct) =>
         {
             await ctx.RequireAuthAsync();
-            var text = await svc.GetTextAsync(tc.TenantId, module ?? "Core", key, locale ?? ctx.Request.Headers["Accept-Language"].FirstOrDefault() ?? ctx.Request.Headers["X-Locale"].FirstOrDefault(), null, null, ct);
-            return Results.Ok(new { key, module = module ?? "Core", text, locale = new LocaleFormatter().ResolveLocale(locale ?? ctx.Request.Headers["Accept-Language"].FirstOrDefault(), null, null) });
+            var tenantId = ctx.RequireTenant();
+            var localization = ctx.RequestServices.GetRequiredService<ILocalizationService>();
+            var resolvedLocale = await localization.ResolveLocaleAsync(tenantId, tc.UserId,
+                !string.IsNullOrWhiteSpace(locale) ? locale : ctx.Request.Headers["X-Locale"].ToString(),
+                ctx.Request.Headers["Accept-Language"].ToString(), ct);
+            var text = await svc.GetTextAsync(tenantId, module ?? "Core", key, resolvedLocale, null, null, ct);
+            return Results.Ok(new { key, module = module ?? "Core", text, locale = resolvedLocale });
         });
         loc.MapGet("/check", async (HttpContext ctx, ILocalizationService svc, CancellationToken ct) =>
         {
@@ -153,7 +161,7 @@ public static class EndpointsOps
         legal.MapGet("/rule-sets/{id:guid}/versions", async (Guid id, HttpContext ctx, LegalService svc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.LegalRead);
-            return Results.Ok(await svc.ListVersionsAsync(id, ct));
+            return Results.Ok(await svc.ListVersionsAsync(id, ctx.RequireTenant(), ct));
         });
         legal.MapPost("/rule-sets/{id:guid}/versions", async (Guid id, LegalVersionRequest req, HttpContext ctx, LegalService svc, ITenantContext tc, CancellationToken ct) =>
         {
@@ -507,7 +515,8 @@ public static class EndpointsOps
         bulk.MapGet("/imports/templates/{importType}", async (string importType, string? format, string? locale, HttpContext ctx, IBulkImportFramework framework, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.ImportsManage);
-            var bytes = await framework.GetTemplateAsync(importType, format ?? "csv", locale ?? "en", ct);
+            var resolvedLocale = string.IsNullOrWhiteSpace(locale) ? await ctx.ResolveLocaleAsync(ctx.RequireTenant(), ctx.RequestServices.GetRequiredService<ITenantContext>().UserId, ct) : locale!;
+            var bytes = await framework.GetTemplateAsync(importType, format ?? "csv", resolvedLocale, ct);
             var ext = string.Equals(format, "xlsx", StringComparison.OrdinalIgnoreCase) ? "xlsx" : "csv";
             return Results.File(bytes, ext == "xlsx" ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "text/csv", $"template-{importType}.{ext}");
         });
@@ -521,7 +530,8 @@ public static class EndpointsOps
             var importType = form["importType"].FirstOrDefault() ?? throw new ErpException(422, ErrorCodes.ValidationFailed, "importType field is required.");
             var mode = form["mode"].FirstOrDefault() ?? "AllOrNothing";
             var dryRun = bool.TryParse(form["dryRun"].FirstOrDefault(), out var dr) && dr;
-            var locale = form["locale"].FirstOrDefault() ?? "en";
+            var locale = form["locale"].FirstOrDefault();
+            if (string.IsNullOrWhiteSpace(locale)) locale = await ctx.ResolveLocaleAsync(ctx.RequireTenant(), tc.UserId, ct);
             var key = ctx.Request.Headers["Idempotency-Key"].FirstOrDefault() ?? form["idempotencyKey"].FirstOrDefault() ?? throw new ErpException(422, ErrorCodes.ValidationFailed, "Idempotency-Key header required.");
             var result = await framework.SubmitAsync(new BulkImportRequest(ctx.RequireTenant(), importType, file.FileName, ms.ToArray(), mode, dryRun, key, locale, tc.UserId, tc.MembershipId), ct);
             return Results.Ok(result);
@@ -535,7 +545,8 @@ public static class EndpointsOps
         bulk.MapGet("/imports/{id:guid}/errors", async (Guid id, string? format, string? locale, HttpContext ctx, IBulkImportFramework framework, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.ImportsManage);
-            var bytes = await framework.GetErrorReportAsync(ctx.RequireTenant(), id, locale ?? "en", ct);
+            var resolvedLocale = string.IsNullOrWhiteSpace(locale) ? await ctx.ResolveLocaleAsync(ctx.RequireTenant(), ctx.RequestServices.GetRequiredService<ITenantContext>().UserId, ct) : locale!;
+            var bytes = await framework.GetErrorReportAsync(ctx.RequireTenant(), id, resolvedLocale, ct);
             return Results.File(bytes, "text/csv", $"import-{id}-errors.csv");
         });
         bulk.MapPost("/imports/{id:guid}/cancel", async (Guid id, HttpContext ctx, IBulkImportFramework framework, CancellationToken ct) =>
@@ -557,8 +568,10 @@ public static class EndpointsOps
         {
             await ctx.RequirePermissionAsync(Permissions.ExportsManage);
             var token = ctx.Request.Headers["X-Download-Token"].FirstOrDefault() ?? ctx.Request.Query["token"].FirstOrDefault() ?? throw new ErpException(404, ErrorCodes.NotFound, "Export not found.");
-            var bytes = await svc.DownloadExportAsync(ctx.RequireTenant(), id, token, tc.UserId, ct);
-            return Results.File(bytes, "application/json", $"export-{id}.json");
+            var file = await svc.DownloadExportAsync(ctx.RequireTenant(), id, token, tc.UserId, ct);
+            var contentType = file.Format == "csv" ? "text/csv" : "application/json";
+            var extension = file.Format == "csv" ? "csv" : "json";
+            return Results.File(file.Content, contentType, $"export-{id}.{extension}");
         });
 
         // Data governance

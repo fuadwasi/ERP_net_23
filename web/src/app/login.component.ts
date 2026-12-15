@@ -60,9 +60,13 @@ export class LoginComponent {
     this.error.set('');
     try {
       await this.api.loginAndSelectFirstTenant(this.email, this.password);
+      this.i18n.applyUserPreference(this.api.user()?.preferredLanguage);
+      await this.i18n.loadRemoteResources();
       await this.router.navigateByUrl('/dashboard');
-    } catch {
-      this.error.set(this.i18n.t('auth.invalid'));
+    } catch (error) {
+      const raw = error instanceof Error ? error.message : '';
+      const localized = raw.replace(/^[A-Z_]+:\s*/, '');
+      this.error.set(localized && localized !== raw ? localized : this.i18n.t('auth.invalid'));
     } finally {
       this.loading.set(false);
     }

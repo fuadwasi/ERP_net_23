@@ -18,15 +18,16 @@ public sealed class AccountService
     private readonly IAuditService _audit;
     private readonly ICacheInvalidationService _cacheInvalidation;
     private readonly IUnitOfWork _uow;
+    private readonly ILocalizationService _localization;
 
     public AccountService(IUserRepository users, ITenantMembershipRepository memberships, IInvitationRepository invitations,
         IRoleRepository roles, IRoleAssignmentRepository assignments, IUserSessionRepository sessions, ITenantRepository tenants,
         IPasswordHasher hasher, ITokenService tokens, IClock clock, ICommunicationService communication,
-        IAuditService audit, ICacheInvalidationService cacheInvalidation, IUnitOfWork uow)
+        IAuditService audit, ICacheInvalidationService cacheInvalidation, IUnitOfWork uow, ILocalizationService localization)
     {
         _users = users; _memberships = memberships; _invitations = invitations; _roles = roles; _assignments = assignments;
         _sessions = sessions; _tenants = tenants; _hasher = hasher; _tokens = tokens; _clock = clock;
-        _communication = communication; _audit = audit; _cacheInvalidation = cacheInvalidation; _uow = uow;
+        _communication = communication; _audit = audit; _cacheInvalidation = cacheInvalidation; _uow = uow; _localization = localization;
     }
 
     public async Task<InvitationCreated> CreateInvitationAsync(Guid tenantId, string? email, string? employeeId, Guid roleId, string dataScope, Guid? orgUnitId, string? locale, Guid? actorUserId, CancellationToken ct = default)
@@ -92,11 +93,11 @@ public sealed class AccountService
             CreatedAtUtc = _clock.UtcNow
         };
         await _invitations.AddAsync(invitation, ct);
-        await _uow.SaveChangesAsync(ct);
         var tenant = await _tenants.GetByIdAsync(tenantId, ct);
         await _communication.EnqueueLocalizedAsync(tenantId, recipient, user.DisplayName, user.PreferredLanguage, "Invite",
             new Dictionary<string, string> { ["name"] = user.DisplayName, ["tenant"] = tenant?.Name ?? "ERP_net_23", ["token"] = rawToken, ["expires"] = "7 days" },
-            idempotencyKey: "invite-" + invitation.Id, createdByUserId: actorUserId, priority: 8, ct: ct);
+            idempotencyKey: "invite-" + invitation.Id, createdByUserId: actorUserId, priority: 8, deferSave: true, ct: ct);
+        await _uow.SaveChangesAsync(ct);
         await _audit.AppendAsync(tenantId, "invitation.create", "Invitation", invitation.Id.ToString(), actorUserId: actorUserId, details: new { employeeId = employeeId is not null, emailOnly = email is not null }, ct: ct);
         return new InvitationCreated(invitation, rawToken);
     }
@@ -109,12 +110,12 @@ public sealed class AccountService
         var rawToken = _tokens.GenerateOpaqueToken(32);
         invitation.TokenHash = _tokens.Sha256(rawToken); invitation.ExpiresAtUtc = _clock.UtcNow.AddDays(7); invitation.Status = "Pending";
         await _invitations.UpdateAsync(invitation, ct);
-        await _uow.SaveChangesAsync(ct);
         var tenant = await _tenants.GetByIdAsync(tenantId, ct);
         var locale = await ResolveInvitationLocaleAsync(invitation, ct);
         await _communication.EnqueueLocalizedAsync(tenantId, invitation.Email, invitation.Email, locale, "Invite",
             new Dictionary<string, string> { ["name"] = invitation.EmployeeId ?? invitation.Email, ["tenant"] = tenant?.Name ?? "ERP_net_23", ["token"] = rawToken, ["expires"] = "7 days" },
-            idempotencyKey: "resend-invite-" + invitation.Id + "-" + _clock.UtcNow.Ticks, createdByUserId: actorUserId, priority: 8, ct: ct);
+            idempotencyKey: "resend-invite-" + invitation.Id + "-" + _clock.UtcNow.Ticks, createdByUserId: actorUserId, priority: 8, deferSave: true, ct: ct);
+        await _uow.SaveChangesAsync(ct);
         await _audit.AppendAsync(tenantId, "invitation.resend", "Invitation", invitation.Id.ToString(), actorUserId: actorUserId, ct: ct);
         return new InvitationCreated(invitation, rawToken);
     }
@@ -130,7 +131,13 @@ public sealed class AccountService
             throw new ErpException(410, ErrorCodes.InvitationExpired, "Invitation expired.");
         }
         var passwordErrors = PasswordPolicy.Validate(password);
-        if (passwordErrors.Count > 0) throw new ErpException(422, ErrorCodes.ValidationFailed, "Password does not meet policy.", passwordErrors);
+        if (passwordErrors.Count > 0)
+        {
+            var localizedErrors = new List<ValidationErrorItem>();
+            foreach (var error in passwordErrors)
+                localizedErrors.Add(new ValidationErrorItem(error.Field, error.Code, await _localization.GetMessageAsync(invitation.TenantId, error.Code, null, null, null, ct)));
+            throw new ErpException(422, ErrorCodes.ValidationFailed, "Password does not meet policy.", localizedErrors);
+        }
         var normalizedEmail = _tokens.NormalizeEmail(invitation.Email);
         var user = await _users.GetByNormalizedEmailAsync(normalizedEmail, ct);
         if (user is null && !string.IsNullOrWhiteSpace(invitation.EmployeeId)) user = await _users.GetByEmployeeIdAsync(invitation.EmployeeId!, ct);

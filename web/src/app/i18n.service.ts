@@ -42,6 +42,7 @@ export const translations: Record<string, Record<Locale, string>> = {
   'dashboard.localizationOk': { 'bn-BD': 'হ্যাঁ', en: 'Yes' },
   'dashboard.localizationIncomplete': { 'bn-BD': 'না', en: 'No' },
   'dashboard.denied': { 'bn-BD': 'প্রবেশ অনুমোদিত নয়', en: 'Access denied' },
+  'dashboard.memberships': { 'bn-BD': 'সদস্যপদ', en: 'memberships' },
   'dashboard.platformOnly': {
     'bn-BD': 'শুধুমাত্র প্ল্যাটফর্ম প্রশাসকের জন্য',
     en: 'Platform administrators only',
@@ -63,6 +64,7 @@ export const translations: Record<string, Record<Locale, string>> = {
 @Injectable({ providedIn: 'root' })
 export class I18nService {
   readonly locale = signal<Locale>('en');
+  readonly remoteTranslations = signal<Record<string, string>>({});
 
   constructor() {
     const saved =
@@ -72,9 +74,16 @@ export class I18nService {
     if (saved === 'bn-BD' || saved === 'en') this.locale.set(saved);
   }
 
-  setLocale(locale: Locale): void {
+  setLocale(locale: Locale, persist = true): void {
     this.locale.set(locale);
     if (typeof localStorage !== 'undefined') localStorage.setItem('erp.locale', locale);
+    if (persist) void this.persistPreference(locale);
+    void this.loadRemoteResources();
+  }
+
+  applyUserPreference(preferred: string | null | undefined): void {
+    if (typeof localStorage !== 'undefined' && localStorage.getItem('erp.locale')) return;
+    if (preferred === 'bn-BD' || preferred === 'en') this.locale.set(preferred);
   }
 
   toggle(): void {
@@ -82,6 +91,66 @@ export class I18nService {
   }
 
   t(key: string): string {
-    return translations[key]?.[this.locale()] ?? translations[key]?.en ?? key;
+    return (
+      this.remoteTranslations()[key] ??
+      translations[key]?.[this.locale()] ??
+      translations[key]?.en ??
+      key
+    );
+  }
+
+  async loadRemoteResources(): Promise<void> {
+    if (typeof localStorage === 'undefined') return;
+    const token = localStorage.getItem('erp.token');
+    if (!token) return;
+    try {
+      const locale = this.locale();
+      const response = await fetch(
+        `/api/v1/localization/resources?module=Core&locale=${encodeURIComponent(locale)}`,
+        {
+          headers: {
+            Accept: 'application/json',
+            Authorization: `Bearer ${token}`,
+            'Accept-Language': locale,
+          },
+        },
+      );
+      if (!response.ok) return;
+      const items = (await response.json()) as Array<{
+        resourceKey?: string;
+        text?: string;
+        status?: string;
+        version?: number;
+      }>;
+      const merged: Record<string, string> = {};
+      for (const item of items
+        .filter((item) => item.status === 'Published' && item.resourceKey)
+        .sort((a, b) => (a.version ?? 0) - (b.version ?? 0))) {
+        merged[item.resourceKey!] = item.text ?? '';
+      }
+      this.remoteTranslations.set(merged);
+    } catch {
+      /* bundled fallback translations remain active */
+    }
+  }
+
+  private async persistPreference(locale: Locale): Promise<void> {
+    if (typeof localStorage === 'undefined') return;
+    const token = localStorage.getItem('erp.token');
+    if (!token) return;
+    try {
+      await fetch('/api/v1/users/me/preferences', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          Authorization: `Bearer ${token}`,
+          'Accept-Language': locale,
+        },
+        body: JSON.stringify({ language: locale }),
+      });
+    } catch {
+      /* local preference remains persisted until the next signed-in request */
+    }
   }
 }

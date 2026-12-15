@@ -98,7 +98,7 @@ public sealed record EmailEnqueueRequest(Guid TenantId, string ToAddress, string
 public interface ICommunicationService
 {
     Task<EmailQueueMessage> EnqueueAsync(EmailEnqueueRequest request, CancellationToken ct = default);
-    Task<EmailQueueMessage> EnqueueLocalizedAsync(Guid tenantId, string toAddress, string? toName, string recipientLocale, string templateKey, Dictionary<string, string> data, string? idempotencyKey, Guid? createdByUserId, int priority = 5, DateTime? scheduledForUtc = null, CancellationToken ct = default);
+    Task<EmailQueueMessage> EnqueueLocalizedAsync(Guid tenantId, string toAddress, string? toName, string recipientLocale, string templateKey, Dictionary<string, string> data, string? idempotencyKey, Guid? createdByUserId, int priority = 5, DateTime? scheduledForUtc = null, bool deferSave = false, CancellationToken ct = default);
     Task<EmailQueueMessage> EnqueueTestAsync(Guid tenantId, string toAddress, string locale, Guid? createdByUserId, CancellationToken ct = default);
 }
 
@@ -133,12 +133,28 @@ public interface ILocalizationService
 {
     Task<string> GetTextAsync(Guid? tenantId, string module, string key, string? requestedLocale, string? userPreference, string? tenantDefault, CancellationToken ct = default);
     Task<string> GetMessageAsync(Guid? tenantId, string code, string? requestedLocale, string? userPreference, string? tenantDefault, CancellationToken ct = default);
+    Task<string> ResolveLocaleAsync(Guid? tenantId, Guid? userId, string? explicitLocale, string? acceptLanguage, CancellationToken ct = default);
     Task<bool> CheckCompletenessAsync(CancellationToken ct = default);
 }
 
 public interface ILegalRuleProvider
 {
     Task<ResolvedLegalRule> ResolveRuleAsync(string ruleKey, DateOnly asOfDate, Guid? tenantId, CancellationToken ct = default);
+    Task<LegalRuleValidationResult> ValidateTenantPolicyAsync(Guid tenantId, string ruleKey, decimal value, DateOnly asOfDate, CancellationToken ct = default);
+}
+
+public interface IStatutoryCalendarProvider
+{
+    Task<StatutoryCalendarResolution> ResolveCalendarAsync(Guid? tenantId, DateOnly asOfDate, string? locale, CancellationToken ct = default);
+}
+
+public interface IStatutoryTemplateProvider
+{
+    Task<string> RenderStatutoryTemplateAsync(Guid? tenantId, string templateKey, string locale, DateOnly asOfDate, Dictionary<string, string> data, CancellationToken ct = default);
+}
+
+public interface ILegalMinimumPolicyValidator
+{
     Task<LegalRuleValidationResult> ValidateTenantPolicyAsync(Guid tenantId, string ruleKey, decimal value, DateOnly asOfDate, CancellationToken ct = default);
 }
 

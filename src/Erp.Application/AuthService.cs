@@ -23,15 +23,18 @@ public sealed class AuthService
     private readonly IAuditService _audit;
     private readonly ICacheInvalidationService _cacheInvalidation;
     private readonly IUnitOfWork _uow;
+    private readonly ILocalizationService _localization;
 
     public AuthService(IUserRepository users, IUserSessionRepository sessions, IPasswordRecoveryTokenRepository recoveryTokens,
         ITenantMembershipRepository memberships, IRoleAssignmentRepository assignments, ITenantRepository tenants,
         IPasswordHasher hasher, ITokenService tokens, ISecretProtector protector, IClock clock,
-        ICommunicationService communication, IAuditService audit, ICacheInvalidationService cacheInvalidation, IUnitOfWork uow)
+        ICommunicationService communication, IAuditService audit, ICacheInvalidationService cacheInvalidation, IUnitOfWork uow,
+        ILocalizationService localization)
     {
         _users = users; _sessions = sessions; _recoveryTokens = recoveryTokens; _memberships = memberships;
         _assignments = assignments; _tenants = tenants; _hasher = hasher; _tokens = tokens; _protector = protector;
         _clock = clock; _communication = communication; _audit = audit; _cacheInvalidation = cacheInvalidation; _uow = uow;
+        _localization = localization;
     }
 
     public async Task<AuthTokens> LoginAsync(string identifier, string password, string? mfaCode, Guid? requestedTenantId, CancellationToken ct = default)
@@ -209,20 +212,29 @@ public sealed class AuthService
         if (user is null) return;
         var raw = _tokens.GenerateOpaqueToken(32);
         await _recoveryTokens.AddAsync(new PasswordRecoveryToken { UserId = user.Id, TokenHash = _tokens.Sha256(raw), ExpiresAtUtc = _clock.UtcNow.AddMinutes(30), Purpose = "PasswordRecovery", CreatedAtUtc = _clock.UtcNow }, ct);
-        await _uow.SaveChangesAsync(ct);
         var memberships = await _memberships.ListByUserAsync(user.Id, ct);
         var tenantId = memberships.FirstOrDefault(m => m.Status == Statuses.MembershipActive)?.TenantId;
         var tenant = tenantId.HasValue ? await _tenants.GetByIdAsync(tenantId.Value, ct) : null;
-        await _communication.EnqueueLocalizedAsync(tenantId ?? Guid.Empty, user.Email, user.DisplayName, user.PreferredLanguage, "PasswordRecovery",
-            new Dictionary<string, string> { ["name"] = user.DisplayName, ["tenant"] = tenant?.Name ?? "ERP_net_23", ["token"] = raw, ["expires"] = "30 minutes" },
-            idempotencyKey: "recovery-" + raw[..8], createdByUserId: user.Id, priority: 10, ct: ct);
+        if (tenantId.HasValue)
+        {
+            await _communication.EnqueueLocalizedAsync(tenantId.Value, user.Email, user.DisplayName, user.PreferredLanguage, "PasswordRecovery",
+                new Dictionary<string, string> { ["name"] = user.DisplayName, ["tenant"] = tenant?.Name ?? "ERP_net_23", ["token"] = raw, ["expires"] = "30 minutes" },
+                idempotencyKey: "recovery-" + raw[..8], createdByUserId: user.Id, priority: 10, deferSave: true, ct: ct);
+        }
+        await _uow.SaveChangesAsync(ct);
         await _audit.AppendAsync(tenantId, "auth.recovery.request", "User", user.Id.ToString(), actorUserId: user.Id, ct: ct);
     }
 
     public async Task<bool> RecoveryConfirmAsync(string token, string newPassword, CancellationToken ct = default)
     {
         var errors = PasswordPolicy.Validate(newPassword);
-        if (errors.Count > 0) throw new ErpException(422, ErrorCodes.ValidationFailed, "Password does not meet policy.", errors);
+        if (errors.Count > 0)
+        {
+            var localizedErrors = new List<ValidationErrorItem>();
+            foreach (var error in errors)
+                localizedErrors.Add(new ValidationErrorItem(error.Field, error.Code, await _localization.GetMessageAsync(null, error.Code, null, null, null, ct)));
+            throw new ErpException(422, ErrorCodes.ValidationFailed, "Password does not meet policy.", localizedErrors);
+        }
         var record = await _recoveryTokens.GetByHashAsync(_tokens.Sha256(token), ct);
         if (record is null || record.ConsumedAtUtc.HasValue || record.ExpiresAtUtc <= _clock.UtcNow)
             throw new ErpException(422, ErrorCodes.ValidationFailed, "Recovery token is invalid or expired.");

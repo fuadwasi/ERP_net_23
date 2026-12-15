@@ -277,13 +277,14 @@ public sealed class IntegrationService
     private readonly ICacheInvalidationService _invalidation;
     private readonly IUnitOfWork _uow;
     private readonly IClock _clock;
+    private readonly ICacheService _cache;
 
     public IntegrationService(IApiClientRepository clients, IWebhookRepository webhooks, IEntitlementRepository entitlements,
         INotificationMessageRepository notifications, ISearchRepository search, ITokenService tokens,
-        IAuditService audit, ICacheInvalidationService invalidation, IUnitOfWork uow, IClock clock)
+        IAuditService audit, ICacheInvalidationService invalidation, IUnitOfWork uow, IClock clock, ICacheService cache)
     {
         _clients = clients; _webhooks = webhooks; _entitlements = entitlements; _notifications = notifications; _search = search;
-        _tokens = tokens; _audit = audit; _invalidation = invalidation; _uow = uow; _clock = clock;
+        _tokens = tokens; _audit = audit; _invalidation = invalidation; _uow = uow; _clock = clock; _cache = cache;
     }
 
     public async Task<ApiClientCreated> CreateApiClientAsync(Guid tenantId, string name, IEnumerable<string> scopes, Guid? actorUserId, CancellationToken ct = default)
@@ -362,7 +363,8 @@ public sealed class IntegrationService
         return await _webhooks.ListDeliveriesAsync(subscriptionId, ct);
     }
 
-    public async Task<IReadOnlyList<FeatureEntitlement>> ListEntitlementsAsync(Guid tenantId, CancellationToken ct = default) => await _entitlements.ListByTenantAsync(tenantId, ct);
+    public async Task<IReadOnlyList<FeatureEntitlement>> ListEntitlementsAsync(Guid tenantId, CancellationToken ct = default)
+        => await _cache.GetOrCreateAsync(tenantId.ToString("D"), "Entitlements", "all", token => _entitlements.ListByTenantAsync(tenantId, token), new CachePolicy(300), ct);
 
     public async Task<FeatureEntitlement> SetEntitlementAsync(Guid tenantId, string featureKey, bool isEnabled, int? limit, string? source, DateTime? expiresAtUtc, Guid? actorUserId, CancellationToken ct = default)
     {

@@ -86,13 +86,13 @@ public sealed class PasswordPolicy
     {
         var errors = new List<ValidationErrorItem>();
         if (string.IsNullOrWhiteSpace(password) || password.Length < 8)
-            errors.Add(new ValidationErrorItem("password", "PASSWORD_TOO_SHORT", "Password must be at least 8 characters long."));
+            errors.Add(new ValidationErrorItem("password", "PASSWORD_TOO_SHORT", "PASSWORD_TOO_SHORT"));
         if (!string.IsNullOrEmpty(password) && CommonPasswords.Contains(password))
-            errors.Add(new ValidationErrorItem("password", "PASSWORD_TOO_COMMON", "Password is too common."));
+            errors.Add(new ValidationErrorItem("password", "PASSWORD_TOO_COMMON", "PASSWORD_TOO_COMMON"));
         if (!string.IsNullOrEmpty(password) && !password.Any(char.IsLetter))
-            errors.Add(new ValidationErrorItem("password", "PASSWORD_REQUIRES_LETTER", "Password must contain a letter."));
+            errors.Add(new ValidationErrorItem("password", "PASSWORD_REQUIRES_LETTER", "PASSWORD_REQUIRES_LETTER"));
         if (!string.IsNullOrEmpty(password) && !password.Any(char.IsDigit))
-            errors.Add(new ValidationErrorItem("password", "PASSWORD_REQUIRES_DIGIT", "Password must contain a digit."));
+            errors.Add(new ValidationErrorItem("password", "PASSWORD_REQUIRES_DIGIT", "PASSWORD_REQUIRES_DIGIT"));
         return errors;
     }
 }
@@ -103,21 +103,57 @@ public sealed class LocaleFormatter : ILocaleFormatter
 
     public string ResolveLocale(string? requestedLocale, string? userPreference, string? tenantDefault)
     {
-        var supported = new[] { "bn-BD", "en" };
         foreach (var candidate in new[] { requestedLocale, userPreference, tenantDefault, "en" })
         {
-            if (string.IsNullOrWhiteSpace(candidate)) continue;
-            var normalized = NormalizeLocale(candidate);
-            if (supported.Contains(normalized, StringComparer.OrdinalIgnoreCase))
-                return normalized.Equals("bn-bd", StringComparison.OrdinalIgnoreCase) ? "bn-BD" : "en";
+            var selected = PickSupported(candidate);
+            if (selected is not null) return selected;
         }
         return "en";
+    }
+
+    private static string? PickSupported(string? candidate)
+    {
+        if (string.IsNullOrWhiteSpace(candidate)) return null;
+        var parts = candidate.Split(',');
+        var tags = new List<(string Tag, double Quality, int Index)>();
+        for (var i = 0; i < parts.Length; i++)
+        {
+            var segment = parts[i].Trim();
+            if (segment.Length == 0) continue;
+            var pieces = segment.Split(';');
+            var tag = pieces[0].Trim();
+            var quality = 1d;
+            foreach (var piece in pieces.Skip(1))
+            {
+                var trimmed = piece.Trim();
+                if (trimmed.StartsWith("q=", StringComparison.OrdinalIgnoreCase) && double.TryParse(trimmed[2..], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var q))
+                    quality = q;
+            }
+            tags.Add((tag, quality, i));
+        }
+        foreach (var tag in tags.OrderByDescending(t => t.Quality).ThenBy(t => t.Index))
+        {
+            var normalized = NormalizeLocale(tag.Tag);
+            if (normalized is "bn-BD" or "en") return normalized;
+        }
+        return null;
+    }
+
+    public static string? ResolveRequestLocale(string? explicitLocale, string? acceptLanguage)
+    {
+        var explicitSelected = PickSupported(explicitLocale);
+        if (explicitSelected is not null) return explicitSelected;
+        var acceptSelected = PickSupported(acceptLanguage);
+        if (acceptSelected is not null) return acceptSelected;
+        if (!string.IsNullOrWhiteSpace(explicitLocale)) return NormalizeLocale(explicitLocale);
+        if (!string.IsNullOrWhiteSpace(acceptLanguage)) return NormalizeLocale(acceptLanguage);
+        return null;
     }
 
     public static string NormalizeLocale(string? locale)
     {
         if (string.IsNullOrWhiteSpace(locale)) return string.Empty;
-        var first = locale.Split(',')[0].Trim();
+        var first = locale.Split(',')[0].Split(';')[0].Trim();
         if (first.StartsWith("bn", StringComparison.OrdinalIgnoreCase)) return "bn-BD";
         if (first.StartsWith("en", StringComparison.OrdinalIgnoreCase)) return "en";
         return first;
@@ -184,7 +220,10 @@ public static class EmailRetryPolicy
 
 public static class CacheKeyPolicy
 {
-    public static string TenantKey(Guid tenantId, string feature, string key, long version) => $"tenant:{tenantId:D}:{feature}:{key}:v{version}";
+    public static string TenantKey(Guid tenantId, string feature, string key, long version, long platformVersion = 1)
+        => platformVersion > 1
+            ? $"tenant:{tenantId:D}:{feature}:{key}:v{version}:p{platformVersion}"
+            : $"tenant:{tenantId:D}:{feature}:{key}:v{version}";
     public static string PlatformKey(string feature, string key, long version) => $"platform:{feature}:{key}:v{version}";
 
     public static bool IsSecretLike(string key)
@@ -222,8 +261,12 @@ public static class LegalPolicyEvaluator
 {
     public static BangladeshLegalRuleVersion? ResolveVersion(IEnumerable<BangladeshLegalRuleVersion> versions, DateOnly asOfDate)
     {
-        return versions.Where(v => v.Status is Statuses.LegalApproved or Statuses.LegalRetired && v.EffectiveFrom <= asOfDate && (v.EffectiveTo == null || asOfDate <= v.EffectiveTo.Value))
-            .OrderByDescending(v => v.EffectiveFrom).ThenByDescending(v => v.Version).FirstOrDefault();
+        var accessible = versions.Where(v => (v.Status == Statuses.LegalApproved || (v.Status == Statuses.LegalRetired && v.SupersededByVersion.HasValue))
+                && v.EffectiveFrom <= asOfDate && (v.EffectiveTo == null || asOfDate <= v.EffectiveTo.Value))
+            .ToList();
+        if (accessible.Count > 1)
+            throw new ErpException(409, ErrorCodes.LegalRuleAmbiguous, $"Multiple approved legal rule versions are effective on {asOfDate:yyyy-MM-dd}.");
+        return accessible.OrderByDescending(v => v.EffectiveFrom).ThenByDescending(v => v.Version).FirstOrDefault();
     }
 
     public static LegalRuleValidationResult EvaluateMinimum(string ruleKey, int version, decimal? mandatoryMinimum, decimal tenantValue)

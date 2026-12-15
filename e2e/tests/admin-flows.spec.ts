@@ -20,10 +20,10 @@ test("tenant administrator signs in and sees tenant-scoped dashboard data", asyn
   await signIn(page);
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole("heading", { name: "Summary" })).toBeVisible();
-  await expect(page.getByText("DEMO")).toBeVisible();
-  await expect(page.getByText("BDT")).toBeVisible();
-  await expect(page.getByText("Asia/Dhaka")).toBeVisible();
-  await expect(page.getByText("bn-BD,en")).toBeVisible();
+  await expect(page.getByText("DEMO", { exact: true })).toBeVisible();
+  await expect(page.getByText("BDT", { exact: true })).toBeVisible();
+  await expect(page.getByText("Asia/Dhaka", { exact: true })).toBeVisible();
+  await expect(page.getByText("bn-BD,en", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Users" })).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Legal rule sets" }),
@@ -62,11 +62,13 @@ test("tenant administrator cannot access platform administration route", async (
 
 test("invalid credentials show localized sign-in error", async ({ page }) => {
   await signIn(page, DEMO_EMAIL, "WrongPassword!2026");
-  await expect(page.getByRole("alert")).toContainText("Sign in failed");
+  await expect(page.getByRole("alert")).toContainText(
+    "Authentication is required.",
+  );
   await page.getByRole("button", { name: "বাংলা" }).click();
   await expect(page.getByLabel("ইমেইল")).toBeVisible();
   await page.getByLabel("ইমেইল").fill(DEMO_EMAIL);
   await page.getByLabel("পাসওয়ার্ড").fill("WrongPassword!2026");
   await page.getByRole("button", { name: "সাইন ইন" }).click();
-  await expect(page.getByRole("alert")).toContainText("লগইন ব্যর্থ হয়েছে");
+  await expect(page.getByRole("alert")).toContainText("প্রমাণীকরণ প্রয়োজন।");
 });

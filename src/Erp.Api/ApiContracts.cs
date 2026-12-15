@@ -62,3 +62,4 @@ public sealed record RetentionRequest(string DataCategory, int RetentionDays);
 public sealed record ExportRequestDto(string ExportType, string Format);
 public sealed record PdfRenderRequest(string Title, string Body, string Locale);
 public sealed record EmailQueueEnqueueRequest(string ToAddress, string? ToDisplayName, string Subject, string HtmlBody, string TextBody, string? Locale, string? IdempotencyKey, int Priority = 5, DateTime? ScheduledForUtc = null);
+public sealed record LegalDocumentRequirementInput(string Category, string DocumentName, bool IsRequired = true);

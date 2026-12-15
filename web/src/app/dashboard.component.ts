@@ -101,7 +101,9 @@ import { I18nService } from './i18n.service';
               }
             </article>
           </section>
-          <p class="muted" id="tenant-memberships">{{ memberships().length }} memberships</p>
+          <p class="muted" id="tenant-memberships">
+            {{ memberships().length }} {{ i18n.t('dashboard.memberships') }}
+          </p>
           <p class="note">{{ i18n.t('app.subtitle') }}</p>
         </main>
       </div>
@@ -122,6 +124,8 @@ export class DashboardComponent implements OnInit {
   readonly error = signal('');
 
   async ngOnInit(): Promise<void> {
+    this.i18n.applyUserPreference(this.api.user()?.preferredLanguage);
+    void this.i18n.loadRemoteResources();
     await this.refresh();
   }
 

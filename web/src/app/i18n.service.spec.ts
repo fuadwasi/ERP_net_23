@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { I18nService, translations } from './i18n.service';
 
 describe('I18nService', () => {
@@ -24,6 +25,43 @@ describe('I18nService', () => {
     expect(service.t('auth.signIn')).toBe('সাইন ইন');
     expect(localStorage.getItem('erp.locale')).toBe('bn-BD');
     service.toggle();
+    expect(service.locale()).toBe('en');
+  });
+
+  it('loads remote resources from the API and persists preference for signed-in users', async () => {
+    localStorage.setItem('erp.token', 'test-token');
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => [
+          { resourceKey: 'custom.remote', text: 'দূরবর্তী মান', status: 'Published', version: 1 },
+          { resourceKey: 'custom.draft', text: 'Draft', status: 'Draft', version: 1 },
+        ],
+      })
+      .mockResolvedValue({ ok: true, json: async () => [] });
+    vi.stubGlobal('fetch', fetchMock);
+    const service = TestBed.inject(I18nService);
+    await service.loadRemoteResources();
+    expect(service.t('custom.remote')).toBe('দূরবর্তী মান');
+    expect(service.t('custom.draft')).toBe('custom.draft');
+    service.setLocale('bn-BD');
+    expect(localStorage.getItem('erp.locale')).toBe('bn-BD');
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/users/me/preferences',
+      expect.objectContaining({ method: 'PUT', body: JSON.stringify({ language: 'bn-BD' }) }),
+    );
+    vi.unstubAllGlobals();
+  });
+
+  it('applies user preference only when no locale is already saved', () => {
+    const service = TestBed.inject(I18nService);
+    service.applyUserPreference('bn-BD');
+    expect(service.locale()).toBe('bn-BD');
+    service.setLocale('en');
+    service.applyUserPreference('bn-BD');
     expect(service.locale()).toBe('en');
   });
 });

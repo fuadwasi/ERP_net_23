@@ -10,9 +10,10 @@ public sealed class AuditService : IAuditService
     private readonly IUnitOfWork _uow;
     private readonly IClock _clock;
     private readonly ITenantContext _context;
+    private readonly ITenantMembershipRepository _memberships;
 
-    public AuditService(IAuditRepository audit, IUnitOfWork uow, IClock clock, ITenantContext context)
-    { _audit = audit; _uow = uow; _clock = clock; _context = context; }
+    public AuditService(IAuditRepository audit, IUnitOfWork uow, IClock clock, ITenantContext context, ITenantMembershipRepository memberships)
+    { _audit = audit; _uow = uow; _clock = clock; _context = context; _memberships = memberships; }
 
     private static readonly SemaphoreSlim AppendGate = new(1, 1);
 
@@ -21,15 +22,22 @@ public sealed class AuditService : IAuditService
         await AppendGate.WaitAsync(ct);
         try
         {
-            var last = await _audit.GetLastAsync(tenantId, ct);
+            var effectiveTenantId = tenantId ?? _context.TenantId;
+            if (!effectiveTenantId.HasValue && _context.UserId.HasValue)
+            {
+                var memberships = await _memberships.ListByUserAsync(_context.UserId.Value, ct);
+                effectiveTenantId = memberships.Where(m => m.Status == Statuses.MembershipActive).Select(m => (Guid?)m.TenantId).FirstOrDefault()
+                    ?? memberships.Select(m => (Guid?)m.TenantId).FirstOrDefault();
+            }
+            var last = await _audit.GetLastAsync(effectiveTenantId, ct);
             var sequence = (last?.SequenceNumber ?? 0) + 1;
             var detailsJson = details is null ? "{}" : System.Text.Json.JsonSerializer.Serialize(details);
             var occurred = _clock.UtcNow;
             var previousHash = last?.EventHash ?? "GENESIS";
-            var hash = ComputeHash(previousHash, tenantId, sequence, action, resourceType, resourceId, outcome, occurred, detailsJson);
+            var hash = ComputeHash(previousHash, effectiveTenantId, sequence, action, resourceType, resourceId, outcome, occurred, detailsJson);
             var ev = new AuditEvent
             {
-                TenantId = tenantId,
+                TenantId = effectiveTenantId,
                 SequenceNumber = sequence,
                 ActorUserId = actorUserId ?? _context.UserId,
                 ActorMembershipId = actorMembershipId ?? _context.MembershipId,
@@ -200,7 +208,7 @@ public sealed class WorkflowService
     {
         var definition = await _workflow.GetDefinitionByCodeAsync(tenantId, code, null, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "Workflow definition not found.");
         var route = EvaluateRoute(definition, amount);
-        return new { code, definitionVersion = definition.Version, amount, proposedStep = route.ProposedStep, requiredSteps = route.RequiredSteps, description = route.RequiredSteps > 1 ? "Multi-level approval" : "Single-level approval" };
+        return new { code, definitionVersion = definition.Version, amount, proposedStep = route.ProposedStep, requiredSteps = route.RequiredSteps, descriptionKey = route.RequiredSteps > 1 ? "workflow.multiLevelApproval" : "workflow.singleLevelApproval" };
     }
 
     public async Task<WorkflowInstance> GetInstanceAsync(Guid tenantId, Guid id, CancellationToken ct = default)

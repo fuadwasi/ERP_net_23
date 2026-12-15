@@ -179,6 +179,16 @@ public class ArchitectureTests
     }
 
     [Fact]
+    public void Architecture_WhenLegalContractsRequired_AreImplemented()
+    {
+        Assert.True(typeof(IStatutoryCalendarProvider).IsAssignableFrom(typeof(LegalService)));
+        Assert.True(typeof(IStatutoryTemplateProvider).IsAssignableFrom(typeof(LegalService)));
+        Assert.True(typeof(ILegalMinimumPolicyValidator).IsAssignableFrom(typeof(LegalService)));
+        foreach (var file in new[] { "src/Erp.Application/AuthorizationService.cs", "src/Erp.Application/TenantService.cs", "src/Erp.Application/BulkAndModulesService.cs", "src/Erp.Application/OperationsService.cs", "src/Erp.Application/CommunicationService.cs" })
+            Assert.Contains("GetOrCreateAsync", File.ReadAllText(Path.Combine(RepoRoot(), file)));
+    }
+
+    [Fact]
     public void Architecture_WhenSecretReferencesModelInspected_NoPlaintextSecretProperties()
     {
         var props = typeof(SecretReference).GetProperties().Select(p => p.Name).ToList();

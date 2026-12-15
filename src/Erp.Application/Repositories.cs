@@ -44,7 +44,10 @@ public interface ITenantSubscriptionRepository
 public interface ITenantLegalDocumentRequirementRepository
 {
     Task<IReadOnlyList<TenantLegalDocumentRequirement>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default);
+    Task<TenantLegalDocumentRequirement?> GetByIdAsync(Guid tenantId, Guid id, CancellationToken ct = default);
     Task AddAsync(TenantLegalDocumentRequirement requirement, CancellationToken ct = default);
+    Task UpdateAsync(TenantLegalDocumentRequirement requirement, CancellationToken ct = default);
+    Task DeleteAsync(TenantLegalDocumentRequirement requirement, CancellationToken ct = default);
 }
 
 public interface IUserRepository
@@ -231,7 +234,7 @@ public interface IEmailSuppressionRepository
 
 public interface INotificationTemplateRepository
 {
-    Task<NotificationTemplate?> GetPublishedAsync(string templateKey, string locale, DateTime now, CancellationToken ct = default);
+    Task<NotificationTemplate?> GetPublishedAsync(Guid? tenantId, string templateKey, string locale, DateTime now, CancellationToken ct = default);
     Task<NotificationTemplate?> GetByIdAsync(Guid id, CancellationToken ct = default);
     Task<IReadOnlyList<NotificationTemplate>> ListAsync(Guid? tenantId, string? templateKey = null, CancellationToken ct = default);
     Task AddAsync(NotificationTemplate template, CancellationToken ct = default);
@@ -248,7 +251,7 @@ public interface INotificationMessageRepository
 
 public interface ILocalizationResourceRepository
 {
-    Task<LocalizationResource?> GetPublishedAsync(string module, string key, string locale, CancellationToken ct = default);
+    Task<LocalizationResource?> GetPublishedAsync(Guid? tenantId, string module, string key, string locale, CancellationToken ct = default);
     Task<LocalizationResource?> GetByIdAsync(Guid id, CancellationToken ct = default);
     Task<IReadOnlyList<LocalizationResource>> ListAsync(string? module = null, string? locale = null, Guid? tenantId = null, CancellationToken ct = default);
     Task AddAsync(LocalizationResource resource, CancellationToken ct = default);
@@ -371,7 +374,7 @@ public interface ILegalRepository
     Task<BangladeshLegalRuleSet?> GetRuleSetByIdAsync(Guid id, CancellationToken ct = default);
     Task<BangladeshLegalRuleSet?> GetRuleSetByCodeAsync(Guid? tenantId, string code, CancellationToken ct = default);
     Task AddRuleSetAsync(BangladeshLegalRuleSet set, CancellationToken ct = default);
-    Task<IReadOnlyList<BangladeshLegalRuleVersion>> ListVersionsAsync(Guid ruleSetId, CancellationToken ct = default);
+    Task<IReadOnlyList<BangladeshLegalRuleVersion>> ListVersionsAsync(Guid ruleSetId, Guid? tenantId, CancellationToken ct = default);
     Task<BangladeshLegalRuleVersion?> GetVersionByIdAsync(Guid id, CancellationToken ct = default);
     Task AddVersionAsync(BangladeshLegalRuleVersion version, CancellationToken ct = default);
     Task UpdateVersionAsync(BangladeshLegalRuleVersion version, CancellationToken ct = default);

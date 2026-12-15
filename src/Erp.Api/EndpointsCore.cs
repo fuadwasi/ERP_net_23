@@ -97,10 +97,13 @@ public static class EndpointsCore
             await ctx.RequireAuthAsync();
             return Results.Ok(new { verified = await svc.VerifyMfaAsync(tc.UserId!.Value, req.Code, ct) });
         });
-        auth.MapPost("/recovery/request", async (RecoveryRequestDto req, AuthService svc, CancellationToken ct) =>
+        auth.MapPost("/recovery/request", async (RecoveryRequestDto req, AuthService svc, HttpContext ctx, CancellationToken ct) =>
         {
             await svc.RecoveryRequestAsync(req.Email, ct);
-            return Results.Ok(new { message = "If the account exists, recovery instructions have been queued." });
+            var locale = await ctx.ResolveLocaleAsync(null, null, ct);
+            var localization = ctx.RequestServices.GetRequiredService<ILocalizationService>();
+            var message = await localization.GetMessageAsync(null, "RECOVERY_QUEUED", locale, null, null, ct);
+            return Results.Ok(new { message });
         });
         auth.MapPost("/recovery/confirm", async (RecoveryConfirmRequest req, AuthService svc, CancellationToken ct) =>
             Results.Ok(new { confirmed = await svc.RecoveryConfirmAsync(req.Token, req.NewPassword, ct) }));
@@ -168,6 +171,27 @@ public static class EndpointsCore
         {
             await ctx.RequirePermissionAsync(Permissions.UsersRead);
             return Results.Ok(await svc.GetUsageAsync(ctx.RequireTenant(), ct));
+        });
+        tenants.MapGet("/tenants/current/legal-document-requirements", async (HttpContext ctx, TenantService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.ConfigRead);
+            return Results.Ok(await svc.ListLegalDocumentRequirementsAsync(ctx.RequireTenant(), ct));
+        });
+        tenants.MapPost("/tenants/current/legal-document-requirements", async (LegalDocumentRequirementInput req, HttpContext ctx, TenantService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.ConfigManage);
+            return Results.Ok(await svc.AddLegalDocumentRequirementAsync(ctx.RequireTenant(), req.Category, req.DocumentName, req.IsRequired, ct));
+        });
+        tenants.MapPut("/tenants/current/legal-document-requirements/{id:guid}", async (Guid id, LegalDocumentRequirementInput req, HttpContext ctx, TenantService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.ConfigManage);
+            return Results.Ok(await svc.UpdateLegalDocumentRequirementAsync(ctx.RequireTenant(), id, req.Category, req.DocumentName, req.IsRequired, ct));
+        });
+        tenants.MapDelete("/tenants/current/legal-document-requirements/{id:guid}", async (Guid id, HttpContext ctx, TenantService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.ConfigManage);
+            await svc.DeleteLegalDocumentRequirementAsync(ctx.RequireTenant(), id, ct);
+            return Results.Ok(new { deleted = true });
         });
 
         var users = app.MapGroup("/api/v1");

@@ -26,18 +26,20 @@ public sealed class TenantService
     private readonly ICacheInvalidationService _cacheInvalidation;
     private readonly IUnitOfWork _uow;
     private readonly IEmailQueueRepository _emailQueue;
+    private readonly ICacheService _cache;
 
     public TenantService(ITenantRepository tenants, ITenantDomainRepository domains, ITenantSubscriptionRepository subscriptions,
         ITenantLegalDocumentRequirementRepository requirements, IPlanRepository plans, IUserRepository users,
         ITenantMembershipRepository memberships, IRoleRepository roles, IRoleAssignmentRepository assignments,
         IInvitationRepository invitations, IUserSessionRepository sessions, IPasswordHasher hasher, ITokenService tokens, IClock clock,
         ICommunicationService communication, IAuditService audit, ICacheInvalidationService cacheInvalidation,
-        IUnitOfWork uow, IEmailQueueRepository emailQueue)
+        IUnitOfWork uow, IEmailQueueRepository emailQueue, ICacheService cache)
     {
         _tenants = tenants; _domains = domains; _subscriptions = subscriptions; _requirements = requirements;
         _plans = plans; _users = users; _memberships = memberships; _roles = roles; _assignments = assignments;
         _invitations = invitations; _sessions = sessions; _hasher = hasher; _tokens = tokens; _clock = clock;
         _communication = communication; _audit = audit; _cacheInvalidation = cacheInvalidation; _uow = uow; _emailQueue = emailQueue;
+        _cache = cache;
     }
 
     public async Task<Tenant> RegisterAsync(string code, string name, string legalName, string? registrationDetails, string? domain, Guid? actorUserId, CancellationToken ct = default)
@@ -70,6 +72,7 @@ public sealed class TenantService
             await _domains.AddAsync(new TenantDomain { TenantId = tenant.Id, Domain = domain.Trim().ToLowerInvariant(), CreatedAtUtc = _clock.UtcNow }, ct);
         await _uow.SaveChangesAsync(ct);
         await _audit.AppendAsync(null, "tenant.register", "Tenant", tenant.Id.ToString(), details: new { tenant.Code }, actorUserId: actorUserId, ct: ct);
+        await _cacheInvalidation.InvalidatePlatformAsync("Tenants", ct);
         return tenant;
     }
 
@@ -85,13 +88,14 @@ public sealed class TenantService
         if (await _users.GetByNormalizedEmailAsync(normalizedEmail, ct) is not null)
             throw new ErpException(409, ErrorCodes.Conflict, "Owner email already exists.");
         if (!string.IsNullOrWhiteSpace(legalCategory))
-            await _requirements.AddAsync(new TenantLegalDocumentRequirement
-            {
-                TenantId = tenant.Id,
-                Category = legalCategory!,
-                DocumentName = string.Join(';', requiredDocuments ?? []),
-                IsRequired = true
-            }, ct);
+        {
+            var documents = (requiredDocuments ?? []).Where(d => !string.IsNullOrWhiteSpace(d)).Select(d => d.Trim()).ToList();
+            if (documents.Count == 0)
+                await _requirements.AddAsync(new TenantLegalDocumentRequirement { TenantId = tenant.Id, Category = legalCategory!, DocumentName = "General", IsRequired = true }, ct);
+            else
+                foreach (var document in documents)
+                    await _requirements.AddAsync(new TenantLegalDocumentRequirement { TenantId = tenant.Id, Category = legalCategory!, DocumentName = document, IsRequired = true }, ct);
+        }
         tenant.Status = Statuses.TenantActive;
         tenant.PlanCode = plan.Code;
         tenant.MaxUsers = plan.MaxUsers;
@@ -144,18 +148,47 @@ public sealed class TenantService
             CreatedAtUtc = _clock.UtcNow
         };
         await _invitations.AddAsync(invitation, ct);
-        await _uow.SaveChangesAsync(ct);
         await _communication.EnqueueLocalizedAsync(tenant.Id, owner.Email, owner.DisplayName, owner.PreferredLanguage, "Invite",
             new Dictionary<string, string> { ["name"] = owner.DisplayName, ["tenant"] = tenant.Name, ["token"] = rawToken, ["expires"] = "7 days" },
-            idempotencyKey: "provision-invite-" + invitation.Id, createdByUserId: actorUserId, priority: 9, ct: ct);
+            idempotencyKey: "provision-invite-" + invitation.Id, createdByUserId: actorUserId, priority: 9, deferSave: true, ct: ct);
+        await _uow.SaveChangesAsync(ct);
         await _audit.AppendAsync(tenant.Id, "tenant.provision", "Tenant", tenant.Id.ToString(), details: new { plan = plan.Code, owner = owner.Id }, actorUserId: actorUserId, ct: ct);
-        await _cacheInvalidation.InvalidateTenantAsync(tenant.Id, "tenant", ct);
+        await _cacheInvalidation.InvalidateTenantAsync(tenant.Id, "Tenants", ct);
+        await _cacheInvalidation.InvalidatePlatformAsync("Tenants", ct);
         return new TenantProvisionResult(tenant, owner.Id, invitation, rawToken);
     }
 
-    public async Task<IReadOnlyList<Tenant>> ListAsync(CancellationToken ct = default) => await _tenants.ListAsync(ct);
+    public async Task<IReadOnlyList<Tenant>> ListAsync(CancellationToken ct = default) => await _cache.GetOrCreateAsync("platform", "Tenants", "all", _ => _tenants.ListAsync(ct), new CachePolicy(300), ct);
 
-    public async Task<Tenant> GetAsync(Guid id, CancellationToken ct = default) => await _tenants.GetByIdAsync(id, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "Tenant not found.");
+    public async Task<Tenant> GetAsync(Guid id, CancellationToken ct = default) => await _cache.GetOrCreateAsync(id.ToString("D"), "Tenants", "by-id", async token => await _tenants.GetByIdAsync(id, token) ?? throw new ErpException(404, ErrorCodes.NotFound, "Tenant not found."), new CachePolicy(300), ct);
+
+    public async Task<IReadOnlyList<TenantLegalDocumentRequirement>> ListLegalDocumentRequirementsAsync(Guid tenantId, CancellationToken ct = default) => await _requirements.ListByTenantAsync(tenantId, ct);
+
+    public async Task<TenantLegalDocumentRequirement> AddLegalDocumentRequirementAsync(Guid tenantId, string category, string documentName, bool isRequired, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(category) || string.IsNullOrWhiteSpace(documentName)) throw new ErpException(422, ErrorCodes.ValidationFailed, "Category and document name are required.");
+        var requirement = new TenantLegalDocumentRequirement { TenantId = tenantId, Category = category.Trim(), DocumentName = documentName.Trim(), IsRequired = isRequired };
+        await _requirements.AddAsync(requirement, ct);
+        await _uow.SaveChangesAsync(ct);
+        return requirement;
+    }
+
+    public async Task<TenantLegalDocumentRequirement> UpdateLegalDocumentRequirementAsync(Guid tenantId, Guid id, string category, string documentName, bool isRequired, CancellationToken ct = default)
+    {
+        var requirement = await _requirements.GetByIdAsync(tenantId, id, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "Legal document requirement not found.");
+        if (string.IsNullOrWhiteSpace(category) || string.IsNullOrWhiteSpace(documentName)) throw new ErpException(422, ErrorCodes.ValidationFailed, "Category and document name are required.");
+        requirement.Category = category.Trim(); requirement.DocumentName = documentName.Trim(); requirement.IsRequired = isRequired;
+        await _requirements.UpdateAsync(requirement, ct);
+        await _uow.SaveChangesAsync(ct);
+        return requirement;
+    }
+
+    public async Task DeleteLegalDocumentRequirementAsync(Guid tenantId, Guid id, CancellationToken ct = default)
+    {
+        var requirement = await _requirements.GetByIdAsync(tenantId, id, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "Legal document requirement not found.");
+        await _requirements.DeleteAsync(requirement, ct);
+        await _uow.SaveChangesAsync(ct);
+    }
 
     public async Task<TenantDomain> AddDomainAsync(Guid tenantId, string domain, Guid? actorUserId, CancellationToken ct = default)
     {
@@ -184,7 +217,8 @@ public sealed class TenantService
             await RevokeSessionsAsync(m.UserId, ct);
         }
         await _uow.SaveChangesAsync(ct);
-        await _cacheInvalidation.InvalidateTenantAsync(tenantId, "tenant", ct);
+        await _cacheInvalidation.InvalidateTenantAsync(tenantId, "Tenants", ct);
+        await _cacheInvalidation.InvalidatePlatformAsync("Tenants", ct);
         await _audit.AppendAsync(tenantId, "tenant.suspend", "Tenant", tenantId.ToString(), actorUserId: actorUserId, ct: ct);
         return tenant;
     }
@@ -202,7 +236,8 @@ public sealed class TenantService
             m.Status = Statuses.MembershipActive; m.UpdatedAtUtc = _clock.UtcNow; await _memberships.UpdateAsync(m, ct);
         }
         await _uow.SaveChangesAsync(ct);
-        await _cacheInvalidation.InvalidateTenantAsync(tenantId, "tenant", ct);
+        await _cacheInvalidation.InvalidateTenantAsync(tenantId, "Tenants", ct);
+        await _cacheInvalidation.InvalidatePlatformAsync("Tenants", ct);
         await _audit.AppendAsync(tenantId, "tenant.reactivate", "Tenant", tenantId.ToString(), actorUserId: actorUserId, ct: ct);
         return tenant;
     }
@@ -221,7 +256,8 @@ public sealed class TenantService
             await RevokeSessionsAsync(m.UserId, ct);
         }
         await _uow.SaveChangesAsync(ct);
-        await _cacheInvalidation.InvalidateTenantAsync(tenantId, "tenant", ct);
+        await _cacheInvalidation.InvalidateTenantAsync(tenantId, "Tenants", ct);
+        await _cacheInvalidation.InvalidatePlatformAsync("Tenants", ct);
         await _audit.AppendAsync(tenantId, "tenant.retire", "Tenant", tenantId.ToString(), actorUserId: actorUserId, ct: ct);
         return tenant;
     }

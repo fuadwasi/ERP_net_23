@@ -230,8 +230,10 @@ public sealed class ImportBackgroundService : BackgroundService
             try
             {
                 var id = await _queue.DequeueImportAsync(stoppingToken);
-                using var scope = _scopeFactory.CreateScope();
-                var framework = scope.ServiceProvider.GetRequiredService<IBulkImportFramework>();
+                using var itemScope = _scopeFactory.CreateScope();
+                var context = itemScope.ServiceProvider.GetRequiredService<ITenantContext>();
+                context.IsGlobalAccess = true;
+                var framework = itemScope.ServiceProvider.GetRequiredService<IBulkImportFramework>();
                 await framework.ProcessBatchAsync(id, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }

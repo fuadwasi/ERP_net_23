@@ -20,6 +20,7 @@ public sealed class BulkImportService : IBulkImportFramework
     private readonly IAuditService _audit;
     private readonly IUnitOfWork _uow;
     private readonly IClock _clock;
+    private readonly ILocalizationService _localization;
     private const long MaxBytes = 10 * 1024 * 1024;
     private const int MaxRows = 10000;
     private const int BackgroundThreshold = 500;
@@ -27,11 +28,11 @@ public sealed class BulkImportService : IBulkImportFramework
     public BulkImportService(IImportRepository imports, IExportRepository exports, IImportExportCodec codec,
         IUserRepository users, ITenantMembershipRepository memberships, IRoleRepository roles, IRoleAssignmentRepository assignments,
         IOrganizationUnitRepository orgUnits, IPasswordHasher hasher, ITokenService tokens, IBackgroundTaskQueue backgroundQueue,
-        IAuditService audit, IUnitOfWork uow, IClock clock)
+        IAuditService audit, IUnitOfWork uow, IClock clock, ILocalizationService localization)
     {
         _imports = imports; _exports = exports; _codec = codec; _users = users; _memberships = memberships; _roles = roles;
         _assignments = assignments; _orgUnits = orgUnits; _hasher = hasher; _tokens = tokens; _backgroundQueue = backgroundQueue;
-        _audit = audit; _uow = uow; _clock = clock;
+        _audit = audit; _uow = uow; _clock = clock; _localization = localization;
     }
 
     public async Task<BulkImportResult> SubmitAsync(BulkImportRequest request, CancellationToken ct = default)
@@ -151,16 +152,16 @@ public sealed class BulkImportService : IBulkImportFramework
         if (importType == "users")
         {
             var email = Get("email"); var employeeId = Get("employeeId"); var displayName = Get("displayName");
-            if (string.IsNullOrWhiteSpace(email) && string.IsNullOrWhiteSpace(employeeId)) errors.Add(new ImportRowError(rowNumber, "email", "email", "VALIDATION_REQUIRED", "email or employeeId is required"));
-            if (!string.IsNullOrWhiteSpace(email) && !Regex.IsMatch(email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$")) errors.Add(new ImportRowError(rowNumber, "email", "email", "INVALID_EMAIL", "email is invalid"));
-            if (string.IsNullOrWhiteSpace(displayName)) errors.Add(new ImportRowError(rowNumber, "displayName", "displayName", "VALIDATION_REQUIRED", "displayName is required"));
+            if (string.IsNullOrWhiteSpace(email) && string.IsNullOrWhiteSpace(employeeId)) errors.Add(new ImportRowError(rowNumber, "email", "email", "VALIDATION_REQUIRED", "VALIDATION_REQUIRED"));
+            if (!string.IsNullOrWhiteSpace(email) && !Regex.IsMatch(email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$")) errors.Add(new ImportRowError(rowNumber, "email", "email", "INVALID_EMAIL", "INVALID_EMAIL"));
+            if (string.IsNullOrWhiteSpace(displayName)) errors.Add(new ImportRowError(rowNumber, "displayName", "displayName", "VALIDATION_REQUIRED", "VALIDATION_REQUIRED"));
         }
         else
         {
             var type = Get("type"); var code = Get("code"); var name = Get("name");
-            if (!new[] { "BusinessUnit", "Branch", "Department", "Team" }.Contains(type, StringComparer.OrdinalIgnoreCase)) errors.Add(new ImportRowError(rowNumber, "type", "type", "INVALID_ORG_TYPE", "type is invalid"));
-            if (string.IsNullOrWhiteSpace(code)) errors.Add(new ImportRowError(rowNumber, "code", "code", "VALIDATION_REQUIRED", "code is required"));
-            if (string.IsNullOrWhiteSpace(name)) errors.Add(new ImportRowError(rowNumber, "name", "name", "VALIDATION_REQUIRED", "name is required"));
+            if (!new[] { "BusinessUnit", "Branch", "Department", "Team" }.Contains(type, StringComparer.OrdinalIgnoreCase)) errors.Add(new ImportRowError(rowNumber, "type", "type", "INVALID_ORG_TYPE", "INVALID_ORG_TYPE"));
+            if (string.IsNullOrWhiteSpace(code)) errors.Add(new ImportRowError(rowNumber, "code", "code", "VALIDATION_REQUIRED", "VALIDATION_REQUIRED"));
+            if (string.IsNullOrWhiteSpace(name)) errors.Add(new ImportRowError(rowNumber, "name", "name", "VALIDATION_REQUIRED", "VALIDATION_REQUIRED"));
         }
         return errors;
     }
@@ -221,7 +222,11 @@ public sealed class BulkImportService : IBulkImportFramework
         {
             List<ImportRowError> errs;
             try { errs = JsonSerializer.Deserialize<List<ImportRowError>>(row.ErrorsJson) ?? []; } catch { errs = []; }
-            foreach (var e in errs) output.Add(new[] { e.RowNumber.ToString(), e.Column, e.Field, e.Code, e.Message });
+            foreach (var e in errs)
+            {
+                var localizedMessage = await _localization.GetMessageAsync(tenantId, e.Code, locale, null, null, ct);
+                output.Add(new[] { e.RowNumber.ToString(), e.Column, e.Field, e.Code, localizedMessage });
+            }
         }
         return _codec.WriteCsv(output);
     }
@@ -264,11 +269,12 @@ public sealed class ModuleRegistry : IModuleRegistry
     private readonly IAuditService _audit;
     private readonly IUnitOfWork _uow;
     private readonly IClock _clock;
+    private readonly ICacheService _cache;
 
-    public ModuleRegistry(IModuleRepository modules, IEntitlementRepository entitlements, ICacheInvalidationService invalidation, IAuditService audit, IUnitOfWork uow, IClock clock)
-    { _modules = modules; _entitlements = entitlements; _invalidation = invalidation; _audit = audit; _uow = uow; _clock = clock; }
+    public ModuleRegistry(IModuleRepository modules, IEntitlementRepository entitlements, ICacheInvalidationService invalidation, IAuditService audit, IUnitOfWork uow, IClock clock, ICacheService cache)
+    { _modules = modules; _entitlements = entitlements; _invalidation = invalidation; _audit = audit; _uow = uow; _clock = clock; _cache = cache; }
 
-    public async Task<IReadOnlyList<ModuleRegistration>> ListAsync(CancellationToken ct = default) => await _modules.ListAsync(ct);
+    public async Task<IReadOnlyList<ModuleRegistration>> ListAsync(CancellationToken ct = default) => await _cache.GetOrCreateAsync("platform", "Modules", "all", token => _modules.ListAsync(token), new CachePolicy(600), ct);
 
     public async Task<ModuleRegistration> RegisterAsync(ModuleManifest manifest, CancellationToken ct = default)
     {
@@ -296,11 +302,15 @@ public sealed class ModuleRegistry : IModuleRegistry
 
     public async Task<bool> IsModuleEnabledAsync(Guid tenantId, string moduleId, CancellationToken ct = default)
     {
-        var reg = await _modules.GetByModuleIdAsync(moduleId, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "Module not found.");
-        var entitlement = await _entitlements.GetAsync(tenantId, "module:" + moduleId, ct);
-        if (entitlement is not null && (!entitlement.IsEnabled || (entitlement.ExpiresAtUtc.HasValue && entitlement.ExpiresAtUtc <= _clock.UtcNow))) return false;
-        var tenantModule = await _modules.GetTenantModuleAsync(tenantId, moduleId, ct);
-        return tenantModule?.IsEnabled ?? reg.IsEnabledByDefault;
+        var enabled = await _cache.GetOrCreateAsync(tenantId.ToString("D"), "Modules", $"enabled:{moduleId}", async token =>
+        {
+            var reg = await _modules.GetByModuleIdAsync(moduleId, token) ?? throw new ErpException(404, ErrorCodes.NotFound, "Module not found.");
+            var entitlement = await _entitlements.GetAsync(tenantId, "module:" + moduleId, token);
+            if (entitlement is not null && (!entitlement.IsEnabled || (entitlement.ExpiresAtUtc.HasValue && entitlement.ExpiresAtUtc <= _clock.UtcNow))) return false;
+            var tenantModule = await _modules.GetTenantModuleAsync(tenantId, moduleId, token);
+            return tenantModule?.IsEnabled ?? reg.IsEnabledByDefault;
+        }, new CachePolicy(600), ct);
+        return enabled;
     }
 
     public async Task SetTenantModuleAsync(Guid tenantId, string moduleId, bool enabled, CancellationToken ct = default)

@@ -19,6 +19,12 @@ public class EmailLegalLocalizationApiTests
     private readonly ApiTestFixture _fx;
     public EmailLegalLocalizationApiTests(ApiTestFixture fx) { _fx = fx; }
 
+    private async Task<JsonElement> ApproveRuleVersionWithSignoffAsync(string token, string versionId, string reference)
+    {
+        await _fx.PostJsonAsync("/api/v1/legal/signoffs", new { ruleVersionId = versionId, reviewerName = "Barrister Test", reviewerOrganization = "Legal Review Chambers", signoffReference = reference, scope = "Test rule pack" }, token);
+        return await _fx.PostJsonAsync($"/api/v1/legal/rule-versions/{versionId}/approve", new { legalReviewReference = reference }, token);
+    }
+
     [Fact]
     public void Dispatcher_WhenUnset_DefaultsTo60SecondsAndConfigurationOverrides()
     {
@@ -162,7 +168,7 @@ public class EmailLegalLocalizationApiTests
         var noRef = await _fx.SendAsync(HttpMethod.Post, $"/api/v1/legal/rule-versions/{versionId}/approve", new { legalReviewReference = "" }, demo);
         Assert.Equal((HttpStatusCode)422, noRef.StatusCode);
         Assert.Equal(ErrorCodes.LegalReviewRequired, JsonSerializer.Deserialize<JsonElement>(await noRef.Content.ReadAsStringAsync()).GetProperty("code").GetString());
-        var approved = await _fx.PostJsonAsync($"/api/v1/legal/rule-versions/{versionId}/approve", new { legalReviewReference = "LR-TEST-001" }, demo);
+        var approved = await ApproveRuleVersionWithSignoffAsync(demo, versionId, "LR-TEST-001");
         Assert.Equal("Approved", approved.GetProperty("status").GetString());
         var resolved = await _fx.GetJsonAsync($"/api/v1/legal/rules/resolve?key={Uri.EscapeDataString(code)}&asOf=2026-06-01", demo);
         Assert.Equal(1, resolved.GetProperty("version").GetInt32());
@@ -170,7 +176,7 @@ public class EmailLegalLocalizationApiTests
         Assert.Contains("not legal advice", resolved.GetProperty("disclaimer").GetString());
         // second version effective 2027 and historical resolution still works
         var v2 = await _fx.PostJsonAsync($"/api/v1/legal/rule-sets/{setId}/versions", new { version = 2, effectiveFrom = "2027-01-01", parametersJson = "{\"annualLeaveDaysMin\":21}", labelsJson = "{}", status = "Draft" }, demo);
-        await _fx.PostJsonAsync($"/api/v1/legal/rule-versions/{v2.GetProperty("id").GetString()}/approve", new { legalReviewReference = "LR-TEST-002" }, demo);
+        await ApproveRuleVersionWithSignoffAsync(demo, v2.GetProperty("id").GetString()!, "LR-TEST-002");
         var historical = await _fx.GetJsonAsync($"/api/v1/legal/rules/resolve?key={Uri.EscapeDataString(code)}&asOf=2026-06-01", demo);
         Assert.Equal(1, historical.GetProperty("version").GetInt32());
         var future = await _fx.GetJsonAsync($"/api/v1/legal/rules/resolve?key={Uri.EscapeDataString(code)}&asOf=2027-01-02", demo);
@@ -184,7 +190,7 @@ public class EmailLegalLocalizationApiTests
         var code = "MIN-RULE-" + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
         var set = await _fx.PostJsonAsync("/api/v1/legal/rule-sets", new { code, jurisdiction = "BD", legalSourceTitle = "Bangladesh Labour Act, 2006", name = "Minimum Leave Rule" }, demo);
         var version = await _fx.PostJsonAsync($"/api/v1/legal/rule-sets/{set.GetProperty("id").GetString()}/versions", new { version = 1, effectiveFrom = "2026-01-01", parametersJson = "{\"annualLeaveDaysMin\":20}", labelsJson = "{}", status = "Draft" }, demo);
-        await _fx.PostJsonAsync($"/api/v1/legal/rule-versions/{version.GetProperty("id").GetString()}/approve", new { legalReviewReference = "LR-MIN-1" }, demo);
+        await ApproveRuleVersionWithSignoffAsync(demo, version.GetProperty("id").GetString()!, "LR-MIN-1");
         var rejected = await _fx.PostJsonAsync("/api/v1/legal/tenant-policy/validate", new { ruleKey = code, value = 15, asOfDate = "2026-06-01" }, demo);
         Assert.False(rejected.GetProperty("allowed").GetBoolean());
         Assert.Equal(ErrorCodes.LegalMinimumViolation, rejected.GetProperty("code").GetString());
@@ -288,9 +294,12 @@ public class EmailLegalLocalizationApiTests
         Assert.Equal("%PDF-", Encoding.ASCII.GetString(bytes, 0, 5));
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
         var page = pdf.GetPage(1);
-        var fonts = page!.Letters.Select(l => l.FontName).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        Assert.NotEmpty(fonts);
-        Assert.Contains("Statutory", page.Text);
+        var extracted = page!.Text;
+        Assert.Contains("Statutory", extracted);
+        Assert.Contains("প্রাপক", extracted);
+        Assert.Matches("[\\u0980-\\u09FF]", extracted);
+        Assert.NotEmpty(page.Letters);
+        Assert.True(page.Letters.Count(l => l.Value.Any(ch => ch >= '\u0980' && ch <= '\u09FF')) > 5);
         Assert.Equal(1, pdf.NumberOfPages);
     }
 
@@ -354,5 +363,105 @@ public class EmailLegalLocalizationApiTests
         Assert.Equal("InProgress", resubmitted.GetProperty("status").GetString());
         var approvedLow = await _fx.PostJsonAsync($"/api/v1/workflow/instances/{lowId}/approve", new { comment = "ok" }, approverToken);
         Assert.Equal("Approved", approvedLow.GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task EmailQueue_WhenPriorityDiffers_DeliversHigherPriorityMessageFirst()
+    {
+        var demo = await _fx.GetDemoTokenAsync();
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var lowEmail = $"low-{suffix}@example.test";
+        var highEmail = $"high-{suffix}@example.test";
+        await _fx.PostJsonAsync("/api/v1/communications/enqueue", new { toAddress = lowEmail, subject = "low", htmlBody = "<p>low</p>", textBody = "low", locale = "en", priority = 1 }, demo);
+        await _fx.PostJsonAsync("/api/v1/communications/enqueue", new { toAddress = highEmail, subject = "high", htmlBody = "<p>high</p>", textBody = "high", locale = "en", priority = 9 }, demo);
+        await _fx.Dispatcher.DispatchDueAsync();
+        await _fx.WaitForCapturedAsync(highEmail);
+        await _fx.WaitForCapturedAsync(lowEmail);
+        var captured = _fx.Captures.Captured.ToList();
+        var highIndex = captured.FindIndex(c => c.To == highEmail);
+        var lowIndex = captured.FindIndex(c => c.To == lowEmail);
+        Assert.True(highIndex >= 0 && lowIndex >= 0);
+        Assert.True(highIndex < lowIndex, $"Expected priority 9 message before priority 1 message (high={highIndex}, low={lowIndex}).");
+    }
+
+    [Fact]
+    public async Task EmailQueue_WhenConcurrentDispatchersRun_SendsEachDueMessageOnce()
+    {
+        var demo = await _fx.GetDemoTokenAsync();
+        var emails = Enumerable.Range(0, 4).Select(i => $"conc-{i}-{Guid.NewGuid().ToString("N")[..8]}@example.test").ToArray();
+        foreach (var email in emails)
+            await _fx.PostJsonAsync("/api/v1/communications/enqueue", new { toAddress = email, subject = "concurrent", htmlBody = "<p>concurrent</p>", textBody = "concurrent", locale = "en", priority = 5 }, demo);
+        var dispatches = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => _fx.Dispatcher.DispatchDueAsync()));
+        Assert.Contains(dispatches, d => d.Claimed >= 1);
+        var captured = _fx.Captures.Captured.ToList();
+        foreach (var email in emails)
+        {
+            await _fx.WaitForCapturedAsync(email);
+            captured = _fx.Captures.Captured.ToList();
+            Assert.Equal(1, captured.Count(c => c.To == email));
+        }
+    }
+
+    [Fact]
+    public async Task EmailQueue_WhenTenantRetentionPolicyConfigured_DeletesOnlyRowsBeyondPolicy()
+    {
+        var demo = await _fx.GetDemoTokenAsync();
+        await _fx.PutJsonAsync("/api/v1/retention-policies", new { dataCategory = "EmailQueue", retentionDays = 10 }, demo);
+        var oldEmail = $"retention-old-{Guid.NewGuid():N}@example.test";
+        var recentEmail = $"retention-recent-{Guid.NewGuid():N}@example.test";
+        var oldQueued = await _fx.PostJsonAsync("/api/v1/email/test", new { toAddress = oldEmail, locale = "en" }, demo);
+        var recentQueued = await _fx.PostJsonAsync("/api/v1/email/test", new { toAddress = recentEmail, locale = "en" }, demo);
+        await _fx.Dispatcher.DispatchDueAsync();
+        await _fx.WaitForCapturedAsync(oldEmail);
+        await _fx.WaitForCapturedAsync(recentEmail);
+        var oldId = Guid.Parse(oldQueued.GetProperty("messageId").GetString()!);
+        var recentId = Guid.Parse(recentQueued.GetProperty("messageId").GetString()!);
+        using (var scope = _fx.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+            var oldRow = await db.EmailQueueMessages.IgnoreQueryFilters().FirstAsync(m => m.Id == oldId);
+            oldRow.UpdatedAtUtc = DateTime.UtcNow.AddDays(-11);
+            var recentRow = await db.EmailQueueMessages.IgnoreQueryFilters().FirstAsync(m => m.Id == recentId);
+            recentRow.UpdatedAtUtc = DateTime.UtcNow.AddDays(-5);
+            await db.SaveChangesAsync();
+        }
+        await _fx.Dispatcher.DispatchDueAsync();
+        using (var scope = _fx.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+            Assert.False(await db.EmailQueueMessages.IgnoreQueryFilters().AnyAsync(m => m.Id == oldId));
+            Assert.True(await db.EmailQueueMessages.IgnoreQueryFilters().AnyAsync(m => m.Id == recentId));
+        }
+    }
+
+    [Fact]
+    public async Task EmailQueue_WhenHostedDispatcherLoopEnabled_DeliversWithoutManualDispatch()
+    {
+        var demo = await _fx.GetDemoTokenAsync();
+        var email = $"hosted-{Guid.NewGuid():N}@example.test";
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Communication:EmailQueue:Enabled"] = "true",
+            ["Communication:EmailQueue:DispatchIntervalSeconds"] = "1",
+            ["Communication:EmailQueue:BatchSize"] = "20",
+            ["Communication:EmailQueue:MaxAttempts"] = "2",
+            ["Communication:EmailQueue:RetryBaseDelaySeconds"] = "1",
+            ["Communication:EmailQueue:LockLeaseSeconds"] = "2",
+            ["Communication:EmailQueue:RetentionDays"] = "30",
+            ["Communication:EmailQueue:MaxConcurrency"] = "2"
+        }).Build();
+        var dispatcher = new EmailDispatcher(_fx.Services.GetRequiredService<IServiceScopeFactory>(), configuration, new EmailQueueMetrics());
+        await _fx.PostJsonAsync("/api/v1/email/test", new { toAddress = email, locale = "en" }, demo);
+        await dispatcher.StartAsync(CancellationToken.None);
+        try
+        {
+            for (var i = 0; i < 80 && !_fx.Captures.Captured.Any(c => c.To == email); i++) await Task.Delay(100);
+        }
+        finally
+        {
+            await dispatcher.StopAsync(CancellationToken.None);
+            dispatcher.Dispose();
+        }
+        Assert.Contains(_fx.Captures.Captured, c => c.To == email);
     }
 }

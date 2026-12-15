@@ -30,6 +30,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<CacheVersionTracker>();
         services.AddSingleton<ICacheService, MemoryCacheService>();
         services.AddSingleton<CaptureEmailStore>();
+        services.AddSingleton<IEmailQueueOptions, EmailQueueOptions>();
         services.AddSingleton<IEmailQueueMetrics, EmailQueueMetrics>();
         services.AddSingleton<IEmailProviderAdapter, CaptureEmailProviderAdapter>();
         services.AddSingleton<EmailDispatcher>();
@@ -113,6 +114,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IntegrationService>();
         services.AddScoped<LegalService>();
         services.AddScoped<ILegalRuleProvider>(sp => sp.GetRequiredService<LegalService>());
+        services.AddScoped<IStatutoryCalendarProvider>(sp => sp.GetRequiredService<LegalService>());
+        services.AddScoped<IStatutoryTemplateProvider>(sp => sp.GetRequiredService<LegalService>());
+        services.AddScoped<ILegalMinimumPolicyValidator>(sp => sp.GetRequiredService<LegalService>());
         services.AddScoped<SupportAccessService>();
         services.AddScoped<DataGovernanceService>();
         services.AddScoped<ModuleRegistry>();

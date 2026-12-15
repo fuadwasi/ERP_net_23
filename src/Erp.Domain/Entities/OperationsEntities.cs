@@ -254,6 +254,7 @@ public sealed class BangladeshLegalRuleVersion : TenantCatalogEntity
     public Guid? CreatedByUserId { get; set; }
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     public DateTime? RetiredAtUtc { get; set; }
+    public int? SupersededByVersion { get; set; }
 }
 
 public sealed class StatutoryCalendar : TenantCatalogEntity

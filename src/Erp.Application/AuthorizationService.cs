@@ -18,16 +18,17 @@ public sealed class AuthorizationService : IAuthorizationService
     private readonly IUnitOfWork _uow;
     private readonly ITenantContext _context;
     private readonly ISupportAccessGrantRepository _supportGrants;
+    private readonly ICacheService _cache;
 
     public AuthorizationService(IRoleRepository roles, IPermissionRepository permissions, IRoleAssignmentRepository assignments,
         IApprovalLimitRepository limits, IDelegationRepository delegations, IDataAccessPolicyRepository policies,
         ITenantRepository tenants, ITenantMembershipRepository memberships, IUserRepository users,
         IAuditService audit, ICacheInvalidationService cacheInvalidation, IUnitOfWork uow,
-        ITenantContext context, ISupportAccessGrantRepository supportGrants)
+        ITenantContext context, ISupportAccessGrantRepository supportGrants, ICacheService cache)
     {
         _roles = roles; _permissions = permissions; _assignments = assignments; _limits = limits; _delegations = delegations;
         _policies = policies; _tenants = tenants; _memberships = memberships; _users = users; _audit = audit;
-        _cacheInvalidation = cacheInvalidation; _uow = uow; _context = context; _supportGrants = supportGrants;
+        _cacheInvalidation = cacheInvalidation; _uow = uow; _context = context; _supportGrants = supportGrants; _cache = cache;
     }
 
     public async Task<bool> HasPermissionAsync(Guid? tenantId, Guid? userId, Guid? membershipId, string permissionCode, CancellationToken ct = default)
@@ -66,7 +67,7 @@ public sealed class AuthorizationService : IAuthorizationService
             var role = await _roles.GetByIdAsync(a.RoleId, ct);
             if (role is null) continue;
             roleCodes.Add(role.Code);
-            foreach (var p in await _roles.GetPermissionsAsync(role.Id, ct)) permissionCodes.Add(p.Code);
+            foreach (var p in await _cache.GetOrCreateAsync("platform", "Permissions", $"role:{role.Id:D}", token => _roles.GetPermissionsAsync(role.Id, token), new CachePolicy(60), ct)) permissionCodes.Add(p.Code);
         }
         var isAdminAccount = user.IsPlatformAdmin || roleCodes.Any(c => c is "PlatformAdministrator" or "TenantOwner" or "TenantAdministrator");
         if (isAdminAccount && !user.MfaEnabled)
@@ -152,7 +153,7 @@ public sealed class AuthorizationService : IAuthorizationService
     }
 
     public async Task<IReadOnlyList<Role>> ListRolesAsync(Guid? tenantId, CancellationToken ct = default) => await _roles.ListAsync(tenantId, ct);
-    public async Task<IReadOnlyList<Permission>> ListPermissionsAsync(CancellationToken ct = default) => await _permissions.ListAsync(ct);
+    public async Task<IReadOnlyList<Permission>> ListPermissionsAsync(CancellationToken ct = default) => await _cache.GetOrCreateAsync("platform", "Permissions", "catalog", token => _permissions.ListAsync(token), new CachePolicy(60), ct);
     public async Task<IReadOnlyList<RoleAssignment>> ListAssignmentsAsync(Guid tenantId, CancellationToken ct = default) => await _assignments.ListByTenantAsync(tenantId, ct);
     public async Task<IReadOnlyList<ApprovalLimit>> ListLimitsAsync(Guid tenantId, CancellationToken ct = default) => await _limits.ListByTenantAsync(tenantId, ct);
     public async Task<IReadOnlyList<Delegation>> ListDelegationsAsync(Guid tenantId, CancellationToken ct = default) => await _delegations.ListByTenantAsync(tenantId, ct);
