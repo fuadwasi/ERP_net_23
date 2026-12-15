@@ -44,6 +44,8 @@ bld/
 [Bb]uild[Ll]og.*
 TestResults/
 coverage/
+artifacts/
+.e2e-storage/
 *.trx
 *.coverage
 *.coveragexml

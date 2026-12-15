@@ -1,0 +1,298 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using Erp.Domain.Entities;
+
+namespace Erp.Application;
+
+public static class Permissions
+{
+    public const string TenantsManage = "platform.tenants.manage";
+    public const string UsersRead = "users.read";
+    public const string UsersManage = "users.manage";
+    public const string InvitationsManage = "invitations.manage";
+    public const string OrganizationRead = "organization.read";
+    public const string OrganizationManage = "organization.manage";
+    public const string AuthorizationRead = "authorization.read";
+    public const string AuthorizationManage = "authorization.manage";
+    public const string ConfigRead = "config.read";
+    public const string ConfigManage = "config.manage";
+    public const string SecretsManage = "secrets.manage";
+    public const string EmailQueueRead = "communication.email.queue.read";
+    public const string EmailQueueManage = "communication.email.queue.manage";
+    public const string EmailProviderManage = "communication.email.provider.manage";
+    public const string AuditRead = "audit.read";
+    public const string SupportAccessManage = "support.access.manage";
+    public const string DataGovernanceManage = "data-governance.manage";
+    public const string WorkflowRead = "workflow.read";
+    public const string WorkflowManage = "workflow.manage";
+    public const string DocumentsRead = "documents.read";
+    public const string DocumentsManage = "documents.manage";
+    public const string NumberingManage = "numbering.manage";
+    public const string JobsManage = "jobs.manage";
+    public const string IntegrationsManage = "integrations.manage";
+    public const string EntitlementsManage = "entitlements.manage";
+    public const string LocalizationRead = "localization.read";
+    public const string LocalizationManage = "localization.manage";
+    public const string LegalRead = "legal.read";
+    public const string LegalManage = "legal.manage";
+    public const string ModulesManage = "modules.manage";
+    public const string ImportsManage = "imports.manage";
+    public const string ExportsManage = "exports.manage";
+}
+
+public static class Statuses
+{
+    public const string TenantPending = "PendingProvisioning";
+    public const string TenantActive = "Active";
+    public const string TenantSuspended = "Suspended";
+    public const string TenantRetired = "Retired";
+
+    public const string MembershipInvited = "Invited";
+    public const string MembershipActive = "Active";
+    public const string MembershipSuspended = "TemporarilySuspended";
+    public const string MembershipDisabled = "Disabled";
+    public const string MembershipTerminated = "Terminated";
+
+    public const string UserActive = "Active";
+    public const string UserInvited = "Invited";
+    public const string UserSuspended = "TemporarilySuspended";
+    public const string UserDisabled = "Disabled";
+    public const string UserTerminated = "Terminated";
+
+    public const string EmailQueued = "Queued";
+    public const string EmailProcessing = "Processing";
+    public const string EmailSent = "Sent";
+    public const string EmailFailed = "Failed";
+    public const string EmailDeadLettered = "DeadLettered";
+    public const string EmailCancelled = "Cancelled";
+    public const string EmailSuppressed = "Suppressed";
+
+    public const string LegalDraft = "Draft";
+    public const string LegalPendingReview = "PendingLegalReview";
+    public const string LegalApproved = "Approved";
+    public const string LegalRetired = "Retired";
+}
+
+public sealed class PasswordPolicy
+{
+    private static readonly HashSet<string> CommonPasswords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "password", "password1", "12345678", "123456789", "qwerty123", "admin123", "letmein1", "welcome1"
+    };
+
+    public static IReadOnlyList<ValidationErrorItem> Validate(string? password)
+    {
+        var errors = new List<ValidationErrorItem>();
+        if (string.IsNullOrWhiteSpace(password) || password.Length < 8)
+            errors.Add(new ValidationErrorItem("password", "PASSWORD_TOO_SHORT", "Password must be at least 8 characters long."));
+        if (!string.IsNullOrEmpty(password) && CommonPasswords.Contains(password))
+            errors.Add(new ValidationErrorItem("password", "PASSWORD_TOO_COMMON", "Password is too common."));
+        if (!string.IsNullOrEmpty(password) && !password.Any(char.IsLetter))
+            errors.Add(new ValidationErrorItem("password", "PASSWORD_REQUIRES_LETTER", "Password must contain a letter."));
+        if (!string.IsNullOrEmpty(password) && !password.Any(char.IsDigit))
+            errors.Add(new ValidationErrorItem("password", "PASSWORD_REQUIRES_DIGIT", "Password must contain a digit."));
+        return errors;
+    }
+}
+
+public sealed class LocaleFormatter : ILocaleFormatter
+{
+    private static readonly string[] BanglaDigits = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
+
+    public string ResolveLocale(string? requestedLocale, string? userPreference, string? tenantDefault)
+    {
+        var supported = new[] { "bn-BD", "en" };
+        foreach (var candidate in new[] { requestedLocale, userPreference, tenantDefault, "en" })
+        {
+            if (string.IsNullOrWhiteSpace(candidate)) continue;
+            var normalized = NormalizeLocale(candidate);
+            if (supported.Contains(normalized, StringComparer.OrdinalIgnoreCase))
+                return normalized.Equals("bn-bd", StringComparison.OrdinalIgnoreCase) ? "bn-BD" : "en";
+        }
+        return "en";
+    }
+
+    public static string NormalizeLocale(string? locale)
+    {
+        if (string.IsNullOrWhiteSpace(locale)) return string.Empty;
+        var first = locale.Split(',')[0].Trim();
+        if (first.StartsWith("bn", StringComparison.OrdinalIgnoreCase)) return "bn-BD";
+        if (first.StartsWith("en", StringComparison.OrdinalIgnoreCase)) return "en";
+        return first;
+    }
+
+    public string FormatDate(DateTime utc, string locale, bool banglaNumerals = false)
+    {
+        var dhaka = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), BdTimeZone());
+        var text = dhaka.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+        return banglaNumerals && locale == "bn-BD" ? ToBanglaNumerals(text) : text;
+    }
+
+    public string FormatNumber(decimal value, string locale, bool banglaNumerals = false)
+    {
+        var text = value.ToString("N2", CultureInfo.InvariantCulture);
+        return banglaNumerals && locale == "bn-BD" ? ToBanglaNumerals(text) : text;
+    }
+
+    public string FormatCurrency(decimal value, string currency, string locale, bool banglaNumerals = false)
+    {
+        var number = FormatNumber(value, locale, banglaNumerals);
+        return currency == "BDT" ? $"BDT {number}" : $"{currency} {number}";
+    }
+
+    public string ToBanglaNumerals(string input)
+    {
+        var sb = new StringBuilder(input.Length);
+        foreach (var ch in input)
+            sb.Append(ch is >= '0' and <= '9' ? BanglaDigits[ch - '0'] : ch);
+        return sb.ToString();
+    }
+
+    public string NormalizeSearch(string input)
+    {
+        if (string.IsNullOrWhiteSpace(input)) return string.Empty;
+        var normalized = input.Trim().Normalize(NormalizationForm.FormC).ToLowerInvariant();
+        return Regex.Replace(normalized, "\\s+", " ");
+    }
+
+    private static TimeZoneInfo BdTimeZone()
+    {
+        try { return TimeZoneInfo.FindSystemTimeZoneById("Asia/Dhaka"); }
+        catch { return TimeZoneInfo.CreateCustomTimeZone("Asia/Dhaka", TimeSpan.FromHours(6), "Bangladesh Standard Time", "Bangladesh Standard Time"); }
+    }
+}
+
+public static class EmailRetryPolicy
+{
+    public static string DecideStatus(int attemptCount, int maxAttempts, bool transient)
+    {
+        if (!transient) return Statuses.EmailDeadLettered;
+        return attemptCount >= maxAttempts ? Statuses.EmailDeadLettered : Statuses.EmailQueued;
+    }
+
+    public static DateTime ComputeNextAttempt(DateTime nowUtc, int attemptNumber, int baseDelaySeconds, double jitterFactor = 0)
+    {
+        var exponent = Math.Max(0, attemptNumber - 1);
+        var delaySeconds = Math.Min(3600, baseDelaySeconds * Math.Pow(2, exponent));
+        var jitter = Math.Clamp(jitterFactor, -0.2, 0.2);
+        delaySeconds = Math.Max(1, delaySeconds * (1 + jitter));
+        return nowUtc.AddSeconds(delaySeconds);
+    }
+}
+
+public static class CacheKeyPolicy
+{
+    public static string TenantKey(Guid tenantId, string feature, string key, long version) => $"tenant:{tenantId:D}:{feature}:{key}:v{version}";
+    public static string PlatformKey(string feature, string key, long version) => $"platform:{feature}:{key}:v{version}";
+
+    public static bool IsSecretLike(string key)
+    {
+        if (string.IsNullOrWhiteSpace(key)) return false;
+        var lower = key.ToLowerInvariant();
+        return lower.Contains("password") || lower.Contains("secret") || lower.Contains("token") || lower.Contains("credential") || lower.Contains("smtp-password");
+    }
+
+    public static bool IsSecretLikeValue(object? value)
+    {
+        if (value is string s)
+        {
+            var lower = s.ToLowerInvariant();
+            return lower.Contains("password=") || lower.Contains("secret=") || lower.Contains("bearer ");
+        }
+        return false;
+    }
+
+    public static int ResolveTtlSeconds(string feature, int featureTtlSeconds, int defaultTtlSeconds) => featureTtlSeconds > 0 ? featureTtlSeconds : defaultTtlSeconds;
+
+    public static IReadOnlyDictionary<string, int> DefaultFeatureTtls => new Dictionary<string, int>
+    {
+        ["Localization"] = 3600,
+        ["Configuration"] = 300,
+        ["Modules"] = 600,
+        ["Entitlements"] = 300,
+        ["Permissions"] = 60,
+        ["EmailTemplates"] = 600,
+        ["Organization"] = 300
+    };
+}
+
+public static class LegalPolicyEvaluator
+{
+    public static BangladeshLegalRuleVersion? ResolveVersion(IEnumerable<BangladeshLegalRuleVersion> versions, DateOnly asOfDate)
+    {
+        return versions.Where(v => v.Status is Statuses.LegalApproved or Statuses.LegalRetired && v.EffectiveFrom <= asOfDate && (v.EffectiveTo == null || asOfDate <= v.EffectiveTo.Value))
+            .OrderByDescending(v => v.EffectiveFrom).ThenByDescending(v => v.Version).FirstOrDefault();
+    }
+
+    public static LegalRuleValidationResult EvaluateMinimum(string ruleKey, int version, decimal? mandatoryMinimum, decimal tenantValue)
+    {
+        if (mandatoryMinimum.HasValue && tenantValue < mandatoryMinimum.Value)
+            return new LegalRuleValidationResult(false, ErrorCodes.LegalMinimumViolation, $"LEGAL_MINIMUM_VIOLATION: {ruleKey} version {version} requires at least {mandatoryMinimum.Value}", ruleKey, version, mandatoryMinimum);
+        return new LegalRuleValidationResult(true, "OK", "Allowed", ruleKey, version, mandatoryMinimum);
+    }
+}
+
+public static class TemplateRenderer
+{
+    private static readonly Regex PlaceholderRegex = new(@"\{\{\s*([a-zA-Z0-9_]+)\s*\}\}", RegexOptions.Compiled);
+    private static readonly Regex PluralRegex = new(@"\{\{\s*count\s*\}\}", RegexOptions.Compiled);
+
+    public static (bool Valid, string? Error, string MessageKey) ValidateTemplate(string template)
+    {
+        if (string.IsNullOrWhiteSpace(template)) return (false, "Template is empty", ErrorCodes.TemplatePlaceholderInvalid);
+        foreach (Match match in PlaceholderRegex.Matches(template))
+        {
+            var key = match.Groups[1].Value;
+            if (key == "plural") return (false, "Use count plus plural form, not bare plural placeholder.", ErrorCodes.TemplatePlaceholderInvalid);
+        }
+        if (template.Contains("{{") && !PlaceholderRegex.IsMatch(template))
+            return (false, "Malformed placeholder syntax.", ErrorCodes.TemplatePlaceholderInvalid);
+        if (template.Contains("{{", StringComparison.Ordinal) && template.Contains("}}", StringComparison.Ordinal) && Regex.IsMatch(template, @"\{\{[^}]*$"))
+            return (false, "Unclosed placeholder syntax.", ErrorCodes.TemplatePlaceholderInvalid);
+        return (true, null, "OK");
+    }
+
+    public static string Render(string template, IReadOnlyDictionary<string, string> data, string locale)
+    {
+        var validation = ValidateTemplate(template);
+        if (!validation.Valid) throw new ErpException(422, validation.MessageKey, validation.Error ?? "Invalid template");
+        var result = template;
+        foreach (var pair in data)
+            result = result.Replace("{{" + pair.Key + "}}", pair.Value, StringComparison.Ordinal).Replace("{{ " + pair.Key + " }}", pair.Value, StringComparison.Ordinal);
+        if (template.Contains("{{count}}") && !data.ContainsKey("count"))
+            throw new ErpException(422, ErrorCodes.TemplatePlaceholderInvalid, "Missing count placeholder value");
+        return result;
+    }
+}
+
+public static class TotpHelper
+{
+    public static string GenerateSecret() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(20));
+
+    public static string ComputeCode(string base64Secret, DateTime utcNow, int stepSeconds = 30)
+    {
+        var key = Convert.FromBase64String(base64Secret);
+        var counter = (long)Math.Floor(new DateTimeOffset(utcNow.ToUniversalTime()).ToUnixTimeSeconds() / (double)stepSeconds);
+        Span<byte> counterBytes = stackalloc byte[8];
+        for (var i = 7; i >= 0; i--) { counterBytes[i] = (byte)(counter & 0xFF); counter >>= 8; }
+        using var hmac = new HMACSHA1(key);
+        var hash = hmac.ComputeHash(counterBytes.ToArray());
+        var offset = hash[^1] & 0x0F;
+        var code = ((hash[offset] & 0x7F) << 24) | ((hash[offset + 1] & 0xFF) << 16) | ((hash[offset + 2] & 0xFF) << 8) | (hash[offset + 3] & 0xFF);
+        return (code % 1_000_000).ToString("D6", CultureInfo.InvariantCulture);
+    }
+
+    public static bool VerifyCode(string base64Secret, string code, DateTime utcNow, int window = 1)
+    {
+        for (var offset = -window; offset <= window; offset++)
+            if (ComputeCode(base64Secret, utcNow.AddSeconds(offset * 30)) == code) return true;
+        return false;
+    }
+}
+
+public static class CollectionExtensions
+{
+    public static string ToCsv(this IEnumerable<string> values) => string.Join(',', values);
+}

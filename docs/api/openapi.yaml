@@ -1,0 +1,3329 @@
+openapi: 3.1.1
+info:
+  title: Erp.Api | v1
+  version: 1.0.0
+servers:
+- url: http://localhost:5081/
+paths:
+  /health:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+  /health/ready:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+  /metrics:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+  /api/v1/auth/login:
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/auth/refresh:
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/auth/logout:
+    post:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+  /api/v1/auth/memberships:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+  /api/v1/auth/session/tenant:
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SelectTenantRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/auth/mfa/enroll:
+    post:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+  /api/v1/auth/mfa/verify:
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfaVerifyRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/auth/recovery/request:
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecoveryRequestDto'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/auth/recovery/confirm:
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecoveryConfirmRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/auth/sessions:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+  /api/v1/auth/sessions/{id}:
+    delete:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/tenants:
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterTenantRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/platform/tenants:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+  /api/v1/platform/tenants/{id}/usage:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/tenants/{id}/provision:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProvisionTenantRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/tenants/{id}/domains:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DomainRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/tenants/{id}/suspend:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/tenants/{id}/reactivate:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/tenants/{id}/retire:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/tenants/current/usage:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+  /api/v1/users:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+  /api/v1/invitations:
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateInvitationRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/invitations/{id}/resend:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/invitations/accept:
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptInvitationRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/users/{id}/suspend:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - type: 'null'
+              - $ref: '#/components/schemas/TransitionUserRequest'
+      responses:
+        '200':
+          description: OK
+  /api/v1/users/{id}/disable:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - type: 'null'
+              - $ref: '#/components/schemas/TransitionUserRequest'
+      responses:
+        '200':
+          description: OK
+  /api/v1/users/{id}/reactivate:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - type: 'null'
+              - $ref: '#/components/schemas/TransitionUserRequest'
+      responses:
+        '200':
+          description: OK
+  /api/v1/users/{id}/terminate:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - type: 'null'
+              - $ref: '#/components/schemas/TransitionUserRequest'
+      responses:
+        '200':
+          description: OK
+  /api/v1/users/me/preferences:
+    put:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreferencesRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/platform/support-access/grants:
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupportGrantRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/support-access/grants:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+  /api/v1/support-access/grants/{id}/approve:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApproveGrantRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/support-access/grants/{id}/revoke:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevokeGrantRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/support-access/grants/{id}/assume:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/platform/support-access/grants/{id}/assume:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: tenantId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/org/units:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrgUnitRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/org/units/{id}:
+    delete:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/org/positions:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePositionRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/org/transfers:
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/org/employees/{reference}/assignment:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: reference
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: asOf
+        in: query
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: OK
+  /api/v1/org/employees/{reference}/assignments:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: reference
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+  /api/v1/org/reporting:
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportingRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/org/employees/{reference}/reporting:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: reference
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: asOf
+        in: query
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: OK
+  /api/v1/roles:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRoleRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/permissions:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+  /api/v1/roles/assignments:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignRoleRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/approval-limits:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalLimitRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/delegations:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DelegationRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/data-access-policies:
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DataPolicyRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/config/definitions:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfigDefinitionRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/config/values:
+    put:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfigSetRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/config/resolve:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: key
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: branch
+        in: query
+        schema:
+          type: string
+      - name: module
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+  /api/v1/config/history:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: key
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+  /api/v1/secrets:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecretSaveRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/secrets/{id}/rotate:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecretRotateRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/email/providers:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/email/test:
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestEmailRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/communications/enqueue:
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailQueueEnqueueRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/email-queue:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+      - name: page
+        in: query
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+          default: 1
+      - name: pageSize
+        in: query
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+          default: 20
+      responses:
+        '200':
+          description: OK
+  /api/v1/email-queue/{id}:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/email-queue/{id}/attempts:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/email-queue/{id}/cancel:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/email-queue/{id}/retry:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/email-queue/suppressions:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SuppressionRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/communications/templates:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: templateKey
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemplateRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/communications/templates/{id}/publish:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/localization/resources:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: module
+        in: query
+        schema:
+          type: string
+      - name: locale
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LocalizationResourceRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/localization/resources/{id}/publish:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/localization/resources/{id}/retire:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/localization/resolve:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: key
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: module
+        in: query
+        schema:
+          type: string
+      - name: locale
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+  /api/v1/localization/check:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+  /api/v1/localization/pdf:
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PdfRenderRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/legal/rule-sets:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LegalRuleSetRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/legal/rule-sets/{id}/versions:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LegalVersionRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/legal/rule-versions/{id}/approve:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApproveRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/legal/rule-versions/{id}/retire:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/legal/rules/resolve:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: key
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: asOf
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: OK
+  /api/v1/legal/tenant-policy/validate:
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TenantPolicyCheckRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/legal/calendars:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalendarRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/legal/calendars/{id}/approve:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApproveRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/legal/calendars/resolve:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: asOf
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: locale
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+  /api/v1/legal/templates:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: templateKey
+        in: query
+        schema:
+          type: string
+      - name: locale
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatutoryTemplateRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/legal/templates/{id}/approve:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApproveRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/legal/templates/render:
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RenderTemplateRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/legal/signoffs:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignoffRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/audit:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: limit
+        in: query
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+          default: 200
+      responses:
+        '200':
+          description: OK
+  /api/v1/audit/verify:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+  /api/v1/workflow/definitions:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowDefinitionRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/workflow/instances:
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowSubmitRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+  /api/v1/workflow/instances/{id}:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/workflow/instances/{id}/approve:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - type: 'null'
+              - $ref: '#/components/schemas/WorkflowDecisionRequest'
+      responses:
+        '200':
+          description: OK
+  /api/v1/workflow/instances/{id}/reject:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowDecisionRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/workflow/instances/{id}/resubmit:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/workflow/instances/{id}/cancel:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/workflow/simulate:
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowSimulateRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/documents:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+    post:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+  /api/v1/documents/{id}/download:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/documents/{id}/versions:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/documents/{id}/legal-hold:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LegalHoldRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/documents/{id}:
+    delete:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/numbering/sequences:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SequenceRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/numbering/sequences/{id}/allocate:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/jobs:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/jobs/{id}/cancel:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/jobs/{id}/execute:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: transientFailure
+        in: query
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: OK
+  /api/v1/jobs/{id}/executions:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/api-clients:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiClientRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/api-clients/{id}/rotate:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/webhook-subscriptions:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookSubscriptionRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/webhook-subscriptions/{id}/deliveries:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookDeliveryRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/entitlements:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+    put:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntitlementRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/search:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: q
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+          default: 20
+      responses:
+        '200':
+          description: OK
+  /api/v1/notifications:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/notifications/{id}/read:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/notifications/{id}/archive:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/modules:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+  /api/v1/modules/register:
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleManifestRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/modules/{moduleId}/enable:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: moduleId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+  /api/v1/modules/{moduleId}/disable:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: moduleId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+  /api/v1/modules/{moduleId}/enabled:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: moduleId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+  /api/v1/imports/templates/{importType}:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: importType
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: format
+        in: query
+        schema:
+          type: string
+      - name: locale
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+  /api/v1/imports:
+    post:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+  /api/v1/imports/{id}:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/imports/{id}/errors:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: format
+        in: query
+        schema:
+          type: string
+      - name: locale
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+  /api/v1/imports/{id}/cancel:
+    post:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/exports:
+    post:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExportRequestDto'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/exports/{id}/download:
+    get:
+      tags:
+      - Erp.Api
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+  /api/v1/retention-policies:
+    get:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+    put:
+      tags:
+      - Erp.Api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetentionRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+  /api/v1/retention/cleanup-documents:
+    post:
+      tags:
+      - Erp.Api
+      responses:
+        '200':
+          description: OK
+components:
+  schemas:
+    AcceptInvitationRequest:
+      required:
+      - token
+      - displayName
+      - password
+      - preferredLanguage
+      type: object
+      properties:
+        token:
+          type: string
+        displayName:
+          type:
+          - 'null'
+          - string
+        password:
+          type: string
+        preferredLanguage:
+          type:
+          - 'null'
+          - string
+    ApiClientRequest:
+      required:
+      - name
+      - scopes
+      type: object
+      properties:
+        name:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+    ApprovalLimitRequest:
+      required:
+      - roleId
+      - positionId
+      - userId
+      - currency
+      - maxAmount
+      type: object
+      properties:
+        roleId:
+          type:
+          - 'null'
+          - string
+          format: uuid
+        positionId:
+          type:
+          - 'null'
+          - string
+          format: uuid
+        userId:
+          type:
+          - 'null'
+          - string
+          format: uuid
+        currency:
+          type:
+          - 'null'
+          - string
+        maxAmount:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+          - number
+          - string
+          format: double
+    ApproveGrantRequest:
+      required:
+      - approvedByUserId
+      type: object
+      properties:
+        approvedByUserId:
+          type: string
+          format: uuid
+    ApproveRequest:
+      required:
+      - legalReviewReference
+      type: object
+      properties:
+        legalReviewReference:
+          type: string
+    AssignRoleRequest:
+      required:
+      - membershipId
+      - roleId
+      - dataScope
+      - orgUnitId
+      type: object
+      properties:
+        membershipId:
+          type: string
+          format: uuid
+        roleId:
+          type: string
+          format: uuid
+        dataScope:
+          type: string
+        orgUnitId:
+          type:
+          - 'null'
+          - string
+          format: uuid
+    CalendarRequest:
+      required:
+      - version
+      - effectiveFrom
+      - effectiveTo
+      - holidays
+      - legalReviewReference
+      type: object
+      properties:
+        version:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+        effectiveFrom:
+          type: string
+          format: date
+        effectiveTo:
+          type:
+          - 'null'
+          - string
+          format: date
+        holidays:
+          type: array
+          items:
+            $ref: '#/components/schemas/HolidayInput'
+        legalReviewReference:
+          type:
+          - 'null'
+          - string
+    ConfigDefinitionRequest:
+      required:
+      - key
+      - displayNameKey
+      - descriptionKey
+      - dataType
+      - defaultValue
+      - allowedScopesCsv
+      - isOverridable
+      - isMandatoryMinimum
+      - validationPattern
+      - sensitivity
+      type: object
+      properties:
+        key:
+          type: string
+        displayNameKey:
+          type: string
+        descriptionKey:
+          type:
+          - 'null'
+          - string
+        dataType:
+          type: string
+        defaultValue:
+          type: string
+        allowedScopesCsv:
+          type:
+          - 'null'
+          - string
+        isOverridable:
+          type: boolean
+        isMandatoryMinimum:
+          type: boolean
+        validationPattern:
+          type:
+          - 'null'
+          - string
+        sensitivity:
+          type:
+          - 'null'
+          - string
+    ConfigSetRequest:
+      required:
+      - key
+      - scope
+      - scopeReference
+      - value
+      - effectiveFromUtc
+      type: object
+      properties:
+        key:
+          type: string
+        scope:
+          type: string
+        scopeReference:
+          type:
+          - 'null'
+          - string
+        value:
+          type: string
+        effectiveFromUtc:
+          type:
+          - 'null'
+          - string
+          format: date-time
+    CreateInvitationRequest:
+      required:
+      - email
+      - employeeId
+      - roleId
+      - dataScope
+      - orgUnitId
+      - locale
+      type: object
+      properties:
+        email:
+          type:
+          - 'null'
+          - string
+        employeeId:
+          type:
+          - 'null'
+          - string
+        roleId:
+          type: string
+          format: uuid
+        dataScope:
+          type:
+          - 'null'
+          - string
+        orgUnitId:
+          type:
+          - 'null'
+          - string
+          format: uuid
+        locale:
+          type:
+          - 'null'
+          - string
+    CreateOrgUnitRequest:
+      required:
+      - type
+      - code
+      - name
+      - parentId
+      type: object
+      properties:
+        type:
+          type: string
+        code:
+          type: string
+        name:
+          type: string
+        parentId:
+          type:
+          - 'null'
+          - string
+          format: uuid
+    CreatePositionRequest:
+      required:
+      - code
+      - title
+      - grade
+      - organizationUnitId
+      type: object
+      properties:
+        code:
+          type: string
+        title:
+          type: string
+        grade:
+          type:
+          - 'null'
+          - string
+        organizationUnitId:
+          type:
+          - 'null'
+          - string
+          format: uuid
+    CreateRoleRequest:
+      required:
+      - code
+      - name
+      - permissionCodes
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        permissionCodes:
+          type:
+          - 'null'
+          - array
+          items:
+            type: string
+    DataPolicyRequest:
+      required:
+      - roleId
+      - membershipId
+      - resourceType
+      - dataScope
+      - conditionsJson
+      type: object
+      properties:
+        roleId:
+          type:
+          - 'null'
+          - string
+          format: uuid
+        membershipId:
+          type:
+          - 'null'
+          - string
+          format: uuid
+        resourceType:
+          type: string
+        dataScope:
+          type: string
+        conditionsJson:
+          type:
+          - 'null'
+          - string
+    DelegationRequest:
+      required:
+      - delegatorMembershipId
+      - delegateMembershipId
+      - startsAtUtc
+      - endsAtUtc
+      - scopeJson
+      type: object
+      properties:
+        delegatorMembershipId:
+          type: string
+          format: uuid
+        delegateMembershipId:
+          type: string
+          format: uuid
+        startsAtUtc:
+          type: string
+          format: date-time
+        endsAtUtc:
+          type: string
+          format: date-time
+        scopeJson:
+          type:
+          - 'null'
+          - string
+    DomainRequest:
+      required:
+      - domain
+      type: object
+      properties:
+        domain:
+          type: string
+    EmailQueueEnqueueRequest:
+      required:
+      - toAddress
+      - toDisplayName
+      - subject
+      - htmlBody
+      - textBody
+      - locale
+      - idempotencyKey
+      type: object
+      properties:
+        toAddress:
+          type: string
+        toDisplayName:
+          type:
+          - 'null'
+          - string
+        subject:
+          type: string
+        htmlBody:
+          type: string
+        textBody:
+          type: string
+        locale:
+          type:
+          - 'null'
+          - string
+        idempotencyKey:
+          type:
+          - 'null'
+          - string
+        priority:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+          default: 5
+        scheduledForUtc:
+          type:
+          - 'null'
+          - string
+          format: date-time
+    EntitlementRequest:
+      required:
+      - featureKey
+      - isEnabled
+      - limit
+      - source
+      - expiresAtUtc
+      type: object
+      properties:
+        featureKey:
+          type: string
+        isEnabled:
+          type: boolean
+        limit:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - 'null'
+          - integer
+          - string
+          format: int32
+        source:
+          type:
+          - 'null'
+          - string
+        expiresAtUtc:
+          type:
+          - 'null'
+          - string
+          format: date-time
+    ExportRequestDto:
+      required:
+      - exportType
+      - format
+      type: object
+      properties:
+        exportType:
+          type: string
+        format:
+          type: string
+    HolidayInput:
+      required:
+      - date
+      - nameBn
+      - nameEn
+      - type
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        nameBn:
+          type: string
+        nameEn:
+          type: string
+        type:
+          type: string
+        isRestDay:
+          type: boolean
+          default: true
+    JobRequest:
+      required:
+      - name
+      - jobType
+      - cron
+      - nextRunUtc
+      - timeZone
+      - recurring
+      - idempotencyKey
+      type: object
+      properties:
+        name:
+          type: string
+        jobType:
+          type: string
+        cron:
+          type:
+          - 'null'
+          - string
+        nextRunUtc:
+          type:
+          - 'null'
+          - string
+          format: date-time
+        timeZone:
+          type:
+          - 'null'
+          - string
+        recurring:
+          type: boolean
+        idempotencyKey:
+          type:
+          - 'null'
+          - string
+    LegalHoldRequest:
+      required:
+      - hold
+      type: object
+      properties:
+        hold:
+          type: boolean
+    LegalRuleSetRequest:
+      required:
+      - code
+      - jurisdiction
+      - legalSourceTitle
+      - name
+      type: object
+      properties:
+        code:
+          type: string
+        jurisdiction:
+          type:
+          - 'null'
+          - string
+        legalSourceTitle:
+          type: string
+        name:
+          type: string
+    LegalVersionRequest:
+      required:
+      - version
+      - effectiveFrom
+      - effectiveTo
+      - parametersJson
+      - labelsJson
+      - status
+      type: object
+      properties:
+        version:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+        effectiveFrom:
+          type: string
+          format: date
+        effectiveTo:
+          type:
+          - 'null'
+          - string
+          format: date
+        parametersJson:
+          type: string
+        labelsJson:
+          type: string
+        status:
+          type:
+          - 'null'
+          - string
+    LocalizationResourceRequest:
+      required:
+      - module
+      - key
+      - locale
+      - text
+      - version
+      type: object
+      properties:
+        module:
+          type:
+          - 'null'
+          - string
+        key:
+          type: string
+        locale:
+          type: string
+        text:
+          type: string
+        version:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - 'null'
+          - integer
+          - string
+          format: int32
+    LoginRequest:
+      required:
+      - identifier
+      - password
+      - mfaCode
+      - tenantId
+      type: object
+      properties:
+        identifier:
+          type: string
+        password:
+          type: string
+        mfaCode:
+          type:
+          - 'null'
+          - string
+        tenantId:
+          type:
+          - 'null'
+          - string
+          format: uuid
+    MfaVerifyRequest:
+      required:
+      - code
+      type: object
+      properties:
+        code:
+          type: string
+    ModuleManifest:
+      type: object
+      properties:
+        moduleId:
+          type: string
+        displayName:
+          type: string
+        version:
+          type: string
+        coreCompatibilityRange:
+          type: string
+        permissions:
+          type: array
+          items:
+            type: string
+        navigationKeys:
+          type: array
+          items:
+            type: string
+        configurationKeys:
+          type: array
+          items:
+            type: string
+        localizationLocales:
+          type: array
+          items:
+            type: string
+        legalPolicyHooks:
+          type: array
+          items:
+            type: string
+        jobs:
+          type: array
+          items:
+            type: string
+        events:
+          type: array
+          items:
+            type: string
+        migrations:
+          type: array
+          items:
+            type: string
+        entitlementFeatureKey:
+          type: string
+        dataOwnership:
+          type: string
+    ModuleManifestRequest:
+      required:
+      - manifest
+      type: object
+      properties:
+        manifest:
+          $ref: '#/components/schemas/ModuleManifest'
+    NotificationRequest:
+      required:
+      - recipientUserId
+      - templateKey
+      - title
+      - body
+      - locale
+      - linkUrl
+      type: object
+      properties:
+        recipientUserId:
+          type: string
+          format: uuid
+        templateKey:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        locale:
+          type:
+          - 'null'
+          - string
+        linkUrl:
+          type:
+          - 'null'
+          - string
+    PdfRenderRequest:
+      required:
+      - title
+      - body
+      - locale
+      type: object
+      properties:
+        title:
+          type: string
+        body:
+          type: string
+        locale:
+          type: string
+    PreferencesRequest:
+      required:
+      - language
+      type: object
+      properties:
+        language:
+          type: string
+    ProviderRequest:
+      required:
+      - host
+      - port
+      - useTls
+      - username
+      - fromAddress
+      - fromName
+      - replyTo
+      - secretReferenceId
+      type: object
+      properties:
+        host:
+          type: string
+        port:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+        useTls:
+          type: boolean
+        username:
+          type: string
+        fromAddress:
+          type: string
+        fromName:
+          type: string
+        replyTo:
+          type: string
+        secretReferenceId:
+          type:
+          - 'null'
+          - string
+          format: uuid
+        maxPerCycle:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+          default: 50
+    ProvisionTenantRequest:
+      required:
+      - planCode
+      - ownerEmail
+      - ownerName
+      - legalCategory
+      - requiredDocuments
+      - locale
+      type: object
+      properties:
+        planCode:
+          type: string
+        ownerEmail:
+          type: string
+        ownerName:
+          type:
+          - 'null'
+          - string
+        legalCategory:
+          type:
+          - 'null'
+          - string
+        requiredDocuments:
+          type:
+          - 'null'
+          - array
+          items:
+            type: string
+        locale:
+          type:
+          - 'null'
+          - string
+    RecoveryConfirmRequest:
+      required:
+      - token
+      - newPassword
+      type: object
+      properties:
+        token:
+          type: string
+        newPassword:
+          type: string
+    RecoveryRequestDto:
+      required:
+      - email
+      type: object
+      properties:
+        email:
+          type: string
+    RefreshRequest:
+      required:
+      - refreshToken
+      type: object
+      properties:
+        refreshToken:
+          type: string
+    RegisterTenantRequest:
+      required:
+      - code
+      - name
+      - legalName
+      - registrationDetails
+      - domain
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        legalName:
+          type:
+          - 'null'
+          - string
+        registrationDetails:
+          type:
+          - 'null'
+          - string
+        domain:
+          type:
+          - 'null'
+          - string
+    RenderTemplateRequest:
+      required:
+      - templateKey
+      - locale
+      - asOfDate
+      - data
+      type: object
+      properties:
+        templateKey:
+          type: string
+        locale:
+          type: string
+        asOfDate:
+          type: string
+          format: date
+        data:
+          type:
+          - 'null'
+          - object
+          additionalProperties:
+            type: string
+    ReportingRequest:
+      required:
+      - employeeReference
+      - managerEmployeeReference
+      - relationshipType
+      - effectiveFrom
+      - effectiveTo
+      type: object
+      properties:
+        employeeReference:
+          type: string
+        managerEmployeeReference:
+          type: string
+        relationshipType:
+          type: string
+        effectiveFrom:
+          type: string
+          format: date
+        effectiveTo:
+          type:
+          - 'null'
+          - string
+          format: date
+        isActing:
+          type: boolean
+          default: false
+        isDelegated:
+          type: boolean
+          default: false
+    RetentionRequest:
+      required:
+      - dataCategory
+      - retentionDays
+      type: object
+      properties:
+        dataCategory:
+          type: string
+        retentionDays:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+    RevokeGrantRequest:
+      required:
+      - reason
+      type: object
+      properties:
+        reason:
+          type: string
+    SecretRotateRequest:
+      required:
+      - value
+      type: object
+      properties:
+        value:
+          type: string
+    SecretSaveRequest:
+      required:
+      - name
+      - providerKey
+      - value
+      type: object
+      properties:
+        name:
+          type: string
+        providerKey:
+          type:
+          - 'null'
+          - string
+        value:
+          type: string
+    SelectTenantRequest:
+      required:
+      - tenantId
+      type: object
+      properties:
+        tenantId:
+          type: string
+          format: uuid
+    SequenceRequest:
+      required:
+      - module
+      - documentType
+      - branchReference
+      - financialYear
+      - prefix
+      - padding
+      - gapPolicy
+      - statutoryHookKey
+      type: object
+      properties:
+        module:
+          type: string
+        documentType:
+          type: string
+        branchReference:
+          type:
+          - 'null'
+          - string
+        financialYear:
+          type:
+          - 'null'
+          - string
+        prefix:
+          type:
+          - 'null'
+          - string
+        padding:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+        gapPolicy:
+          type: string
+        statutoryHookKey:
+          type:
+          - 'null'
+          - string
+    SignoffRequest:
+      required:
+      - ruleVersionId
+      - statutoryCalendarId
+      - reviewerName
+      - reviewerOrganization
+      - signoffReference
+      - scope
+      type: object
+      properties:
+        ruleVersionId:
+          type:
+          - 'null'
+          - string
+          format: uuid
+        statutoryCalendarId:
+          type:
+          - 'null'
+          - string
+          format: uuid
+        reviewerName:
+          type: string
+        reviewerOrganization:
+          type: string
+        signoffReference:
+          type: string
+        scope:
+          type: string
+    StatutoryTemplateRequest:
+      required:
+      - templateKey
+      - locale
+      - version
+      - title
+      - bodyTemplate
+      - effectiveFrom
+      - effectiveTo
+      type: object
+      properties:
+        templateKey:
+          type: string
+        locale:
+          type: string
+        version:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+        title:
+          type: string
+        bodyTemplate:
+          type: string
+        effectiveFrom:
+          type: string
+          format: date
+        effectiveTo:
+          type:
+          - 'null'
+          - string
+          format: date
+    SupportGrantRequest:
+      required:
+      - tenantId
+      - supportEngineerUserId
+      - purpose
+      - scopePermissions
+      - expiresAtUtc
+      type: object
+      properties:
+        tenantId:
+          type: string
+          format: uuid
+        supportEngineerUserId:
+          type: string
+          format: uuid
+        purpose:
+          type: string
+        scopePermissions:
+          type: array
+          items:
+            type: string
+        expiresAtUtc:
+          type:
+          - 'null'
+          - string
+          format: date-time
+    SuppressionRequest:
+      required:
+      - email
+      - reason
+      type: object
+      properties:
+        email:
+          type: string
+        reason:
+          type:
+          - 'null'
+          - string
+    TemplateRequest:
+      required:
+      - module
+      - templateKey
+      - locale
+      - subject
+      - html
+      - text
+      type: object
+      properties:
+        module:
+          type:
+          - 'null'
+          - string
+        templateKey:
+          type: string
+        locale:
+          type: string
+        subject:
+          type: string
+        html:
+          type: string
+        text:
+          type: string
+    TenantPolicyCheckRequest:
+      required:
+      - ruleKey
+      - value
+      - asOfDate
+      type: object
+      properties:
+        ruleKey:
+          type: string
+        value:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+          - number
+          - string
+          format: double
+        asOfDate:
+          type:
+          - 'null'
+          - string
+          format: date
+    TestEmailRequest:
+      required:
+      - toAddress
+      - locale
+      type: object
+      properties:
+        toAddress:
+          type: string
+        locale:
+          type:
+          - 'null'
+          - string
+    TransferRequest:
+      required:
+      - employeeReference
+      - employeeName
+      - targetOrgUnitId
+      - positionId
+      - effectiveFrom
+      - reason
+      type: object
+      properties:
+        employeeReference:
+          type: string
+        employeeName:
+          type:
+          - 'null'
+          - string
+        targetOrgUnitId:
+          type: string
+          format: uuid
+        positionId:
+          type:
+          - 'null'
+          - string
+          format: uuid
+        effectiveFrom:
+          type: string
+          format: date
+        reason:
+          type:
+          - 'null'
+          - string
+    TransitionUserRequest:
+      required:
+      - reason
+      type: object
+      properties:
+        reason:
+          type:
+          - 'null'
+          - string
+    WebhookDeliveryRequest:
+      required:
+      - eventType
+      - payload
+      type: object
+      properties:
+        eventType:
+          type: string
+        payload: {}
+    WebhookSubscriptionRequest:
+      required:
+      - eventTypes
+      - targetUrl
+      - secretReferenceId
+      type: object
+      properties:
+        eventTypes:
+          type: array
+          items:
+            type: string
+        targetUrl:
+          type: string
+        secretReferenceId:
+          type:
+          - 'null'
+          - string
+          format: uuid
+    WorkflowDecisionRequest:
+      required:
+      - comment
+      type: object
+      properties:
+        comment:
+          type:
+          - 'null'
+          - string
+    WorkflowDefinitionRequest:
+      required:
+      - code
+      - name
+      - version
+      - stepsJson
+      - conditionsJson
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        version:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+        stepsJson:
+          type: string
+        conditionsJson:
+          type: string
+    WorkflowSimulateRequest:
+      required:
+      - code
+      - amount
+      type: object
+      properties:
+        code:
+          type: string
+        amount:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+          - number
+          - string
+          format: double
+    WorkflowSubmitRequest:
+      required:
+      - code
+      - entityType
+      - entityId
+      - amount
+      - currency
+      type: object
+      properties:
+        code:
+          type: string
+        entityType:
+          type: string
+        entityId:
+          type: string
+        amount:
+          pattern: ^-?(?:0|[1-9]\d*)(?:\.\d+)?$
+          type:
+          - number
+          - string
+          format: double
+        currency:
+          type:
+          - 'null'
+          - string
+tags:
+- name: Erp.Api
