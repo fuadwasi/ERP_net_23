@@ -63,13 +63,17 @@ Standardized gate rule (AMD-05): no gate may be approved with any unresolved val
 | AGY-055 | 20261215-2118-design.md | Minor | application-design.md; erd.md §§1-2 | Table count mismatch, incomplete erDiagram/FKs/indexes | valid | Winston | Reconciled to 60 tables; added missing entities/relations, removed wrong Users->RoleAssignments, added LegalReviewSignoffs FKs, NumberSequences statutory hook key, TenantMemberships employee-reference index | 2026-12-15 | Resolved |
 | AGY-056 | 20261215-2118-design.md | Minor | security-review.md; api-design.md; localization-design.md; bangladesh-labor-law-design.md; bmad-review-design.md | React wording, download-token query logging, AMD-02 omissions, checklist cross-ref, preference route/410, docs list | valid | Winston | Removed React reference; documented token header/redaction; added translation import/export, calendars and RTL-safe principles; cross-referenced TenantLegalDocumentRequirements; added preferences route/410 and application-design.md in review docs | 2026-12-15 | Resolved |
 | AGY-057 | 20261215-2118-design.md | Minor | application-design.md | AI-DLC artifact/method signature mapping missing | valid | Winston | Added condensed core interface method signatures and AI-DLC artifact mapping note | 2026-12-15 | Resolved |
+| AGY-058 | 20261215-2128-units.md | Minor | unit-plan.md; bmad-review-units.md | Missing Inputs/Outputs columns, trace dedupe/NFR omissions | valid | Sofia | Added Inputs/Outputs columns, renamed Trace, deduped covered point tokens, included NFR-ENG-02/NFR-PERF-02 | 2026-12-15 | Resolved |
+| AGY-059 | 20261215-2128-units.md | Minor | unit-plan.md | Duplicate U-10a mention in First Wave | valid | Sofia | Removed duplicate and aligned wording with D-01/PRD | 2026-12-15 | Resolved |
+| AGY-060 | 20261215-2128-units.md | Minor | unit-plan.md | US-054 bulk user import cross-unit dependency on U-12 omitted | valid | Sofia | Added note that US-054 belongs to U-10b while FR-IMP-04 acceptance test is implemented/verified with U-12 | 2026-12-15 | Resolved |
+| AGY-061 | 20261215-2145-units-closure.md | Minor | unit-plan.md | Residual overlapping FR range tokens in Trace cells | valid | Sofia | Collapsed overlapping ranges to FR-LGL-01..10, FR-LOC-01..07, FR-COM-01..13 and FR-IMP-01..04 | 2026-12-15 | Resolved |
 
 ## Dispositions and waivers
 
-All findings AGY-001..AGY-057 are valid (no false positives or waivers). Requirements findings AGY-001..AGY-023 are Resolved (closure PASS in `aidlc-docs/reviews/agy/20261215-2035-requirements-closure2.md`). Stories findings AGY-024..AGY-045 are Resolved (closure PASS in `aidlc-docs/reviews/agy/20261215-2120-stories-closure2.md`). Workflow Planning findings AGY-046..AGY-049 are Resolved (closure PASS in `aidlc-docs/reviews/agy/20261215-2110-workflow-planning-closure.md`). Application Design findings AGY-050..AGY-057 were fixed by Winston and submitted to targeted closure verification `aidlc-docs/reviews/agy/20261215-2140-design-closure.md`; Application Design gate approval is recorded in `aidlc-docs/audit.md` and `aidlc-docs/aidlc-state.md` only after that clean closure.
+All findings AGY-001..AGY-061 are valid (no false positives or waivers). Requirements AGY-001..AGY-023 Resolved (closure PASS `20261215-2035-requirements-closure2.md`); Stories AGY-024..AGY-045 Resolved (closure PASS `20261215-2120-stories-closure2.md`); Workflow Planning AGY-046..AGY-049 Resolved (closure PASS `20261215-2110-workflow-planning-closure.md`); Application Design AGY-050..AGY-057 Resolved (closure PASS `20261215-2140-design-closure.md`). Units findings AGY-058..AGY-061 fixes were submitted to targeted closure `aidlc-docs/reviews/agy/20261215-2150-units-closure2.md`; Units gate approval is recorded only after clean closure.
 
 ## Summary
 
-- Total findings: 57 (5 Blocking, 23 Major, 29 Minor)
+- Total findings: 61 (5 Blocking, 23 Major, 33 Minor)
 - Open valid findings: 0
 - Waivers: none
