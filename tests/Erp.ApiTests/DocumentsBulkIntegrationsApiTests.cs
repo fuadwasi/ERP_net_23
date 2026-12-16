@@ -114,6 +114,10 @@ public class DocumentsBulkIntegrationsApiTests
         }
         var rotated = await _fx.PostJsonAsync($"/api/v1/api-clients/{created.GetProperty("id").GetString()}/rotate", new { }, demo);
         Assert.NotEqual(secret, rotated.GetProperty("secret").GetString());
+        var oldAuth = await _fx.SendAsync(HttpMethod.Post, "/api/v1/api-clients/authenticate", new { clientId = created.GetProperty("clientId").GetString(), clientSecret = secret }, null);
+        Assert.Equal(HttpStatusCode.Unauthorized, oldAuth.StatusCode);
+        var newAuth = await _fx.SendAsync(HttpMethod.Post, "/api/v1/api-clients/authenticate", new { clientId = rotated.GetProperty("clientId").GetString(), clientSecret = rotated.GetProperty("secret").GetString() }, null);
+        Assert.Equal(HttpStatusCode.OK, newAuth.StatusCode);
     }
 
     [Fact]

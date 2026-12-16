@@ -38,10 +38,15 @@ public static class EndpointsOps
         {
             await ctx.RequirePermissionAsync(Permissions.EmailQueueManage);
             var tenantId = ctx.RequireTenant();
-            var provider = await ctx.RequestServices.GetRequiredService<IEmailProviderConfigurationRepository>().GetActiveDefaultAsync(tenantId, ct);
             var resolvedLocale = string.IsNullOrWhiteSpace(req.Locale) ? await ctx.ResolveLocaleAsync(tenantId, tc.UserId, ct) : new LocaleFormatter().ResolveLocale(req.Locale, null, null);
+            if (!string.IsNullOrWhiteSpace(req.TemplateKey))
+            {
+                var templated = await commSvc.EnqueueLocalizedAsync(tenantId, req.ToAddress, req.ToDisplayName, resolvedLocale, req.TemplateKey!, req.TemplateData ?? new Dictionary<string, string>(), req.IdempotencyKey ?? "tpl-" + Guid.NewGuid().ToString("N"), tc.UserId, req.Priority, req.ScheduledForUtc, maxAttempts: req.MaxAttempts ?? 5, ct: ct);
+                return Results.Ok(new { messageId = templated.Id, status = templated.Status, queued = true, templateKey = templated.TemplateKey, templateVersion = templated.TemplateVersion });
+            }
+            var provider = await ctx.RequestServices.GetRequiredService<IEmailProviderConfigurationRepository>().GetActiveDefaultAsync(tenantId, ct);
             var defaultFrom = ctx.RequestServices.GetRequiredService<IEmailQueueOptions>().DefaultFromAddress;
-            var msg = await commSvc.EnqueueAsync(new EmailEnqueueRequest(tenantId, req.ToAddress, req.ToDisplayName, null, null, provider?.FromAddress ?? defaultFrom, provider?.FromName, provider?.ReplyTo, req.Subject, req.HtmlBody, req.TextBody, "Custom", resolvedLocale, 1, null, provider?.Id, Statuses.EmailQueued, req.Priority, req.ScheduledForUtc, 5, req.IdempotencyKey, Guid.NewGuid().ToString("N"), tc.UserId), ct);
+            var msg = await commSvc.EnqueueAsync(new EmailEnqueueRequest(tenantId, req.ToAddress, req.ToDisplayName, null, null, provider?.FromAddress ?? defaultFrom, provider?.FromName, provider?.ReplyTo, req.Subject, req.HtmlBody, req.TextBody, "Custom", resolvedLocale, 1, null, provider?.Id, Statuses.EmailQueued, req.Priority, req.ScheduledForUtc, req.MaxAttempts ?? 5, req.IdempotencyKey, Guid.NewGuid().ToString("N"), tc.UserId), ct);
             return Results.Ok(new { messageId = msg.Id, status = msg.Status, queued = true });
         });
         comm.MapGet("/email-queue", async (HttpContext ctx, EmailQueueAdminService svc, string? status, int page = 1, int pageSize = 20, CancellationToken ct = default) =>
@@ -146,6 +151,14 @@ public static class EndpointsOps
             await ctx.RequireAuthAsync();
             var bytes = pdf.RenderTextPdf(req.Title, req.Body, req.Locale);
             return Results.File(bytes, "application/pdf", "document.pdf");
+        });
+        loc.MapPost("/phone/normalize", async (PhoneNormalizeRequest req, HttpContext ctx) =>
+        {
+            await ctx.RequireAuthAsync();
+            var normalized = BangladeshPhone.Normalize(req.Phone);
+            if (normalized is null)
+                throw new ErpException(422, ErrorCodes.ValidationFailed, "Invalid Bangladesh mobile phone number.", new { field = "phone", input = req.Phone }, preserveMessage: true);
+            return Results.Ok(new { valid = true, input = req.Phone, normalized, localFormat = BangladeshPhone.ToLocal(normalized) });
         });
 
         // Legal
@@ -375,6 +388,16 @@ public static class EndpointsOps
             var number = await svc.AllocateAsync(ctx.RequireTenant(), id, tc.UserId, ct);
             return Results.Ok(new { number });
         });
+        num.MapGet("/sequences/{id:guid}/allocations", async (Guid id, HttpContext ctx, NumberSequenceService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.NumberingManage);
+            return Results.Ok(await svc.ListAllocationsAsync(ctx.RequireTenant(), id, ct));
+        });
+        num.MapPost("/sequences/{id:guid}/allocations/{allocationId:guid}/void", async (Guid id, Guid allocationId, VoidAllocationRequest? req, HttpContext ctx, NumberSequenceService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.NumberingManage);
+            return Results.Ok(await svc.VoidAllocationAsync(ctx.RequireTenant(), id, allocationId, req?.Reason, tc.UserId, ct));
+        });
 
         var jobs = app.MapGroup("/api/v1/jobs");
         jobs.MapGet("", async (HttpContext ctx, JobService svc, CancellationToken ct) =>
@@ -422,6 +445,12 @@ public static class EndpointsOps
             await ctx.RequirePermissionAsync(Permissions.IntegrationsManage);
             var created = await svc.RotateApiClientSecretAsync(ctx.RequireTenant(), id, tc.UserId, ct);
             return Results.Ok(new { clientId = created.Client.ClientId, secret = created.RawSecret });
+        });
+        intg.MapPost("/api-clients/authenticate", async (ApiClientAuthRequest req, IntegrationService svc, CancellationToken ct) =>
+        {
+            var ok = await svc.AuthenticateApiClientAsync(req.ClientId, req.ClientSecret, req.RequiredScope, ct);
+            if (!ok) throw new ErpException(401, ErrorCodes.Unauthenticated, "Invalid API client credentials.", null, preserveMessage: true);
+            return Results.Ok(new { authenticated = true, clientId = req.ClientId, scope = req.RequiredScope });
         });
         intg.MapGet("/webhook-subscriptions", async (HttpContext ctx, IntegrationService svc, CancellationToken ct) =>
         {
@@ -595,10 +624,10 @@ public static class EndpointsOps
             await ctx.RequirePermissionAsync(Permissions.DataGovernanceManage);
             return Results.Ok(await svc.SetRetentionAsync(ctx.RequireTenant(), req.DataCategory, req.RetentionDays, tc.UserId, ct));
         });
-        dg.MapPost("/retention/cleanup-documents", async (HttpContext ctx, DataGovernanceService svc, ITenantContext tc, CancellationToken ct) =>
+        dg.MapPost("/retention/cleanup-documents", async (HttpContext ctx, DataGovernanceService svc, ITenantContext tc, DateTime? asOfUtc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.DataGovernanceManage);
-            return Results.Ok(await svc.DeleteExpiredDocumentsAsync(ctx.RequireTenant(), tc.UserId, ct));
+            return Results.Ok(await svc.DeleteExpiredDocumentsAsync(ctx.RequireTenant(), tc.UserId, asOfUtc, ct));
         });
     }
 }

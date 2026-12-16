@@ -299,6 +299,7 @@ public interface INumberSequenceRepository
     Task AddAsync(NumberSequence sequence, CancellationToken ct = default);
     Task UpdateAsync(NumberSequence sequence, CancellationToken ct = default);
     Task AddAllocationAsync(SequenceAllocation allocation, CancellationToken ct = default);
+    Task UpdateAllocationAsync(SequenceAllocation allocation, CancellationToken ct = default);
     Task<IReadOnlyList<SequenceAllocation>> ListAllocationsAsync(Guid sequenceId, CancellationToken ct = default);
 }
 

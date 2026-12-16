@@ -35,14 +35,15 @@ public sealed class CaptureEmailProviderAdapter : IEmailProviderAdapter
     public Task<ProviderSendResult> SendAsync(EmailSendEnvelope envelope, CancellationToken ct = default)
     {
         var started = DateTime.UtcNow;
-        if (_store.PermanentFailureFor.TryRemove(envelope.ToAddress, out var permanent))
+        var localPart = envelope.ToAddress.Split('@')[0].ToLowerInvariant();
+        if (_store.PermanentFailureFor.TryRemove(envelope.ToAddress, out var permanent) || localPart.StartsWith("permanent-fail"))
         {
-            return Task.FromResult(new ProviderSendResult(false, false, null, "PERMANENT_CAPTURE_FAILURE", "Permanent failure requested by test capture store for " + envelope.ToAddress, (long)(DateTime.UtcNow - started).TotalMilliseconds));
+            return Task.FromResult(new ProviderSendResult(false, false, null, "PERMANENT_CAPTURE_FAILURE", "Permanent failure requested by capture transport for " + envelope.ToAddress, (long)(DateTime.UtcNow - started).TotalMilliseconds));
         }
-        if (_store.TransientFailuresRemaining.TryGetValue(envelope.ToAddress, out var remaining) && remaining > 0)
+        if ((_store.TransientFailuresRemaining.TryGetValue(envelope.ToAddress, out var remaining) && remaining > 0) || localPart.StartsWith("transient-fail"))
         {
-            _store.TransientFailuresRemaining.AddOrUpdate(envelope.ToAddress, remaining - 1, (_, old) => Math.Max(0, old - 1));
-            return Task.FromResult(new ProviderSendResult(false, true, null, "TRANSIENT_CAPTURE_FAILURE", "Transient failure requested by test capture store", (long)(DateTime.UtcNow - started).TotalMilliseconds));
+            if (remaining > 0) _store.TransientFailuresRemaining.AddOrUpdate(envelope.ToAddress, remaining - 1, (_, old) => Math.Max(0, old - 1));
+            return Task.FromResult(new ProviderSendResult(false, true, null, "TRANSIENT_CAPTURE_FAILURE", "Transient failure requested by capture transport", (long)(DateTime.UtcNow - started).TotalMilliseconds));
         }
         var id = "capture-" + Guid.NewGuid().ToString("N");
         _store.Captured.Enqueue(new CapturedEmail(Guid.NewGuid(), envelope.TenantId, envelope.ToAddress, envelope.FromAddress, envelope.Subject, envelope.HtmlBody, envelope.TextBody, "captured", "captured", envelope.Provider.Host, DateTime.UtcNow));

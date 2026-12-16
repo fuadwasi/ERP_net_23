@@ -29,6 +29,17 @@ export interface MembershipInfo {
   status: string;
 }
 
+export class ApiError extends Error {
+  constructor(
+    public readonly code: string,
+    public readonly status: number,
+    message: string,
+  ) {
+    super(`${code}: ${message}`);
+    this.name = 'ApiError';
+  }
+}
+
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly i18n = inject(I18nService);
@@ -201,7 +212,7 @@ export class ApiService {
       if (response.status === 401) {
         this.handleUnauthorized(authenticated);
       }
-      throw new Error(`${code}: ${message}`);
+      throw new ApiError(code, response.status, message);
     }
     const text = await response.text();
     return (text ? JSON.parse(text) : null) as T;

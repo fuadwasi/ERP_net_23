@@ -98,7 +98,7 @@ public sealed record EmailEnqueueRequest(Guid TenantId, string ToAddress, string
 public interface ICommunicationService
 {
     Task<EmailQueueMessage> EnqueueAsync(EmailEnqueueRequest request, CancellationToken ct = default);
-    Task<EmailQueueMessage> EnqueueLocalizedAsync(Guid tenantId, string toAddress, string? toName, string recipientLocale, string templateKey, Dictionary<string, string> data, string? idempotencyKey, Guid? createdByUserId, int priority = 5, DateTime? scheduledForUtc = null, bool deferSave = false, CancellationToken ct = default);
+    Task<EmailQueueMessage> EnqueueLocalizedAsync(Guid tenantId, string toAddress, string? toName, string recipientLocale, string templateKey, Dictionary<string, string> data, string? idempotencyKey, Guid? createdByUserId, int priority = 5, DateTime? scheduledForUtc = null, bool deferSave = false, int maxAttempts = 5, CancellationToken ct = default);
     Task<EmailQueueMessage> EnqueueTestAsync(Guid tenantId, string toAddress, string locale, Guid? createdByUserId, CancellationToken ct = default);
 }
 

@@ -459,20 +459,24 @@ public sealed class DataGovernanceService
         return new TenantExportDownload(payload, export.Format, export.FileName ?? $"export-{export.Id}.{export.Format}");
     }
 
-    public async Task<object> DeleteExpiredDocumentsAsync(Guid tenantId, Guid? actorUserId, CancellationToken ct = default)
+    public Task<object> DeleteExpiredDocumentsAsync(Guid tenantId, Guid? actorUserId, CancellationToken ct = default)
+        => DeleteExpiredDocumentsAsync(tenantId, actorUserId, null, ct);
+
+    public async Task<object> DeleteExpiredDocumentsAsync(Guid tenantId, Guid? actorUserId, DateTime? asOfUtc, CancellationToken ct = default)
     {
         var docs = await _documents.ListByTenantAsync(tenantId, ct);
         var policy = await _retention.GetAsync(tenantId, "Documents", ct) ?? new RetentionPolicy { RetentionDays = 365 };
-        var cutoff = _clock.UtcNow.AddDays(-policy.RetentionDays);
-        var held = 0; var deleted = 0;
+        var effectiveNow = (asOfUtc ?? _clock.UtcNow).ToUniversalTime();
+        var cutoff = effectiveNow.AddDays(-policy.RetentionDays);
+        var held = 0; var deleted = 0; var deletedIds = new List<Guid>();
         foreach (var doc in docs.Where(d => !d.IsDeleted && !d.LegalHold && d.CreatedAtUtc < cutoff))
         {
-            doc.IsDeleted = true; deleted++;
+            doc.IsDeleted = true; deleted++; deletedIds.Add(doc.Id);
             await _documents.UpdateAsync(doc, ct);
         }
         foreach (var doc in docs.Where(d => d.LegalHold)) held++;
         await _uow.SaveChangesAsync(ct);
-        await _audit.AppendAsync(tenantId, "retention.cleanup", "DocumentMetadata", null, actorUserId: actorUserId, details: new { deleted, held }, ct: ct);
-        return new { candidateDeleted = deleted, legalHoldSkipped = held };
+        await _audit.AppendAsync(tenantId, "retention.cleanup", "DocumentMetadata", null, actorUserId: actorUserId, details: new { deleted, held, asOfUtc = effectiveNow }, ct: ct);
+        return new { candidateDeleted = deleted, legalHoldSkipped = held, deletedDocumentIds = deletedIds, asOfUtc = effectiveNow };
     }
 }

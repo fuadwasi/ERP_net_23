@@ -199,6 +199,7 @@ th { background: #f1f6f3; color: #315244; font-weight: 600; white-space: nowrap;
 .success { color: #155724; background: #e7f5ea; border: 1px solid #b9dfc1; border-radius: 8px; padding: 0.65rem 0.8rem; }
 .code-block { background: #10241a; color: #e7f3ec; padding: 0.75rem; border-radius: 8px; overflow-x: auto; font-size: 0.78rem; max-height: 300px; }
 .auth-links { margin-top: 1rem; text-align: center; font-size: 0.9rem; }
+.mfa-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
 .inline-label { font-size: 0.8rem; color: #315244; font-weight: 600; }
 hr { border: 0; border-top: 1px solid #d9e4dd; margin: 1rem 0; }
 @media (max-width: 760px) {

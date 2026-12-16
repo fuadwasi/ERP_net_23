@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { ComponentFixture } from '@angular/core/testing';
-import { ApiService, ApiUser, LoginResponse } from './api.service';
+import { ApiError, ApiService, ApiUser, LoginResponse } from './api.service';
 import { I18nService } from './i18n.service';
 import { LoginComponent } from './login.component';
 import { DashboardComponent } from './dashboard.component';
@@ -185,6 +185,41 @@ describe('LoginComponent', () => {
     const loginSpy = vi.spyOn(api, 'loginAndSelectFirstTenant');
     await component.submit();
     expect(loginSpy).not.toHaveBeenCalled();
+  });
+
+  it('moves to a second MFA step when the backend requires MFA', async () => {
+    const api = TestBed.inject(ApiService);
+    const loginSpy = vi
+      .spyOn(api, 'loginAndSelectFirstTenant')
+      .mockRejectedValueOnce(new ApiError('MFA_REQUIRED', 403, 'MFA required'))
+      .mockResolvedValueOnce(loginPayload);
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    component.email = 'admin@radiowavehub.com';
+    component.password = 'secret';
+    await component.submit();
+    expect(component.mfaStep()).toBe(true);
+    expect(component.error()).toBe('');
+    expect(loginSpy).toHaveBeenCalledWith('admin@radiowavehub.com', 'secret');
+    component.mfaCode = '123456';
+    await component.submitMfa();
+    expect(loginSpy).toHaveBeenLastCalledWith('admin@radiowavehub.com', 'secret', '123456');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/dashboard');
+  });
+
+  it('returns from the MFA step to credentials', async () => {
+    const api = TestBed.inject(ApiService);
+    vi.spyOn(api, 'loginAndSelectFirstTenant').mockRejectedValueOnce(
+      new ApiError('MFA_REQUIRED', 403, 'MFA required'),
+    );
+    component.email = 'admin@radiowavehub.com';
+    component.password = 'secret';
+    await component.submit();
+    expect(component.mfaStep()).toBe(true);
+    component.mfaCode = '123456';
+    component.backToCredentials();
+    expect(component.mfaStep()).toBe(false);
+    expect(component.mfaCode).toBe('');
   });
 });
 

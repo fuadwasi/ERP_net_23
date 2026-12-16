@@ -243,6 +243,17 @@ public sealed class AuthorizationService : IAuthorizationService
         return assignment;
     }
 
+    public async Task RemoveAssignmentAsync(Guid tenantId, Guid assignmentId, Guid? actorUserId, CancellationToken ct = default)
+    {
+        var assignments = await _assignments.ListByTenantAsync(tenantId, ct);
+        var assignment = assignments.FirstOrDefault(a => a.Id == assignmentId && a.TenantId == tenantId)
+            ?? throw new ErpException(404, ErrorCodes.NotFound, "Role assignment not found.");
+        await _assignments.RemoveAsync(assignment, ct);
+        await _uow.SaveChangesAsync(ct);
+        await _cacheInvalidation.InvalidateTenantAsync(tenantId, "Permissions", ct);
+        await _audit.AppendAsync(tenantId, "role.unassign", "RoleAssignment", assignment.Id.ToString(), actorUserId: actorUserId, details: new { assignment.MembershipId, assignment.RoleId, assignment.DataScope }, ct: ct);
+    }
+
     public async Task<ApprovalLimit> CreateApprovalLimitAsync(Guid tenantId, Guid? roleId, Guid? positionId, Guid? userId, string currency, decimal maxAmount, Guid? actorUserId, CancellationToken ct = default)
     {
         if (maxAmount <= 0) throw new ErpException(422, ErrorCodes.ValidationFailed, "Approval limit must be greater than zero.");

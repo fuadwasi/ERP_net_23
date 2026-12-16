@@ -335,6 +335,41 @@ public static class TotpHelper
     }
 }
 
+public static class BangladeshPhone
+{
+    public static string? Normalize(string? input)
+    {
+        if (string.IsNullOrWhiteSpace(input)) return null;
+        var raw = input.Trim();
+        var digits = new string(raw.Where(char.IsDigit).ToArray());
+        if (raw.StartsWith("+") && !raw.StartsWith("+880")) return null;
+        string local;
+        if (raw.StartsWith("+880"))
+        {
+            if (digits.Length != 13) return null;
+            local = digits[3..];
+        }
+        else if (digits.StartsWith("880") && digits.Length == 13)
+        {
+            local = digits[3..];
+        }
+        else if (digits.StartsWith("0") && digits.Length == 11)
+        {
+            local = digits[1..];
+        }
+        else if (digits.Length == 10)
+        {
+            local = digits;
+        }
+        else return null;
+        if (local.Length != 10 || local[0] != '1' || local[1] < '3' || local[1] > '9') return null;
+        return "+880" + local;
+    }
+
+    public static string? ToLocal(string? normalized) =>
+        normalized is not null && normalized.StartsWith("+880") && normalized.Length == 14 ? "0" + normalized[4..] : null;
+}
+
 public static class CollectionExtensions
 {
     public static string ToCsv(this IEnumerable<string> values) => string.Join(',', values);

@@ -16,6 +16,17 @@ public class PolicyTests
     }
 
     [Fact]
+    public void BangladeshPhone_WhenValidLocalOrInternational_NormalizesAndRejectsMalformed()
+    {
+        Assert.Equal("+8801712345678", BangladeshPhone.Normalize("01712345678"));
+        Assert.Equal("+8801712345678", BangladeshPhone.Normalize("+8801712345678"));
+        Assert.Equal("+8801712345678", BangladeshPhone.Normalize("8801712345678"));
+        Assert.Equal("01712345678", BangladeshPhone.ToLocal("+8801712345678"));
+        Assert.Null(BangladeshPhone.Normalize("12345"));
+        Assert.Null(BangladeshPhone.Normalize("+880171234567"));
+    }
+
+    [Fact]
     public void Localization_WhenRequestLocaleProvided_OverridesUserPreference()
     {
         var formatter = new LocaleFormatter();

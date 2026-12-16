@@ -177,6 +177,45 @@ public sealed class NumberSequenceService
         return allocated;
     }
 
+    public async Task<IReadOnlyList<SequenceAllocation>> ListAllocationsAsync(Guid tenantId, Guid sequenceId, CancellationToken ct = default)
+    {
+        var seq = await _sequences.GetByIdAsync(sequenceId, ct);
+        if (seq is null || seq.TenantId != tenantId) throw new ErpException(404, ErrorCodes.NotFound, "Number sequence not found.");
+        return await _sequences.ListAllocationsAsync(sequenceId, ct);
+    }
+
+    public async Task<object> VoidAllocationAsync(Guid tenantId, Guid sequenceId, Guid allocationId, string? reason, Guid? actorUserId, CancellationToken ct = default)
+    {
+        string number = string.Empty; string gapPolicy = string.Empty; long nextValue = 0; bool reused = false;
+        await _uow.ExecuteInTransactionAsync(async token =>
+        {
+            var seq = await _sequences.GetByIdForUpdateAsync(sequenceId, token);
+            if (seq is null || seq.TenantId != tenantId) throw new ErpException(404, ErrorCodes.NotFound, "Number sequence not found.");
+            var allocations = await _sequences.ListAllocationsAsync(sequenceId, token);
+            var allocation = allocations.FirstOrDefault(a => a.Id == allocationId && a.TenantId == tenantId)
+                ?? throw new ErpException(404, ErrorCodes.NotFound, "Sequence allocation not found.");
+            if (allocation.Status != "Allocated") throw new ErpException(409, ErrorCodes.Conflict, "Allocation is already voided.");
+            if (seq.GapPolicy == "NoGaps")
+            {
+                var latest = allocations.Where(a => a.Status == "Allocated")
+                    .OrderByDescending(a => a.AllocatedAtUtc).ThenByDescending(a => a.Id).FirstOrDefault();
+                if (latest is null || latest.Id != allocation.Id)
+                    throw new ErpException(409, ErrorCodes.Conflict, "Only the latest allocation can be voided under NoGaps policy.");
+                seq.NextValue = Math.Max(1, seq.NextValue - 1);
+                reused = true;
+            }
+            allocation.Status = "Voided";
+            allocation.Reason = string.IsNullOrWhiteSpace(reason) ? "Voided" : reason.Trim();
+            await _sequences.UpdateAllocationAsync(allocation, token);
+            await _sequences.UpdateAsync(seq, token);
+            await _uow.SaveChangesAsync(token);
+            number = allocation.AllocatedNumber; gapPolicy = seq.GapPolicy; nextValue = seq.NextValue;
+            return true;
+        }, ct);
+        await _audit.AppendAsync(tenantId, "numbering.void", "NumberSequence", sequenceId.ToString(), actorUserId: actorUserId, details: new { allocationId, number, gapPolicy, reused, reason }, ct: ct);
+        return new { allocationId, number, status = "Voided", gapPolicy, nextValue, reuseNextNumber = reused };
+    }
+
     public async Task<IReadOnlyList<NumberSequence>> ListAsync(Guid tenantId, CancellationToken ct = default) => await _sequences.ListByTenantAsync(tenantId, ct);
 }
 

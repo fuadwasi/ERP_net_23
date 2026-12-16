@@ -95,6 +95,12 @@ public static class EndpointsOrgAuthConfig
             await ctx.RequirePermissionAsync(Permissions.AuthorizationManage);
             return Results.Ok(await svc.AssignRoleAsync(ctx.RequireTenant(), req.MembershipId, req.RoleId, req.DataScope, req.OrgUnitId, tc.UserId, ct));
         });
+        authz.MapDelete("/roles/assignments/{id:guid}", async (Guid id, HttpContext ctx, AuthorizationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.AuthorizationManage);
+            await svc.RemoveAssignmentAsync(ctx.RequireTenant(), id, tc.UserId, ct);
+            return Results.Ok(new { removed = true, id });
+        });
         authz.MapGet("/approval-limits", async (HttpContext ctx, AuthorizationService svc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.AuthorizationRead);

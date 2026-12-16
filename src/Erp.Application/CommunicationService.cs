@@ -88,7 +88,7 @@ public sealed class CommunicationService : ICommunicationService
         return message;
     }
 
-    public async Task<EmailQueueMessage> EnqueueLocalizedAsync(Guid tenantId, string toAddress, string? toName, string recipientLocale, string templateKey, Dictionary<string, string> data, string? idempotencyKey, Guid? createdByUserId, int priority = 5, DateTime? scheduledForUtc = null, bool deferSave = false, CancellationToken ct = default)
+    public async Task<EmailQueueMessage> EnqueueLocalizedAsync(Guid tenantId, string toAddress, string? toName, string recipientLocale, string templateKey, Dictionary<string, string> data, string? idempotencyKey, Guid? createdByUserId, int priority = 5, DateTime? scheduledForUtc = null, bool deferSave = false, int maxAttempts = 5, CancellationToken ct = default)
     {
         var tenant = await _tenants.GetByIdAsync(tenantId, ct);
         var locale = _formatter.ResolveLocale(recipientLocale, null, tenant?.DefaultLanguage);
@@ -113,7 +113,7 @@ public sealed class CommunicationService : ICommunicationService
         var defaultFrom = _emailOptions.DefaultFromAddress;
         return await EnqueueCoreAsync(new EmailEnqueueRequest(tenantId, toAddress, toName, null, null,
             provider?.FromAddress ?? defaultFrom, provider?.FromName ?? "ERP Core Platform", provider?.ReplyTo,
-            subject, html, text, templateKey, locale, version, null, provider?.Id, Statuses.EmailQueued, priority, scheduledForUtc, 5, idempotencyKey, Guid.NewGuid().ToString("N"), createdByUserId), save: !deferSave, ct);
+            subject, html, text, templateKey, locale, version, null, provider?.Id, Statuses.EmailQueued, priority, scheduledForUtc, maxAttempts, idempotencyKey, Guid.NewGuid().ToString("N"), createdByUserId), save: !deferSave, ct);
     }
 
     public async Task<EmailQueueMessage> EnqueueTestAsync(Guid tenantId, string toAddress, string locale, Guid? createdByUserId, CancellationToken ct = default)

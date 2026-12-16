@@ -206,7 +206,7 @@ public sealed class TenantContextMiddleware
         tc.CorrelationId = context.Items["CorrelationId"]?.ToString() ?? Guid.NewGuid().ToString("N");
         var path = (context.Request.Path.Value ?? string.Empty).ToLowerInvariant();
         var isAuthenticated = context.User.Identity?.IsAuthenticated == true;
-        var publicAuthPath = path is "/api/v1/auth/login" or "/api/v1/auth/refresh" or "/api/v1/auth/recovery/request" or "/api/v1/auth/recovery/confirm" or "/api/v1/invitations/accept";
+        var publicAuthPath = path is "/api/v1/auth/login" or "/api/v1/auth/refresh" or "/api/v1/auth/recovery/request" or "/api/v1/auth/recovery/confirm" or "/api/v1/invitations/accept" or "/api/v1/api-clients/authenticate";
         if (!isAuthenticated && publicAuthPath)
         {
             // Anonymous credential/token resolution is explicitly bounded to these public flows and

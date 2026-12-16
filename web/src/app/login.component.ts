@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { ApiService } from './api.service';
+import { ApiError, ApiService } from './api.service';
 import { I18nService } from './i18n.service';
 
 @Component({
@@ -17,44 +17,64 @@ import { I18nService } from './i18n.service';
           </button>
         </div>
         <p class="muted">{{ i18n.t('app.subtitle') }}</p>
-        <form (ngSubmit)="submit()">
-          <label for="email">{{ i18n.t('auth.identifier') }}</label>
-          <input
-            id="email"
-            name="email"
-            type="text"
-            [(ngModel)]="email"
-            autocomplete="username"
-            required
-          />
-          <label for="password">{{ i18n.t('auth.password') }}</label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            [(ngModel)]="password"
-            autocomplete="current-password"
-            required
-          />
-          <label for="mfaCode">{{ i18n.t('auth.mfaCode') }}</label>
-          <input
-            id="mfaCode"
-            name="mfaCode"
-            type="text"
-            inputmode="numeric"
-            [(ngModel)]="mfaCode"
-            autocomplete="one-time-code"
-          />
-          @if (error()) {
-            <p class="error" role="alert">{{ error() }}</p>
-          }
-          <button type="submit" [disabled]="loading()">{{ i18n.t('auth.signIn') }}</button>
-        </form>
-        <p class="auth-links">
-          <a routerLink="/recovery">{{ i18n.t('auth.forgot') }}</a>
-          ·
-          <a routerLink="/invitations/accept">{{ i18n.t('auth.inviteAccept') }}</a>
-        </p>
+
+        @if (!mfaStep()) {
+          <form (ngSubmit)="submit()">
+            <label for="email">{{ i18n.t('auth.identifier') }}</label>
+            <input
+              id="email"
+              name="email"
+              type="text"
+              [(ngModel)]="email"
+              autocomplete="username"
+              required
+            />
+            <label for="password">{{ i18n.t('auth.password') }}</label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              [(ngModel)]="password"
+              autocomplete="current-password"
+              required
+            />
+            @if (error()) {
+              <p class="error" role="alert">{{ error() }}</p>
+            }
+            <button type="submit" [disabled]="loading()">{{ i18n.t('auth.signIn') }}</button>
+          </form>
+          <p class="auth-links">
+            <a routerLink="/recovery">{{ i18n.t('auth.forgot') }}</a>
+            ·
+            <a routerLink="/invitations/accept">{{ i18n.t('auth.inviteAccept') }}</a>
+          </p>
+        } @else {
+          <h2>{{ i18n.t('auth.mfaTitle') }}</h2>
+          <p class="muted">{{ i18n.t('auth.mfaPrompt') }}</p>
+          <form (ngSubmit)="submitMfa()">
+            <label for="mfaCode">{{ i18n.t('auth.mfaCodeInput') }}</label>
+            <input
+              id="mfaCode"
+              name="mfaCode"
+              type="text"
+              inputmode="numeric"
+              [(ngModel)]="mfaCode"
+              autocomplete="one-time-code"
+              required
+            />
+            @if (error()) {
+              <p class="error" role="alert">{{ error() }}</p>
+            }
+            <div class="mfa-actions">
+              <button type="submit" [disabled]="loading() || !mfaCode.trim()">
+                {{ i18n.t('auth.verifyMfa') }}
+              </button>
+              <button type="button" class="secondary" (click)="backToCredentials()" [disabled]="loading()">
+                {{ i18n.t('auth.mfaBack') }}
+              </button>
+            </div>
+          </form>
+        }
       </section>
     </main>
   `,
@@ -68,26 +88,64 @@ export class LoginComponent {
   mfaCode = '';
   readonly loading = signal(false);
   readonly error = signal('');
+  readonly mfaStep = signal(false);
 
   async submit(): Promise<void> {
-    if (!this.email || !this.password) return;
+    if (!this.email || !this.password || this.loading()) return;
     this.loading.set(true);
     this.error.set('');
     try {
-      if (this.mfaCode) {
-        await this.api.loginAndSelectFirstTenant(this.email, this.password, this.mfaCode);
-      } else {
-        await this.api.loginAndSelectFirstTenant(this.email, this.password);
-      }
-      this.i18n.applyUserPreference(this.api.user()?.preferredLanguage);
-      await this.i18n.loadRemoteResources();
-      await this.router.navigateByUrl('/dashboard');
+      await this.api.loginAndSelectFirstTenant(this.email, this.password);
+      await this.finishLogin();
     } catch (error) {
-      const raw = error instanceof Error ? error.message : '';
-      const localized = raw.replace(/^[A-Z_]+:\s*/, '');
-      this.error.set(localized && localized !== raw ? localized : this.i18n.t('auth.invalid'));
+      if (error instanceof ApiError && error.code === 'MFA_REQUIRED') {
+        this.mfaCode = '';
+        this.mfaStep.set(true);
+      } else {
+        this.error.set(this.errorMessage(error));
+      }
     } finally {
       this.loading.set(false);
     }
+  }
+
+  async submitMfa(): Promise<void> {
+    const code = this.mfaCode.trim();
+    if (!code || this.loading()) return;
+    this.loading.set(true);
+    this.error.set('');
+    try {
+      await this.api.loginAndSelectFirstTenant(this.email, this.password, code);
+      await this.finishLogin();
+    } catch (error) {
+      if (
+        error instanceof ApiError &&
+        (error.code === 'UNAUTHENTICATED' || error.code === 'MFA_REQUIRED')
+      ) {
+        this.error.set(this.i18n.t('auth.mfaInvalid'));
+      } else {
+        this.error.set(this.errorMessage(error));
+      }
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  backToCredentials(): void {
+    this.mfaStep.set(false);
+    this.mfaCode = '';
+    this.error.set('');
+  }
+
+  private async finishLogin(): Promise<void> {
+    this.i18n.applyUserPreference(this.api.user()?.preferredLanguage);
+    await this.i18n.loadRemoteResources();
+    await this.router.navigateByUrl('/dashboard');
+  }
+
+  private errorMessage(error: unknown): string {
+    const raw = error instanceof Error ? error.message : '';
+    const localized = raw.replace(/^[A-Z_]+:\s*/, '');
+    return localized && localized !== raw ? localized : this.i18n.t('auth.invalid');
   }
 }

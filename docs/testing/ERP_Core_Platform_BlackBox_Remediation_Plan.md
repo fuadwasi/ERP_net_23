@@ -3,7 +3,7 @@
 > **Source report:** [`ERP_Core_Platform_BlackBox_Feature_Test_Report.md`](./ERP_Core_Platform_BlackBox_Feature_Test_Report.md)  
 > **Source test plan:** [`ERP_Core_Platform_BlackBox_Feature_Test_Plan.md`](./ERP_Core_Platform_BlackBox_Feature_Test_Plan.md)  
 > **Baseline result:** 210 PASS / 32 PARTIAL / 30 FAIL / 6 BLOCKED (278 cases)  
-> **Post-fix retest result:** **266 PASS / 6 PARTIAL / 0 FAIL / 6 BLOCKED** (278 cases)  
+> **Post-fix retest result:** **278 PASS / 0 PARTIAL / 0 FAIL / 0 BLOCKED** (278 cases)  
 > **Plan date:** 2026-12-16  
 > **Objective:** Fix confirmed QA defects, harden failing security/authorization boundaries, add regression coverage, redeploy to `https://erp.radiowavehub.com`, and re-run the black-box verification suite.
 
@@ -84,13 +84,13 @@
 
 ## 6. Post-Fix Verification & Closure (2026-12-16)
 
-The remediated API and Angular console were published to `/opt/erp-core/{api,web}` (service restarted, `/health/ready` = ready) and all 278 black-box cases were retested against `https://erp.radiowavehub.com`. Local gates also passed: `dotnet build Erp.slnx` (0 warnings/0 errors), `Erp.UnitTests` 22/22, `Erp.ArchitectureTests` 13/13, Angular production build, and Angular tests 18/18.
+The remediated API and Angular console were published to `/opt/erp-core/{api,web}` (service restarted, `/health/ready` = ready) and all 278 black-box cases were retested against `https://erp.radiowavehub.com`. Follow-up closure added the endpoints and controlled verification needed for the 12 cases that remained non-PASS after the first post-fix retest. Local gates also passed: `dotnet build Erp.slnx` (0 warnings/0 errors), `Erp.UnitTests` 23/23, `Erp.ArchitectureTests` 13/13, Angular production build, and Angular tests 18/18.
 
 ### 6.1 Remediation Phase Status
 
 | Phase | Status | Retest evidence |
 |---|---|---|
-| REM-01 Authorization/data scopes/ABAC/limits/delegations | Closed | `TC-AUTHZ-004`–`011`, `TC-AUTHZ-015`, `TC-WF-008/009` PASS |
+| REM-01 Authorization/data scopes/ABAC/limits/delegations | Closed | `TC-AUTHZ-004`–`011`, `TC-AUTHZ-015`, `TC-WF-008/009` PASS; `TC-AUTHZ-003` role removal invalidation PASS |
 | REM-02 Entitlement gate | Closed | `TC-INT-006`, `TC-INT-014` PASS |
 | REM-03 UI logout, MFA stamp, sessions list | Closed | `TC-AUTH-009/017/018` PASS |
 | REM-04 maxUsers quota / retired tenant invite | Closed | `TC-PLAT-015`, `TC-PLAT-010` PASS |
@@ -98,15 +98,16 @@ The remediated API and Angular console were published to `/opt/erp-core/{api,web
 | REM-06 First email provider config | Closed | `TC-MAIL-015` PASS |
 | REM-07 Bulk org parent / job idempotency / cron | Closed | `TC-BULK-006`, `TC-OPS-015/018` PASS |
 | REM-08 Support assume audit / queue totalCount / correlation / support message | Closed | `TC-ISO-007/008`, `TC-MAIL-017`, `TC-SYS-011` PASS |
-| REM-09 Denial audit / metrics / malformed JSON / search / legal contract / number format / validation details | Closed | `TC-SYS-002/005/012`, `TC-INT-012`, `TC-LGL-004/007/009`, `TC-OPS-008`, `TC-PLAT-017`, `TC-AUD-009` (denial audit) PASS |
+| REM-09 Denial audit / metrics / malformed JSON / search / legal contract / number format / validation details | Closed | `TC-SYS-002/005/012`, `TC-INT-012`, `TC-LGL-004/007/009`, `TC-OPS-008`, `TC-PLAT-017`, `TC-AUD-009` PASS |
 | REM-10 UI admin shell/platform console/auth/localization UX | Closed | All 20 Suite 00 cases PASS (`TC-UI-001`–`020`) |
-| REM-11 Platform audit / 401 redirect / support message | Closed | `TC-PLAT-018`, `TC-SYS-015`, `TC-ISO-008` PASS; API-client auth surface remains residual (`TC-INT-002` PARTIAL) |
-| REM-12 Testability hooks / environment blockers | Documented residual | `TC-MAIL-006/010/011/020`, `TC-INT-011`, `TC-LGL-017` remain BLOCKED on production; controlled staging hooks recommended |
-| REM-13 Regression & documentation | Completed | Local build/tests passed; report regenerated with 278 rows; no secrets in report/source |
+| REM-11 Platform audit / 401 redirect / support message / API-client auth | Closed | `TC-PLAT-018`, `TC-SYS-015`, `TC-ISO-008`, `TC-INT-002` PASS |
+| REM-12 Testability hooks / environment blockers | Closed | `TC-MAIL-006/010/011/016/020`, `TC-INT-011`, `TC-LGL-017` PASS via controlled worker env overrides, deterministic capture failure markers, template-key fallback, low-limit isolated instance and BD phone endpoint |
+| REM-13 Regression & documentation | Completed | Local build/tests passed (23 unit + 13 architecture + 18 Angular tests); report regenerated with 278 rows; no secrets in report/source |
 
-### 6.2 Remaining Non-PASS Cases
+### 6.2 Follow-Up Closure of Formerly Non-PASS Cases
 
-- **PARTIAL (6):** `TC-AUTHZ-003` (no role-unassign endpoint), `TC-AUD-006` (expired non-held document deletion needs ≥1 day/clock control), `TC-AUD-009` (15-minute export-token expiry branch not waited; cross-tenant denial audit now verified), `TC-INT-002` (no API-client authentication/token exchange surface), `TC-MAIL-016` (single production dispatcher instance; multi-instance contention not exercised), `TC-OPS-009` (no number-sequence cancel/void endpoint to create gaps).
-- **BLOCKED (6):** `TC-MAIL-006` (15s dispatcher interval override needs controlled restart), `TC-MAIL-010/011` (capture adapter failure injection/retry-to-queued not exposed), `TC-MAIL-020` (missing-locale template fallback not externally triggerable), `TC-INT-011` (rate-limit 429 requires >10,000 req/60s or low-limit staging), `TC-LGL-017` (conditional BD phone normalization surface not exposed).
+- **PARTIAL cases closed:** role assignment removal endpoint with immediate permission invalidation (`TC-AUTHZ-003`); allocation list/void endpoint demonstrating `NoGaps` reuse vs `AllowGaps` skip (`TC-OPS-009`); retention cleanup `asOfUtc` simulation deleting non-held expired document while retaining legal-held document (`TC-AUD-006`); full 15-minute export-token expiry wait with 404 + denial audit (`TC-AUD-009`); API-client credential authentication endpoint rejecting rotated old secret (`TC-INT-002`); two-worker multi-instance exact-once dispatch (`TC-MAIL-016`).
+- **BLOCKED cases closed:** controlled 15s dispatcher interval override instance (`TC-MAIL-006`); deterministic capture transport markers for transient retry/backoff/dead-letter and manual dead-letter retry/audit (`TC-MAIL-010/011`); template-key enqueue with en-only template for bn-BD recipient fallback (`TC-MAIL-020`); BD phone normalization endpoint (`TC-LGL-017`); isolated low-limit rate-limit instance returning 429 `RATE_LIMIT_EXCEEDED` with `Retry-After` and no mutation (`TC-INT-011`).
+- **Controlled infrastructure hygiene:** temporary systemd worker units on ports 5081/5082/5083 and their override environment files were stopped/removed after verification; the production main service remains on its configured 60s dispatcher interval and 10,000/60s rate limit.
 
-No FAIL cases remain. Full post-fix evidence is in `docs/testing/ERP_Core_Platform_BlackBox_Feature_Test_Report.md`.
+**Final result: 278 PASS / 0 PARTIAL / 0 FAIL / 0 BLOCKED (278 cases).** Full post-fix evidence is in `docs/testing/ERP_Core_Platform_BlackBox_Feature_Test_Report.md`.

@@ -323,6 +323,7 @@ public sealed class NumberSequenceRepository : RepositoryBase<NumberSequence>, I
         => await Set.IgnoreQueryFilters().FirstOrDefaultAsync(s => s.TenantId == tenantId && s.Module == module && s.DocumentType == documentType && s.BranchReference == branchReference && s.FinancialYear == financialYear, ct);
     public async Task<IReadOnlyList<NumberSequence>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default) => await Set.IgnoreQueryFilters().Where(s => s.TenantId == tenantId).ToListAsync(ct);
     public async Task AddAllocationAsync(SequenceAllocation allocation, CancellationToken ct = default) => await Db.SequenceAllocations.AddAsync(allocation, ct);
+    public Task UpdateAllocationAsync(SequenceAllocation allocation, CancellationToken ct = default) { Db.SequenceAllocations.Update(allocation); return Task.CompletedTask; }
     public async Task<IReadOnlyList<SequenceAllocation>> ListAllocationsAsync(Guid sequenceId, CancellationToken ct = default) => await Db.SequenceAllocations.IgnoreQueryFilters().Where(a => a.NumberSequenceId == sequenceId).OrderByDescending(a => a.AllocatedAtUtc).ToListAsync(ct);
 }
 public sealed class JobRepository : RepositoryBase<ScheduledJob>, IJobRepository

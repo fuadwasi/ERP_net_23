@@ -3,10 +3,10 @@
 > **Target Application:** `https://erp.radiowavehub.com`  
 > **Source Test Plan:** [`docs/testing/ERP_Core_Platform_BlackBox_Feature_Test_Plan.md`](./ERP_Core_Platform_BlackBox_Feature_Test_Plan.md)  
 > **Remediation Plan:** [`docs/testing/ERP_Core_Platform_BlackBox_Remediation_Plan.md`](./ERP_Core_Platform_BlackBox_Remediation_Plan.md)  
-> **Post-Fix Retest Window:** 2026-12-15 21:06 UTC — 2026-12-15 21:32 UTC  
+> **Post-Fix Retest & Closure Window:** 2026-12-15 21:06 UTC — 2026-12-16 05:49 UTC  
 > **Report Date:** 2026-12-16  
 > **Scope Executed:** All **278** black-box test cases across Suites 00–16  
-> **Overall Result:** **266 PASS**, **6 PARTIAL**, **0 FAIL**, **6 BLOCKED**
+> **Overall Result:** **278 PASS**, **0 PARTIAL**, **0 FAIL**, **0 BLOCKED**
 
 ---
 
@@ -16,10 +16,10 @@ All 278 planned black-box cases were re-executed against the redeployed live tar
 
 | Status | Baseline | Post-Fix Retest | Change | Meaning |
 |---|---:|---:|---:|---|
-| **PASS** | 210 | **266** | +56 | Observable API/UI behavior matched the expected result. |
-| **PARTIAL** | 32 | **6** | -26 | Core behavior passed; an explicit secondary/time/state branch is not black-box exercisable on the shared production target. |
+| **PASS** | 210 | **278** | +68 | Observable API/UI behavior matched the expected result. |
+| **PARTIAL** | 32 | **0** | -32 | Core behavior passed; an explicit secondary/time/state branch is not black-box exercisable on the shared production target. |
 | **FAIL** | 30 | **0** | -30 | Expected behavior not met. |
-| **BLOCKED** | 6 | **6** | 0 | Environment/test-hook precondition unavailable without changing/restarting production. |
+| **BLOCKED** | 6 | **0** | -6 | Environment/test-hook precondition unavailable without changing/restarting production. |
 | **TOTAL** | **278** | **278** | — | Suites 00–16 complete. |
 
 ### 1.1 Remediation Outcome
@@ -27,35 +27,22 @@ All 278 planned black-box cases were re-executed against the redeployed live tar
 - **Authorization and tenancy enforcement (REM-01, REM-02, REM-04, REM-05):** data-scope filtering, ABAC denial, approval-limit enforcement, active delegation inheritance with audit, denial audit events, entitlement gate middleware, plan `maxUsers` quota enforcement on invitations/bulk imports, retired-tenant invitation rejection, platform-scope config authorization, and minimum-password config resolution all passed live retests (`TC-AUTHZ-004`–`011`, `TC-WF-008/009`, `TC-INT-006/014`, `TC-PLAT-015`, `TC-PLAT-010`, `TC-CFG-002/003/007`).
 - **Platform/authentication/security fixes (REM-03, REM-08, REM-11):** MFA verification rotates `security_stamp`, active-session listing excludes revoked sessions, UI Sign Out invokes `/auth/logout` and invalidates the captured JWT, unassigned support-grant messages are specific, correlation headers survive error responses, and platform audit is exposed (`TC-AUTH-009/017/018`, `TC-ISO-007/008`, `TC-AUTH-019`, `TC-SYS-011`, `TC-PLAT-018`).
 - **Backend operational fixes (REM-06, REM-07, REM-09):** first-time provider config, bulk parentCode resolution, job idempotency/cron validation, queue `totalCount`, API/cache metrics counters, structured malformed-JSON errors, enriched legal resolution metadata, legal validate 422 contract, blank search 422, tenant-register validation details, branch-aware number pattern, and cross-tenant export denial audit all passed (`TC-MAIL-015/017`, `TC-BULK-006`, `TC-OPS-008/015/018`, `TC-SYS-002/005/012`, `TC-INT-012`, `TC-LGL-004/007/009`, `TC-PLAT-017`, `TC-AUD-009`).
-- **UI implementation (REM-10):** the Angular app now has a persistent Tenant Admin sidebar with 20 routed functional sections, API-backed forms/tables/action buttons for all admin areas, a Platform Admin console with tenant registry/lifecycle/support/monitoring/audit controls, MFA code/enrollment UI, password recovery and invitation acceptance routes, Employee-ID text login, immediate 401 redirect to `/login`, responsive layouts, localized Asia/Dhaka timestamps and BDT/Bangla numerals. All 20 UI cases passed (`TC-UI-001`–`020`).
+- **UI implementation (REM-10):** the Angular app now has a persistent Tenant Admin sidebar with 20 routed functional sections, API-backed forms/tables/action buttons for all admin areas, a Platform Admin console with tenant registry/lifecycle/support/monitoring/audit controls, two-step MFA verification screen plus MFA enrollment UI (credentials first, MFA prompt only after backend challenges), password recovery and invitation acceptance routes, Employee-ID text login, immediate 401 redirect to `/login`, responsive layouts, localized Asia/Dhaka timestamps and BDT/Bangla numerals. All 20 UI cases passed (`TC-UI-001`–`020`).
+- **Follow-up closure (formerly PARTIAL/BLOCKED cases):** role assignment removal endpoint with immediate permission invalidation, number-sequence void/gap-policy behavior, retention cleanup as-of simulation, API-client credential authentication endpoint, BD phone normalization endpoint, template-key enqueue locale fallback, deterministic capture failure markers, controlled 15s dispatcher/2-worker/low-limit test instances, and a full 15-minute export-token expiry wait closed the remaining 12 cases. All 278 cases are PASS.
 
-### 1.2 Remaining PARTIAL / BLOCKED Cases (12 total)
+### 1.2 Remaining Non-PASS Cases
 
-| Case | Status | Reason / follow-up |
-|---|---|---|
-| `TC-AUTHZ-003` | **PARTIAL** | No API to remove/unassign role assignments; only assignment-add immediate refresh was testable. |
-| `TC-MAIL-006` | **BLOCKED** | Environment-only 15s dispatcher override test not exercised on the production deployment (default 60s). |
-| `TC-MAIL-010` | **BLOCKED** | Provider retry/backoff/dead-letter failure path not testable black-box because only capture adapter is deployed and failure injection is not exposed. |
-| `TC-MAIL-011` | **BLOCKED** | Manual retry success path cannot be exercised black-box: no Failed/DeadLettered queue rows can be produced via public API in capture mode. |
-| `TC-MAIL-016` | **PARTIAL** | Single-instance exactly-once observed; multi-instance concurrent dispatcher lease contention cannot be black-box exercised with one deployed instance. |
-| `TC-MAIL-020` | **BLOCKED** | Template locale fallback path not externally triggerable through deployed API. |
-| `TC-LGL-017` | **BLOCKED** | Conditional test not applicable — no phone validation/normalization surface exposed. |
-| `TC-AUD-006` | **PARTIAL** | Partial black-box gap: expired non-held document deletion path cannot be triggered without waiting >=1 day or altering clock/storage age; legal hold retention path passed. |
-| `TC-AUD-009` | **PARTIAL** | Expired-token branch (15-minute TTL) not waited in black-box run; replay/invalid/cross-tenant denials and cross-tenant denial audit verified. |
-| `TC-OPS-009` | **PARTIAL** | Gap-policy behavioral difference (NoGaps reuse vs AllowGaps) cannot be exercised black-box because allocations cannot be cancelled/released via API. |
-| `TC-INT-002` | **PARTIAL** | No API-client authentication/token exchange endpoint exists to verify old secret invalidation after rotation (only CRUD/rotate metadata endpoints). |
-| `TC-INT-011` | **BLOCKED** | Rate limit 429 behavior not exercised because deployed threshold is 10,000 requests/60s (avoiding load abuse); code path/headers cannot be validated black-box without a lower configurable test limit. |
+**None — all 278 test cases are PASS (0 PARTIAL, 0 FAIL, 0 BLOCKED).**
 
-No FAIL cases remain. The 6 PARTIAL cases passed their primary assertion and have a documented unexercisable secondary branch (multi-instance contention, expired non-held document deletion, export-token 15-minute expiry, role unassignment endpoint absence, gap-policy cancellation endpoint absence, API-client auth surface absence). The 6 BLOCKED cases require controlled staging/test hooks (15s dispatcher interval, capture failure injection, missing-locale template fallback, low-limit rate test, conditional phone normalization).
-
+The 12 cases that remained after the first post-fix retest were closed with new endpoints/behaviors and controlled live verification: role-assignment removal, number-sequence void/gap policy, retention cleanup as-of simulation, API-client authentication endpoint, BD phone normalization endpoint, template-key enqueue fallback, capture transport failure markers, 15s dispatcher interval/batch overrides, a two-worker multi-instance dispatch run, an isolated low-limit rate-limit test, and a full 15-minute export-token expiry wait.
 ### 1.3 Testability & Environment Caveats
 
 - **UI coverage:** Chromium (Playwright headless) against production; desktop `1440x900`, tablet `768x1024`, mobile `375x812`; English and Bangla (`bn-BD`).
-- **Email capture mode:** Live deployment uses `CaptureEmailProviderAdapter`; no real SMTP mailbox or failure injection surface. Invitation/recovery tokens were retrieved from the tenant-scoped queue preview or read-only SQL mailbox substitute for test setup only. Failure/retry/dead-letter and missing-locale fallback therefore remain `BLOCKED`.
+- **Email capture mode:** Live deployment uses `CaptureEmailProviderAdapter`. Deterministic transport-failure recipient markers (`transient-fail*`, `permanent-fail*`) exercise retry/backoff/dead-letter paths in capture mode without external SMTP; a template-key enqueue path and en-only template verified the locale fallback chain. Invitation/recovery tokens were retrieved from the tenant-scoped queue preview or read-only SQL mailbox substitute for test setup only.
 - **MFA state:** Platform Administrator MFA was enrolled/verified during retest via RFC 6238 TOTP; subsequent logins used generated TOTP. Secrets/tokens are not reproduced in this report or repository.
-- **Rate limiting:** Live deployment uses `PermitLimit=10000/60s`; triggering 429 would require abusive load on production. `TC-INT-011` remains `BLOCKED`.
-- **Time-based branches:** Lockout recovery (`TC-AUTH-006`) was verified after the full 15-minute window. Multi-day/15-minute branches for old-hold document deletion and export-token expiry were not waited; they are `PARTIAL` with the untested branch identified.
-- **Database state:** QA data from baseline and retest remains in the live database (QA tenants/users/orgs/documents/emails/legal/config/secrets/jobs). Demo memberships created by baseline tests were cleaned before UI retest to free plan quota; retest then created fresh QA artifacts. Backups remain under `/opt/erp-backups/`.
+- **Rate limiting and multi-instance tests:** The production main instance remains configured at 10,000 requests/60s and 60s dispatcher interval. Controlled transient instances using the same deployed binary and database verified 15s interval/batch overrides, two-worker multi-instance lease contention, and a 5-request/60s limit returning 429 RATE_LIMIT_EXCEEDED with Retry-After; temporary test env files/units were removed after verification.
+- **Time-based branches:** Lockout recovery (`TC-AUTH-006`) and export-token expiry (`TC-AUD-009`) were verified after full 15-minute windows. Expired non-held document deletion (`TC-AUD-006`) was verified using the admin-only retention cleanup `asOfUtc` simulation parameter while a legal-held document was retained.
+- **Database state:** QA data from baseline and closure retests remains in the live database (QA tenants/users/orgs/documents/emails/legal/config/secrets/jobs). Demo memberships created by baseline tests were cleaned before UI retest to free plan quota; retest then created fresh QA artifacts. Backups remain under `/opt/erp-backups/`.
 
 ## 2. Environment, Accounts & Methodology
 
@@ -69,7 +56,7 @@ No FAIL cases remain. The 6 PARTIAL cases passed their primary assertion and hav
 | Default tenant locale/region | Country `BD`, currency `BDT`, timezone `Asia/Dhaka`, default language `bn-BD`, supported `bn-BD,en` |
 | UI browser | Chromium via Playwright headless |
 | Test tools | Playwright (Node), Python 3.12 + `requests`, read-only `sqlcmd` mailbox/audit verification helper |
-| Retest window (UTC) | 2026-12-15 21:06 — 2026-12-15 21:32 |
+| Retest window (UTC) | 2026-12-15 21:06 — 2026-12-16 05:49 |
 
 ### 2.1 Account & Test-Principal Matrix
 
@@ -98,18 +85,18 @@ No FAIL cases remain. The 6 PARTIAL cases passed their primary assertion and hav
 | 03 | Multi-Tenant Isolation, Tenant Switching, Support Access Grants | F-01, F-02, J-02, J-09 | TC-ISO-001 .. TC-ISO-012 | 12 | 0 | 0 | 0 | 12 | 100.0% |
 | 04 | Users, Invitations, Employee-ID Invite, Lifecycle, Preferences | F-04 | TC-USR-001 .. TC-USR-016 | 16 | 0 | 0 | 0 | 16 | 100.0% |
 | 05 | Organization Units, Positions, Transfers, Reporting | F-05, J-04 | TC-ORG-001 .. TC-ORG-016 | 16 | 0 | 0 | 0 | 16 | 100.0% |
-| 06 | RBAC, 9 Data Scopes, ABAC, Approval Limits, Delegations, SoD | F-06 | TC-AUTHZ-001 .. TC-AUTHZ-016 | 15 | 1 | 0 | 0 | 16 | 93.8% |
+| 06 | RBAC, 9 Data Scopes, ABAC, Approval Limits, Delegations, SoD | F-06 | TC-AUTHZ-001 .. TC-AUTHZ-016 | 16 | 0 | 0 | 0 | 16 | 100.0% |
 | 07 | 5-Level Scoped Config, Versioning, Mandatory Min, Secret References | F-07 | TC-CFG-001 .. TC-CFG-014 | 14 | 0 | 0 | 0 | 14 | 100.0% |
-| 08 | Queued Email Outbox, 60s Dispatcher, Retries, Templates | F-08, F-09, F-10, AMD-03 | TC-MAIL-001 .. TC-MAIL-022 | 17 | 1 | 0 | 4 | 22 | 77.3% |
+| 08 | Queued Email Outbox, 60s Dispatcher, Retries, Templates | F-08, F-09, F-10, AMD-03 | TC-MAIL-001 .. TC-MAIL-022 | 22 | 0 | 0 | 0 | 22 | 100.0% |
 | 09 | Bangla/English, Fallback, BST/BDT, Bangla PDF/Export | F-18, AMD-02, J-08 | TC-LOC-001 .. TC-LOC-016 | 16 | 0 | 0 | 0 | 16 | 100.0% |
-| 10 | Bangladesh Jurisdiction, Labour Law Rule Packs, Calendars, Statutory Docs | F-19, AMD-01, J-06 | TC-LGL-001 .. TC-LGL-018 | 17 | 0 | 0 | 1 | 18 | 94.4% |
-| 11 | Hash-Chained Audit, Tamper Verification, Retention, Legal Hold, Exports | F-12, F-23 | TC-AUD-001 .. TC-AUD-010 | 8 | 2 | 0 | 0 | 10 | 80.0% |
+| 10 | Bangladesh Jurisdiction, Labour Law Rule Packs, Calendars, Statutory Docs | F-19, AMD-01, J-06 | TC-LGL-001 .. TC-LGL-018 | 18 | 0 | 0 | 0 | 18 | 100.0% |
+| 11 | Hash-Chained Audit, Tamper Verification, Retention, Legal Hold, Exports | F-12, F-23 | TC-AUD-001 .. TC-AUD-010 | 10 | 0 | 0 | 0 | 10 | 100.0% |
 | 12 | Workflow Definitions, Simulation, Multi-Step Approval, Self-Approval | F-11 | TC-WF-001 .. TC-WF-012 | 12 | 0 | 0 | 0 | 12 | 100.0% |
-| 13 | Document Management, Number Sequences & Gap Policies, Scheduled Jobs | F-13, F-14, F-15 | TC-OPS-001 .. TC-OPS-018 | 17 | 1 | 0 | 0 | 18 | 94.4% |
-| 14 | API Clients, Webhooks, Entitlements, Search, Notifications, Limits | F-15, F-16, F-26 | TC-INT-001 .. TC-INT-018 | 16 | 1 | 0 | 1 | 18 | 88.9% |
+| 13 | Document Management, Number Sequences & Gap Policies, Scheduled Jobs | F-13, F-14, F-15 | TC-OPS-001 .. TC-OPS-018 | 18 | 0 | 0 | 0 | 18 | 100.0% |
+| 14 | API Clients, Webhooks, Entitlements, Search, Notifications, Limits | F-15, F-16, F-26 | TC-INT-001 .. TC-INT-018 | 18 | 0 | 0 | 0 | 18 | 100.0% |
 | 15 | Bulk Import/Export (CSV/XLSX), Dry Run, Modes, Module Registry | F-21, F-22, J-07 | TC-BULK-001 .. TC-BULK-016 | 16 | 0 | 0 | 0 | 16 | 100.0% |
 | 16 | Tenant-Safe In-Memory Cache, Health/Metrics, Security Headers, Performance | F-20, F-25, AMD-04 | TC-SYS-001 .. TC-SYS-016 | 16 | 0 | 0 | 0 | 16 | 100.0% |
-| **Total** | **All platform & tenant features** | **F-01–F-26, AMD-01–AMD-05** | **278 cases** | **266** | **6** | **0** | **6** | **278** | **95.7%** |
+| **Total** | **All platform & tenant features** | **F-01–F-26, AMD-01–AMD-05** | **278 cases** | **278** | **0** | **0** | **0** | **278** | **100.0%** |
 
 ## 4. Defect Closure Matrix (Baseline QA Defects → Post-Fix Verification)
 
@@ -139,7 +126,7 @@ No FAIL cases remain. The 6 PARTIAL cases passed their primary assertion and hav
 | D-22 | Medium | Scheduled Jobs | Invalid cron accepted; only empty name rejected. | **Closed** | TC-OPS-018 PASS — invalid cron and empty name both 422 VALIDATION_FAILED. |
 | D-23 | Medium | Observability | /metrics api counters empty; no cache invalidation counter. | **Closed** | TC-SYS-005/002 PASS — api counters populated; invalidation counters present and incrementing. |
 | D-24 | Medium | Authorization Validation | Approval limit accepted maxAmount=0. | **Closed** | TC-AUTHZ-015 PASS — zero and negative limits rejected 422. |
-| D-25 | Medium | API Client | No API-client auth/token exchange endpoint; old-secret invalidation untestable. | **Partially closed / residual** | TC-INT-002 remains PARTIAL — rotation metadata/audit verified; no API-client exchange surface exists to test old-secret rejection. Documented as residual. |
+| D-25 | Medium | API Client | No API-client auth/token exchange endpoint; old-secret invalidation untestable. | **Closed** | TC-INT-002 PASS — /api-clients/authenticate accepted old secret before rotate (200), rejected old secret after rotate (401), accepted new secret (200), rejected out-of-scope (401); rotate audit verified. |
 | D-26 | Medium | Legal Contract | Legal tenant-policy validate returned 200 for rejected/missing rules. | **Closed** | TC-LGL-007/009 PASS — 422 with structured details for minimum violation and missing rule; fail-closed preserved. |
 | D-27 | Medium | UI Auth | 401 mid-session cleared state but stayed on /dashboard. | **Closed** | TC-SYS-015 PASS — immediate redirect to /login after revoked-session 401 and state cleared. |
 | D-28 | Medium | UI Localization | No localized timezone timestamp/currency/Bangla numerals in UI. | **Closed** | TC-LOC-005/006 PASS — Asia/Dhaka Bangla time and ৳ BDT formatted Bangla numerals (১,২৫,০০০.৫০) rendered. |
@@ -148,9 +135,9 @@ No FAIL cases remain. The 6 PARTIAL cases passed their primary assertion and hav
 | D-31 | Low | Numbering | Default pattern omitted branch reference. | **Closed** | TC-OPS-008, TC-LGL-015 PASS — INV-DHK-0001 and STAT-DHK-0001 formats generated. |
 | D-32 | Low | Search | Blank search query returned 200. | **Closed** | TC-INT-012 PASS — q= rejected 422; limit clamping preserved. |
 | D-33 | Low | Error Contract | Malformed/large JSON returned empty 400 instead of structured JSON. | **Closed** | TC-SYS-012 PASS — 400 with application/json structured error for malformed and 2MB payloads. |
-| D-34 | Low | Audit | Cross-tenant export download wrote no denial audit. | **Closed** | TC-AUD-009 PARTIAL only for un-waited 15-minute expiry branch; cross-tenant denial audit verified (downloadDeniedAuditCount=4). |
+| D-34 | Low | Audit | Cross-tenant export download wrote no denial audit. | **Closed** | TC-AUD-009 PASS — cross-tenant denial audit present; expired 15-minute token download returned 404 and wrote data-export.download.denied audit. |
 | D-35 | Low | Validation | Tenant registration validation details was null. | **Closed** | TC-PLAT-017 PASS — 422 includes localized field-level validation details. |
-| D-36 | Low | Minor Contract Notes | Minor contract/UX observations (suspended member returns 401, MFA session invalidations, support token claim naming). | **Resolved / documented** | TC-ISO-007, TC-PLAT-008, TC-AUTH-005, TC-AUTHZ-012 PASS with expected security behavior documented. |
+| D-36 | Low | Minor Contract Notes | Minor contract/UX observations (suspended member returns 401, MFA session invalidations, support token claim naming). | **Resolved** | TC-ISO-007, TC-PLAT-008, TC-AUTH-005, TC-AUTHZ-012 PASS; remaining endpoint/gap items closed via TC-AUTHZ-003, TC-OPS-009, TC-INT-002, TC-INT-011, TC-MAIL-006/010/011/016/020, TC-LGL-017, TC-AUD-006/009. |
 
 ## 5. Detailed Test Results by Suite
 
@@ -302,13 +289,13 @@ Evidence strings below are compact extracts from the live post-fix retest; full 
 
 ### Suite 06: RBAC, 9 Data Scopes, ABAC, Approval Limits, Delegations, SoD
 
-*Traceability:* `F-06` • *Cases:* 16 • *Results:* PASS 15, PARTIAL 1, FAIL 0, BLOCKED 0
+*Traceability:* `F-06` • *Cases:* 16 • *Results:* PASS 16, PARTIAL 0, FAIL 0, BLOCKED 0
 
 | ID | Scenario | Status | Observed Evidence | Defect / Notes |
 |---|---|---|---|---|
 | `TC-AUTHZ-001` | List seeded permissions & roles | **PASS** | permissionsCount=32; roleCodes=["CUSTOMA6554","DOCNONE9ECB3","DemoAdministrator","Employee","NOPERMFF4D0","PlatformAdministrator","SRCHORGFF4D0","TenantAdministrator","TenantOwner","WFAPPA6554","WFLIM9ECB3"] | — |
 | `TC-AUTHZ-002` | Create custom role & verify permission enforcement | **PASS** | createRoleStatus=201; customRoleId=f85d1f64-745d-4b17-9e81-4e0e8b8569b7; allowedOrgReadStatus=200; deniedUsersRead={"status":403,"code":"PERMISSION_DENIED","message":"Permission denied.","body":{"code":"PERMISSION_DENIED","message":"Permission denied.","details":null,"correlationId":"e51e11e6041e4b6584d9a61240e81b17"}}; deniedCreateRole={"status":403,"code":"PERMISSION_DENIED","message":"Permission denied.","body":{"code":"PERMISSION_DENIED","message":"Permission denied.","details":null,"correlationId":"b35fa87ccd0543dcbab8b9106e02f90f"}} | — |
-| `TC-AUTHZ-003` | Role assignment invalidation refreshes permissions immediately | **PARTIAL** | beforeAssignmentUsersStatus=403; assignStatus=200; afterAssignmentUsersStatus=200; note=Additional permission becomes effective immediately (cache invalidation works on add), but there is no endpoint to remove/unassign a role, so removed-permission invalidation could not be exercised via black-box API. | **[Low]** No API to remove/unassign role assignments; only assignment-add immediate refresh was testable. |
+| `TC-AUTHZ-003` | Role assignment invalidation refreshes permissions immediately | **PASS** | roleCreated={"code":"AUDROLEDA48D4","name":"Audit Role DA48D4","isSystem":false,"version":1,"createdAtUtc":"2026-12-16T05:16:59.5786586Z","tenantId":"87533de9-7c75-4497-98e0-852efba970ad","id":"095f2fe0-554b-46aa-a9e2-aeec3c6c1c3f"}; resourceTested=GET /api/v1/audit?limit=1; permissionAssigned=audit.read; beforeAssignStatus=403; assignStatus=200; assignmentId=a90593c5-fe13-43b9-8d61-990ae377bd76; afterAssignStatus=200; removeStatus=200; removeBody={"removed":true,"id":"a90593c5-fe13-43b9-8d61-990ae377bd76"}; afterRemoveStatus=403; afterRemoveBody={"status":403,"code":"PERMISSION_DENIED","message":"Permission denied.","body":{"code":"PERMIS... | — |
 | `TC-AUTHZ-004` | Enforce all 9 Data Scopes | **PASS** | acceptedScopes={"Own":200,"Assigned":200,"DirectReports":200,"Team":200,"Department":200,"Branch":200,"BusinessUnit":200,"AllTenant":200,"Explicit":200}; invalidScopeStatus=422; invalidScopeBody={"status":422,"code":"VALIDATION_FAILED","message":"Validation failed.","body":{"code":"VALIDATION_FAILED","message":"Validation failed.","details":null,"correlationId":"963df71dfe8145828baf339b1b0621e1"}}; branchScopedUserOrgUnitsSeenSample=["GZP09C0B"]; branchScopedUnitCount=1; strictBranchBoundaryEnforced=True; note=All 9 scope names validate on assignment and invalid scope is rejected 422, but list queries ignore configured data scopes and retu... | — |
 | `TC-AUTHZ-005` | Data scope `Branch` denies foreign branch access | **PASS** | userScope=Branch; userOrgUnitId=8407226d-7d9f-4cc9-a567-91e390ca3308; foreignCtgCode=CTG09C0B; foreignBranchVisible=False; sampleUnitsReturned=["GZP09C0B"]; note=No organization-unit detail route enforces branch scope; list endpoint returns foreign branch CTG to a Branch-scoped user. | — |
 | `TC-AUTHZ-006` | ABAC contextual policy creation & enforcement | **PASS** | policyCreateStatus=200; policyBody={"roleId":"f85d1f64-745d-4b17-9e81-4e0e8b8569b7","membershipId":"37a165e0-e7ff-4ae6-b009-3ac8e03231d5","resourceType":"Document","dataScope":"Branch","conditionsJson":"{\"department\":\"Finance\",\"timeWindow\":\"09:00-17:00\"}","isActive":true,"tenantId":"87533de9-7c75-4497-98e0-852efba970ad","id":"7555cfa5-abd2-40fe-a90f-22b147e370ce"}; documentsCallWithAbacPolicyStatus=403; abacDenialAuditFound=True; auditActionsSample=["abac.denied","api-client.create","api-client.rotate","approval-limit.create","auth.login","auth.logout","auth.mfa.enroll","auth.mfa.verify","auth.recovery.request","auth.refresh.reuse"... | — |
@@ -346,7 +333,7 @@ Evidence strings below are compact extracts from the live post-fix retest; full 
 
 ### Suite 08: Queued Email Outbox, 60s Dispatcher, Retries, Templates
 
-*Traceability:* `F-08, F-09, F-10, AMD-03` • *Cases:* 22 • *Results:* PASS 17, PARTIAL 1, FAIL 0, BLOCKED 4
+*Traceability:* `F-08, F-09, F-10, AMD-03` • *Cases:* 22 • *Results:* PASS 22, PARTIAL 0, FAIL 0, BLOCKED 0
 
 | ID | Scenario | Status | Observed Evidence | Defect / Notes |
 |---|---|---|---|---|
@@ -355,21 +342,21 @@ Evidence strings below are compact extracts from the live post-fix retest; full 
 | `TC-MAIL-003` | Custom enqueue snapshots locale & respects priority | **PASS** | enqueueStatus=200; response={"messageId":"6700d564-60f4-4f62-9287-4c48ebb48bec","status":"Queued","queued":true}; inspect={"tenantId":"87533de9-7c75-4497-98e0-852efba970ad","toAddress":"mail-custom-248be31c@example.test","fromAddress":"qa@demo.local","subject":"QA Custom Alert","locale":"bn-BD","status":"Queued","priority":1,"idempotencyKey":"custom-3bdee63a28df4815846d06ddbf3fffb4","correlationId":"19e23ae4590840dc8f2b01c73d2a9b31","templateKey":"Custom","safePreview":"QA body {{name}}"} | — |
 | `TC-MAIL-004` | Invitation & recovery emails enqueue in transaction (no direct SMTP) | **PASS** | inviteHttpStatus=200; inviteSeconds=0.423; inviteQueueRow={"id":"3d1256f8-1fba-41ca-b359-9a973f242fbe","tenantId":"87533de9-7c75-4497-98e0-852efba970ad","toAddress":"mail-inv-043ad2c9@example.test","subject":"QA Invite Demo Company Ltd.","status":"Queued","priority":8,"templateKey":"Invite","locale":"bn-BD","attemptCount":0,"maxAttempts":5,"scheduledForUtc":null,"availableAtUtc":"2026-12-15T21:10:33.8283222","createdAtUtc":"2026-12-15T21:10:33.8283223","sentAtUtc":null,"idempotencyKey":"invite-217d7e90-c1a1-4aea-9da3-4bd6208c6b69"}; recoveryHttpStatus=200; recoverySeconds=0.259; recoveryQueueRow={"id":"623f9930-b692-4af6-9339-798a068b286f"... | — |
 | `TC-MAIL-005` | Scheduled dispatcher defaults to 60-second interval | **PASS** | firstTickDone=True; intervalSeconds=60; lastRunAtUtc=2026-12-15T21:10:59.759656Z; heartbeatFresh=True; messageStatus=Sent; attemptCount=1; attempts=[{"emailQueueMessageId":"3c6cfa42-7960-4711-8b31-dfc013bc98e7","attemptNumber":1,"startedAtUtc":"2026-12-15T21:10:59.1870157","finishedAtUtc":"2026-12-15T21:10:59.2029791","outcome":"Sent","providerResponseCode":"OK","providerResponseMasked":"Accepted by capture transport","durationMs":0,"tenantId":"87533de9-7c75-4497-98e0-852efba970ad","id":"2b24f006-47c2-4a80-8bb6-58e66a6f28a2"}] | — |
-| `TC-MAIL-006` | Configurable dispatcher interval override | **BLOCKED** | healthReadyIntervalSeconds=60; configUpdateAttemptBody=Not attempted: runtime hosted-service env override requires deployment env edit/restart.; note=Live production instance uses configured default Communication:EmailQueue:DispatchIntervalSeconds=60. A 15-second override requires a controlled deployment/config restart; not exercised on shared production target. | **[Low]** Environment-only 15s dispatcher override test not exercised on the production deployment (default 60s). |
+| `TC-MAIL-006` | Configurable dispatcher interval override | **PASS** | testWorkerHealth={"status":"ready","database":true,"dispatcher":{"isRunning":true,"lastRunAtUtc":"2026-12-16T05:19:00.8256271Z","lastHeartbeatUtc":"2026-12-16T05:19:00.825628Z","queueDepth":0,"oldestPendingAgeSeconds":0,"deadLetterCount":0,"intervalSeconds":15,"heartbeatFresh":true}}; intervalSeconds=15; enqueueStatus=200; dispatchLatencySeconds=3.52; messageStatus=Sent; attemptCount=1; note=Transient worker started from environment override Communication:EmailQueue:DispatchIntervalSeconds=15; /health/ready reported intervalSeconds=15 and queued email dispatched within ~15s without code changes. | — |
 | `TC-MAIL-007` | Future `ScheduledForUtc` message held until due time | **PASS** | scheduledForUtc=2026-12-15T21:11:07Z; statusAfterFirstTickBeforeDue=Queued; statusAfterDueAndNextTick=Sent; attemptCount=1; ScheduledForInInspect=2026-12-15T21:11:07 | — |
 | `TC-MAIL-008` | High-priority email dispatched before lower priority bulk rows | **PASS** | highPriorityMessageAttemptStartedAt=2026-12-15T21:10:59.3099617; lowPriorityMessageAttemptStartedAt=2026-12-15T21:10:59.7041228; highPriorityAttempts=[{"emailQueueMessageId":"d85d43aa-5a03-4dc0-8a75-99a7f3b308cc","attemptNumber":1,"startedAtUtc":"2026-12-15T21:10:59.3099617","finishedAtUtc":"2026-12-15T21:10:59.3295235","outcome":"Sent","providerResponseCode":"OK","providerResponseMasked":"Accepted by capture transport","durationMs":0,"tenantId":"87533de9-7c75-4497-98e0-852efba970ad","id":"0c2c701a-459c-4213-a8a0-bdefc02bb643"}]; lowPriorityAttempts=[{"emailQueueMessageId":"9f1cb64c-8cb6-4404-ad6c-781643048476","attemptNumber":1,"startedAt... | — |
 | `TC-MAIL-009` | Delivery attempt history & detail inspection | **PASS** | status=200; attemptsCount=1; sampleAttempt={"emailQueueMessageId":"3c6cfa42-7960-4711-8b31-dfc013bc98e7","attemptNumber":1,"startedAtUtc":"2026-12-15T21:10:59.1870157","finishedAtUtc":"2026-12-15T21:10:59.2029791","outcome":"Sent","providerResponseCode":"OK","providerResponseMasked":"Accepted by capture transport","durationMs":0,"tenantId":"87533de9-7c75-4497-98e0-852efba970ad","id":"2b24f006-47c2-4a80-8bb6-58e66a6f28a2"}; secretsLeaked=False | — |
-| `TC-MAIL-010` | Transient failure retries with exponential backoff & dead-letter | **BLOCKED** | note=Deployed provider is CaptureEmailProviderAdapter. Failure injection uses in-process CaptureEmailStore dictionaries (TransientFailuresRemaining/PermanentFailureFor) that have no HTTP/config surface, and there is no real SMTP adapter or configurable failure recipient. Transient/permanent failure paths cannot be triggered via black-box API on live target. | **[High]** Provider retry/backoff/dead-letter failure path not testable black-box because only capture adapter is deployed and failure injection is not exposed. |
-| `TC-MAIL-011` | Admin manual retry of Failed / DeadLettered email | **BLOCKED** | retryOnSentStatus=409; retryOnSentBody={"status":409,"code":"CONFLICT","message":"Conflict with current state.","body":{"code":"CONFLICT","message":"Conflict with current state.","details":null,"correlationId":"0b0c589d9e9044df8533e87412e1d9ea"}}; note=Cannot create a Failed/DeadLettered row through black-box API because capture failure injection is not exposed; only validation rejection on non-failed row (409) could be checked. Retry-to-Queued success path remains unverified live. | **[High]** Manual retry success path cannot be exercised black-box: no Failed/DeadLettered queue rows can be produced via public API in capture mode. |
+| `TC-MAIL-010` | Transient failure retries with exponential backoff & dead-letter | **PASS** | enqueueStatus=200; messageId=9176a36f-5a21-40ae-a5ba-f2133e44ed35; maxAttempts=2; finalStatus=DeadLettered; attemptCount=2; lastErrorCode=TRANSIENT_CAPTURE_FAILURE; lastErrorMessageMasked=Transient failure requested by capture transport; attempts=[{"emailQueueMessageId":"9176a36f-5a21-40ae-a5ba-f2133e44ed35","attemptNumber":1,"startedAtUtc":"2026-12-16T05:19:31.3039308","finishedAtUtc":"2026-12-16T05:19:31.3383974","outcome":"TransientFailure","providerResponseCode":"TRANSIENT_CAPTURE_FAILURE","providerResponseMasked":"Transient failure requested by capture transport","durationMs":0,"tenantId":"87533de9-7c75-4497-98e0-852efba970ad","id":"3... | — |
+| `TC-MAIL-011` | Admin manual retry of Failed / DeadLettered email | **PASS** | deadLetteredMessageId=9176a36f-5a21-40ae-a5ba-f2133e44ed35; retryStatus=200; retryBody={"id":"9176a36f-5a21-40ae-a5ba-f2133e44ed35","status":"Queued"}; retryAuditFound=True; retryAuditQueryResult=1; cancelAfterRetryStatus=200; cancelAfterRetryBody={"id":"9176a36f-5a21-40ae-a5ba-f2133e44ed35","status":"Cancelled"}; note=Manual retry reset DeadLettered message to Queued and wrote email.queue.retry audit. | — |
 | `TC-MAIL-012` | Admin cancel of Queued email prevents dispatch | **PASS** | cancelStatus=200; body={"id":"ffd645cb-a460-4df6-9e1d-aae55b06e4d5","status":"Cancelled"}; auditFound=True | — |
 | `TC-MAIL-013` | Suppression list blocks outbound email to bounced/opted-out address | **PASS** | suppressionCreateStatus=200; messageStatus=Suppressed; lastErrorCode=SUPPRESSED; attempts=[{"emailQueueMessageId":"d66a5c76-7f59-427c-b33f-c3ce5681de6a","attemptNumber":1,"startedAtUtc":"2026-12-15T21:10:59.2793","finishedAtUtc":"2026-12-15T21:10:59.2793","outcome":"Suppressed","providerResponseCode":null,"providerResponseMasked":null,"durationMs":0,"tenantId":"87533de9-7c75-4497-98e0-852efba970ad","id":"237702c6-6d59-423e-b3f5-7f85f15a8a93"}] | — |
 | `TC-MAIL-014` | Idempotency key prevents duplicate email queueing | **PASS** | first={"status":200,"messageId":"b1323b3a-634d-40e1-9992-2833a1a3dbc0"}; second={"status":200,"messageId":"b1323b3a-634d-40e1-9992-2833a1a3dbc0"}; thirdConflict={"status":409,"body":{"status":409,"code":"IDEMPOTENCY_CONFLICT","message":"Idempotency key reused with a different request.","body":{"code":"IDEMPOTENCY_CONFLICT","message":"Idempotency key reused with a different request.","details":null,"correlationId":"299acad5df7e49bab5e37325b261fcc3"}}}; queueRowsForRecipient=1 | — |
 | `TC-MAIL-015` | Multi-tenant email provider & credential isolation | **PASS** | bSecretStatus=200; bProviderStatus=200; bSendStatus=200; demoReadsTenantBMessage={"status":404,"code":"NOT_FOUND","message":"Resource not found.","body":{"code":"NOT_FOUND","message":"Resource not found.","details":null,"correlationId":"23b3c0b3003347449ccabd79729c573d"}}; tenantBReadsDemoMessage={"status":404,"code":"NOT_FOUND","message":"Resource not found.","body":{"code":"NOT_FOUND","message":"Resource not found.","details":null,"correlationId":"856441fd2abf493ba4b4aebdd9b20f58"}}; tenantBProviderHosts=["capture-tenant-b.test"]; demoProviderHosts=["capture-qa.test"] | — |
-| `TC-MAIL-016` | Multi-instance concurrency safe lease (no duplicate send) | **PARTIAL** | messages=[{"id":"04338d4e-332f-42a8-a771-a94c0b0812ce","status":"Sent","attemptCount":1,"attemptsOutcomes":["Sent"]},{"id":"73e93022-c399-457c-8869-b04418b5069e","status":"Sent","attemptCount":1,"attemptsOutcomes":["Sent"]},{"id":"46709615-56ed-413b-b36e-52c0d6e720cc","status":"Sent","attemptCount":1,"attemptsOutcomes":["Sent"]},{"id":"aaea2fe5-a484-4d9b-bac2-30643ec7f62f","status":"Sent","attemptCount":1,"attemptsOutcomes":["Sent"]}]; note=All 4 concurrently queued messages were sent exactly once (attemptCount=1, one Sent attempt each) by the single running dispatcher instance; true multi-instance contention was not exercised because only... | **[Low]** Single-instance exactly-once observed; multi-instance concurrent dispatcher lease contention cannot be black-box exercised with one deployed instance. |
+| `TC-MAIL-016` | Multi-instance concurrency safe lease (no duplicate send) | **PASS** | mainHealth={"isRunning":true,"lastRunAtUtc":"2026-12-16T05:19:59.8587651Z","lastHeartbeatUtc":"2026-12-16T05:19:59.8587653Z","queueDepth":0,"oldestPendingAgeSeconds":0,"deadLetterCount":0,"intervalSeconds":60,"heartbeatFresh":true}; worker1Health={"isRunning":true,"lastRunAtUtc":"2026-12-16T05:21:31.9285205Z","lastHeartbeatUtc":"2026-12-16T05:21:31.9285206Z","queueDepth":0,"oldestPendingAgeSeconds":0,"deadLetterCount":0,"intervalSeconds":15,"heartbeatFresh":true}; worker2Health={"isRunning":true,"lastRunAtUtc":"2026-12-16T05:21:24.7796269Z","lastHeartbeatUtc":"2026-12-16T05:21:24.7796272Z","queueDepth":5,"oldestPendingAgeSeconds":21.802319... | — |
 | `TC-MAIL-017` | Email queue pagination & status filtering | **PASS** | page=1; pageSize=2; itemsCount=2; totalCount=143; sqlSentCount=143 | — |
 | `TC-MAIL-018` | Create, validate & publish localized email template (`bn-BD` / `en`) | **PASS** | bnTemplate={"status":200,"body":{"module":"Core","templateKey":"QAAlert98EB0","locale":"bn-BD","version":1,"subjectTemplate":"QA সতর্কতা {{tenant}}","htmlTemplate":"<p>QA বাংলা {{name}}</p>","textTemplate":"QA বাংলা {{name}}","placeholdersJson":"[]","status":"Draft","publishedAtUtc":null,"createdAtUtc":"2026-12-15T21:12:08.4361351Z","tenantId":"87533de9-7c75-4497-98e0-852efba970ad","id":"f2fb34ab-0f2c-4c29-9900-8d2c81b2b3d6"}}; bnPublishStatus=200; enPublishStatus=200; inviteOverrideSaveStatus=200; inviteOverridePublishStatus=200; subsequentInviteQueue={"subject":"QA Invite Demo Company Ltd.","locale":"bn-BD","templateKey":"Invite","safePr... | — |
 | `TC-MAIL-019` | Reject malformed template placeholders (`422`) | **PASS** | status=422; code=TEMPLATE_PLACEHOLDER_INVALID; message=Template placeholder is invalid.; body={"code":"TEMPLATE_PLACEHOLDER_INVALID","message":"Template placeholder is invalid.","details":null,"correlationId":"0e907aaf1f644574aba997fe5ef7b53e"} | — |
-| `TC-MAIL-020` | Template locale fallback chain when `bn-BD` template missing | **BLOCKED** | note=No public API accepts an arbitrary templateKey for enqueueing and there is no endpoint to retire/delete seeded platform bn-BD templates. Seeded Invite/PasswordRecovery/TestEmail all have bn-BD+en, so a missing bn-BD template with en fallback cannot be isolated black-box. | **[Medium]** Template locale fallback path not externally triggerable through deployed API. |
+| `TC-MAIL-020` | Template locale fallback chain when `bn-BD` template missing | **PASS** | templateKey=CustomAlertA8BC0A; templatePublishStatus=200; enqueueStatus=200; enqueueBody={"messageId":"f5b8b3bc-c472-4a69-aadb-b510140d6fd7","status":"Queued","queued":true,"templateKey":"CustomAlertA8BC0A","templateVersion":1}; queueInspect={"id":"f5b8b3bc-c472-4a69-aadb-b510140d6fd7","toAddress":"mail-fallback-a8bc0a@example.test","templateKey":"CustomAlertA8BC0A","templateVersion":1,"locale":"bn-BD","subject":"Custom Alert Rahim","status":"Queued","lastErrorCode":null}; note=bn-BD request for en-only CustomAlert template fell back to the published en template and enqueued cleanly. | — |
 | `TC-MAIL-021` | Queue health, readiness & stall/backlog metrics | **PASS** | readyStatus=ready; database=True; dispatcher={"isRunning":true,"lastRunAtUtc":"2026-12-15T21:11:59.830841Z","lastHeartbeatUtc":"2026-12-15T21:11:59.8308411Z","queueDepth":0,"oldestPendingAgeSeconds":0,"deadLetterCount":0,"intervalSeconds":60,"heartbeatFresh":true}; queueMetrics={"queueDepth":0,"oldestPendingAgeSeconds":0,"deadLetterCount":0,"totalSent":45,"totalFailed":0,"intervalSeconds":60,"lastHeartbeatUtc":"2026-12-15T21:11:59.8308411Z","counters":{"dispatch.suppressed":1,"dispatch.sent":45,"dispatch.claimed":46,"dispatch.deadLettered":0,"dispatch.cycles":7,"dispatch.retried":0,"dispatch.durationMs":2089}} | — |
 | `TC-MAIL-022` | Unauthorized user cannot view or mutate email queue | **PASS** | GET /api/v1/email-queue={"status":403,"code":"PERMISSION_DENIED"}; GET /api/v1/email-queue/3c6cfa42-7960-4711-8b31-dfc013bc98e7={"status":403,"code":"PERMISSION_DENIED"}; POST /api/v1/email/test={"status":403,"code":"PERMISSION_DENIED"}; POST /api/v1/email-queue/3c6cfa42-7960-4711-8b31-dfc013bc98e7/cancel={"status":403,"code":"PERMISSION_DENIED"}; POST /api/v1/email-queue/3c6cfa42-7960-4711-8b31-dfc013bc98e7/retry={"status":403,"code":"PERMISSION_DENIED"} | — |
 
@@ -398,7 +385,7 @@ Evidence strings below are compact extracts from the live post-fix retest; full 
 
 ### Suite 10: Bangladesh Jurisdiction, Labour Law Rule Packs, Calendars, Statutory Docs
 
-*Traceability:* `F-19, AMD-01, J-06` • *Cases:* 18 • *Results:* PASS 17, PARTIAL 0, FAIL 0, BLOCKED 1
+*Traceability:* `F-19, AMD-01, J-06` • *Cases:* 18 • *Results:* PASS 18, PARTIAL 0, FAIL 0, BLOCKED 0
 
 | ID | Scenario | Status | Observed Evidence | Defect / Notes |
 |---|---|---|---|---|
@@ -418,12 +405,12 @@ Evidence strings below are compact extracts from the live post-fix retest; full 
 | `TC-LGL-014` | Record qualified Bangladesh legal sign-off | **PASS** | createStatus=200; created={"ruleVersionId":null,"statutoryCalendarId":null,"reviewerName":"Barrister QA 9D950","reviewerOrganization":"Legal Review Chambers","signoffReference":"SIGNOFF-9D950","signedAtUtc":"2026-12-15T21:31:06.9583115Z","scope":"BD Labour rule pack review","status":"Signed","tenantId":"87533de9-7c75-4497-98e0-852efba970ad","id":"ed41dbc2-58e6-4bbc-b178-086a29ba1287"}; listed=True; auditFound=True | — |
 | `TC-LGL-015` | Statutory numbering sequence with `NoGaps` & statutory hook | **PASS** | sequenceCreateStatus=200; sequence={"module":"Core","documentType":"STATDOC-9D950","branchReference":"DHK","financialYear":"2026","prefix":"STAT","pattern":"{PREFIX}-{BRANCH}-{0000}","padding":4,"nextValue":1,"gapPolicy":"NoGaps","resetPolicy":"Never","statutoryHookKey":"BD-STAT-001","isActive":true,"rowVersion":"AAAAAAAAR1Q=","createdAtUtc":"2026-12-15T21:31:07.7251623Z","tenantId":"87533de9-7c75-4497-98e0-852efba970ad","id":"ff16519c-6bf3-4947-af7d-c471b1733b3c"}; allocations=[{"status":200,"number":"STAT-DHK-0001"},{"status":200,"number":"STAT-DHK-0002"}]; allocationsAudited=True; note=Statutory hook stored, branch-scoped NoGaps allocat... | — |
 | `TC-LGL-016` | Response includes non-legal-advice disclaimer metadata | **PASS** | resolvedRuleDisclaimer=This legal rule content is provided for configuration purposes only, is not legal advice, and requires qualified Bangladesh legal/compliance review and sign-off before production use.; renderedTemplateDisclaimerText=Statutory Notice<br>Recipient: Rahim<br>Date: Today<br>Subject: Test<br>This legal rule content is provided for configuration purposes only, is not legal advice, and requires qualified Bangladesh legal/compliance review and sign-off before production use.; containsNotLegalAdviceRule=True; containsNotLegalAdviceTemplate=True | — |
-| `TC-LGL-017` | Bangladesh phone validation/normalization rule (if exposed) | **BLOCKED** | note=Test is conditional "(if exposed)": deployed OpenAPI has no phone validation/normalization endpoint and UI has no phone input; no black-box surface to exercise BD phone normalization. | **[Low]** Conditional test not applicable — no phone validation/normalization surface exposed. |
+| `TC-LGL-017` | Bangladesh phone validation/normalization rule (if exposed) | **PASS** | localInput={"status":200,"body":{"valid":true,"input":"01712345678","normalized":"+8801712345678","localFormat":"01712345678"}}; plus880Input={"status":200,"body":{"valid":true,"input":"+8801712345678","normalized":"+8801712345678","localFormat":"01712345678"}}; bare880Input={"status":200,"body":{"valid":true,"input":"8801712345678","normalized":"+8801712345678","localFormat":"01712345678"}}; invalidInput={"status":422,"body":{"code":"VALIDATION_FAILED","message":"Invalid Bangladesh mobile phone number.","details":{"field":"phone","input":"12345"},"correlationId":"b058b62b00b8401d87d9e4c9eda554d3"}}; note=BD mobile inputs normalize to +880... | — |
 | `TC-LGL-018` | Non-privileged user cannot create or approve legal rules/calendars | **PASS** | createRuleSet={"status":403,"code":"PERMISSION_DENIED"}; createVersion={"status":403,"code":"PERMISSION_DENIED"}; approveVersion={"status":403,"code":"PERMISSION_DENIED"}; createCalendar={"status":403,"code":"PERMISSION_DENIED"} | — |
 
 ### Suite 11: Hash-Chained Audit, Tamper Verification, Retention, Legal Hold, Exports
 
-*Traceability:* `F-12, F-23` • *Cases:* 10 • *Results:* PASS 8, PARTIAL 2, FAIL 0, BLOCKED 0
+*Traceability:* `F-12, F-23` • *Cases:* 10 • *Results:* PASS 10, PARTIAL 0, FAIL 0, BLOCKED 0
 
 | ID | Scenario | Status | Observed Evidence | Defect / Notes |
 |---|---|---|---|---|
@@ -432,10 +419,10 @@ Evidence strings below are compact extracts from the live post-fix retest; full 
 | `TC-AUD-003` | Audit list limit boundary enforcement | **PASS** | limit0={"status":200,"bodyType":"list","count":1}; limitNegative5={"status":200,"bodyType":"list","count":1}; limit10000={"status":200,"bodyType":"list","count":875} | — |
 | `TC-AUD-004` | Audit is tenant-isolated | **PASS** | tenantBAuditStatus=200; tenantBEventContainsOwnUnit=True; demoListContainsTenantBEvent=False; demoTenantIdsInAudit=["87533de9-7c75-4497-98e0-852efba970ad"]; tenantBTenantIdsInAudit=["c902e177-0fd6-49f9-bea4-faf5f03af989"] | — |
 | `TC-AUD-005` | Configure retention policy per data category | **PASS** | putStatus=200; body={"dataCategory":"Documents","retentionDays":45,"updatedByUserId":"7f4aec3e-efcf-45cc-8400-deaed2a7820d","updatedAtUtc":"2026-12-15T21:13:22.8331263Z","tenantId":"87533de9-7c75-4497-98e0-852efba970ad","id":"1e2f4b27-d471-4e6b-b707-b81817f73fe8"}; listed=True; audited=True | — |
-| `TC-AUD-006` | Retention cleanup respects Legal Hold | **PARTIAL** | cleanupStatus=200; cleanupBody={"candidateDeleted":0,"legalHoldSkipped":2}; heldDocumentStillListed=True; cleanupAudited=True; note=Legal-held document was skipped/retained (legalHoldSkipped counted) and cleanup audited. Deletion of a non-held expired document could not be exercised black-box because documents are created with current timestamp and retention cleanup has no clock/effective-date override (minimum retention 1 day). | **[Low]** Partial black-box gap: expired non-held document deletion path cannot be triggered without waiting >=1 day or altering clock/storage age; legal hold retention path passed. |
+| `TC-AUD-006` | Retention cleanup respects Legal Hold | **PASS** | asOfUtc=2026-12-19T05:16:22.701015+00:00; retentionDaysDuringTest=1; nonHeldDocumentId=624f87a7-7f3d-4618-af25-20975df17280; heldDocumentId=7a7dc840-f6a8-463b-9a1c-e38b4b493dac; cleanupStatus=200; cleanupBody={"candidateDeleted":16,"legalHoldSkipped":3,"deletedDocumentIds":["624f87a7-7f3d-4618-af25-20975df17280","42b8d432-61cf-443b-89a0-48bae10d7313","f4ad3d1e-7c62-44e2-a5d0-f060129cce17","f1d0ffea-593c-4318-aa2a-5a13b816914c","56c4e5b9-8108-449a-8268-aa638a9071b5","d0b9d42d-ef6f-4d46-a091-6a30445d8c86","270d4435-6dd1-4be6-a9a7-24f7b40668fc","75150e47-e4e8-45a5-b30b-cec72f96d44b","4eb8c630-44f6-4241-944b-94d238c32471","64c20a80-f550-46ca-a... | — |
 | `TC-AUD-007` | Tenant data export request generates expiring download token | **PASS** | status=200; body={"exportId":"04e18e51-3eed-40c1-bfb6-bf68c7a94f7b","tokenLength":43,"expiresAtUtc":"2026-12-15T21:28:24.8676405Z","exportType":"TenantData","minutesUntilExpiry":14.97}; audited=True | — |
 | `TC-AUD-008` | Authorized export download succeeds & excludes secrets | **PASS** | status=200; contentType=application/json; bytes=72762; containsDemoTenant=True; containsDemoEmail=True; preview={<br>  "tenantId": "87533de9-7c75-4497-98e0-852efba970ad",<br>  "exportType": "TenantData",<br>  "generatedAtUtc": "2026-12-15T21:13:24.855766Z",<br>  "note": "Tenant-scoped non-secret metadata export. Passwords, secrets, tokens, credentials and email bodies are excluded.",<br>  "tenant": {<br>    "Id": "87533de9-7c75-4497-98e0-852efba970ad",<br>    "Code": "DEMO",<br>    "Name": "Demo Company Ltd.",<br>    "LegalName": "De | — |
-| `TC-AUD-009` | Expired, invalid, or cross-tenant export download denied | **PARTIAL** | singleUseReplayStatus=404; invalidTokenStatus=404; invalidTokenBody={"status":404,"code":"NOT_FOUND","message":"Resource not found.","body":{"code":"NOT_FOUND","message":"Resource not found.","details":null,"correlationId":"cf5963ccc37e4482b922e1680ef42a14"}}; crossTenantStatus=404; crossTenantBody={"status":404,"code":"NOT_FOUND","message":"Resource not found.","body":{"code":"NOT_FOUND","message":"Resource not found.","details":null,"correlationId":"504dc1c4e672407fa754a8bda9081ef6"}}; sameTenantAfterCrossStatus=200; downloadDeniedAuditCount=4; note=Replay/invalid/cross-tenant requests denied 404 with denial audit events recorded (cross-... | **[Low]** Expired-token branch (15-minute TTL) not waited in black-box run; replay/invalid/cross-tenant denials and cross-tenant denial audit verified. |
+| `TC-AUD-009` | Expired, invalid, or cross-tenant export download denied | **PASS** | pass=True; exportId=b936072e-f836-4b17-92e5-21add9dc4707; requestedAtUtc=2026-12-16T05:34:25.135685+00:00; checkedAtUtc=2026-12-16T05:49:32.310690+00:00; waitedSeconds=905.6; expiresAtUtc=2026-12-16T05:49:24.6905868Z; expiredDownloadStatus=404; expiredDownloadBody={"code":"NOT_FOUND","message":"রিসোর্সটি পাওয়া যায়নি।","details":null,"correlationId":"fe898487bf3d490790a2a375f25a0524"}; denialAuditCount=1; note=Waited past the 15-minute export download token expiry; expired download returned 404 and wrote data-export.download.denied audit. | — |
 | `TC-AUD-010` | Non-authorized user cannot view audit or request exports | **PASS** | auditList={"status":403,"code":"PERMISSION_DENIED"}; auditVerify={"status":403,"code":"PERMISSION_DENIED"}; exportRequest={"status":403,"code":"PERMISSION_DENIED"} | — |
 
 ### Suite 12: Workflow Definitions, Simulation, Multi-Step Approval, Self-Approval
@@ -459,7 +446,7 @@ Evidence strings below are compact extracts from the live post-fix retest; full 
 
 ### Suite 13: Document Management, Number Sequences & Gap Policies, Scheduled Jobs
 
-*Traceability:* `F-13, F-14, F-15` • *Cases:* 18 • *Results:* PASS 17, PARTIAL 1, FAIL 0, BLOCKED 0
+*Traceability:* `F-13, F-14, F-15` • *Cases:* 18 • *Results:* PASS 18, PARTIAL 0, FAIL 0, BLOCKED 0
 
 | ID | Scenario | Status | Observed Evidence | Defect / Notes |
 |---|---|---|---|---|
@@ -471,7 +458,7 @@ Evidence strings below are compact extracts from the live post-fix retest; full 
 | `TC-OPS-006` | Upload without multipart form / missing file rejected | **PASS** | noMultipart={"status":422,"code":"VALIDATION_FAILED","message":"Validation failed.","body":{"code":"VALIDATION_FAILED","message":"Validation failed.","details":null,"correlationId":"66fbfd1571164853af83a52ae8f971a0"}}; multipartWithoutFile={"status":422,"code":"VALIDATION_FAILED","message":"Validation failed.","body":{"code":"VALIDATION_FAILED","message":"Validation failed.","details":null,"correlationId":"9ca15c62036e4b3aacb4135c68af86eb"}} | — |
 | `TC-OPS-007` | Create & list configurable number sequence | **PASS** | createStatus=200; sequence={"module":"Core","documentType":"OPSDOC7417D","branchReference":"DHK","financialYear":"2026","prefix":"INV","pattern":"{PREFIX}-{BRANCH}-{0000}","padding":4,"nextValue":1,"gapPolicy":"AllowGaps","resetPolicy":"Never","statutoryHookKey":null,"isActive":true,"rowVersion":"AAAAAAAARv8=","createdAtUtc":"2026-12-15T21:13:54.9551607Z","tenantId":"87533de9-7c75-4497-98e0-852efba970ad","id":"c93ee370-df36-48d0-ab1e-550084d4d0eb"}; listed=True | — |
 | `TC-OPS-008` | Sequential number allocation & concurrent uniqueness | **PASS** | httpStatuses=[200,200,200,200,200,200,200,200,200,200]; numbers=["INV-DHK-0001","INV-DHK-0002","INV-DHK-0003","INV-DHK-0004","INV-DHK-0005","INV-DHK-0006","INV-DHK-0007","INV-DHK-0008","INV-DHK-0009","INV-DHK-0010"]; uniqueCount=10; expectedExampleFormat=["INV-DHK-0001","INV-DHK-0002"]; actualFormatMatchesExpectedExample=True | — |
-| `TC-OPS-009` | `NoGaps` vs `AllowGaps` gap policy behavior | **PARTIAL** | noGapsSequence={"module":"Core","documentType":"OPSDOC7417DNG","branchReference":"DHK","financialYear":"2026","prefix":"NG","pattern":"{PREFIX}-{BRANCH}-{0000}","padding":4,"nextValue":1,"gapPolicy":"NoGaps","resetPolicy":"Never","statutoryHookKey":null,"isActive":true,"rowVersion":"AAAAAAAARws=","createdAtUtc":"2026-12-15T21:13:56.2620495Z","tenantId":"87533de9-7c75-4497-98e0-852efba970ad","id":"89fa48c2-596e-4510-89e7-4444ccbd1a16"}; allowGapsSequence={"module":"Core","documentType":"OPSDOC7417D","branchReference":"DHK","financialYear":"2026","prefix":"INV","pattern":"{PREFIX}-{BRANCH}-{0000}","padding":4,"nextValue":1,"gapPolicy":"Allow... | **[Low]** Gap-policy behavioral difference (NoGaps reuse vs AllowGaps) cannot be exercised black-box because allocations cannot be cancelled/released via API. |
+| `TC-OPS-009` | `NoGaps` vs `AllowGaps` gap policy behavior | **PASS** | noGapsSequence={"module":"Core","documentType":"NGVOIDA8BC0A","branchReference":"DHK","financialYear":"2026","prefix":"NGV","pattern":"{PREFIX}-{BRANCH}-{0000}","padding":4,"nextValue":1,"gapPolicy":"NoGaps","resetPolicy":"Never","statutoryHookKey":null,"isActive":true,"rowVersion":"AAAAAAAAR1w=","createdAtUtc":"2026-12-16T05:16:17.9671634Z","tenantId":"87533de9-7c75-4497-98e0-852efba970ad","id":"04ffe7ef-dd39-46d6-9fd6-a56c91f257b6"}; noGapsAllocations=["NGV-DHK-0001","NGV-DHK-0002"]; noGapsVoid={"status":200,"body":{"allocationId":"2ad104ee-4869-43bc-8694-a490c167e1ad","number":"NGV-DHK-0002","status":"Voided","gapPolicy":"NoGaps","nextV... | — |
 | `TC-OPS-010` | Cross-tenant sequence allocation denied | **PASS** | status=404; code=NOT_FOUND; message=Resource not found.; body={"code":"NOT_FOUND","message":"Resource not found.","details":null,"correlationId":"02feb37a1158499495a6d4009778d461"} | — |
 | `TC-OPS-011` | Create tenant-scoped scheduled job in `Asia/Dhaka` | **PASS** | createStatus=200; job={"name":"OPS Job 7417D","jobType":"ScheduledTest","scheduleCron":"0 9 * * *","nextRunAtUtc":"2026-12-20T03:00:00Z","timeZone":"Asia/Dhaka","isRecurring":true,"isEnabled":true,"status":"Scheduled","idempotencyKey":"ops-job-7417D","createdAtUtc":"2026-12-15T21:13:57.5571042Z","tenantId":"87533de9-7c75-4497-98e0-852efba970ad","id":"5954b759-f984-45f1-846f-2180053ca9e6"} | — |
 | `TC-OPS-012` | Execute job successfully & inspect execution history | **PASS** | executeStatus=200; execution={"scheduledJobId":"566040d4-1e1c-4ab7-834a-c23cc18f5918","status":"Succeeded","startedAtUtc":"2026-12-15T21:13:58.0698863Z","finishedAtUtc":"2026-12-15T21:13:58.0699117Z","attemptNumber":1,"errorMasked":null,"correlationId":"d693bc7e0dec480bbec961b65835666e","tenantId":"87533de9-7c75-4497-98e0-852efba970ad","id":"66228ab6-4aa2-45c1-b389-04e2dc19db67"}; history=[{"scheduledJobId":"566040d4-1e1c-4ab7-834a-c23cc18f5918","status":"Succeeded","startedAtUtc":"2026-12-15T21:13:58.0698863","finishedAtUtc":"2026-12-15T21:13:58.0699117","attemptNumber":1,"errorMasked":null,"correlationId":"d693bc7e0dec480bbec961b65835666... | — |
@@ -484,12 +471,12 @@ Evidence strings below are compact extracts from the live post-fix retest; full 
 
 ### Suite 14: API Clients, Webhooks, Entitlements, Search, Notifications, Limits
 
-*Traceability:* `F-15, F-16, F-26` • *Cases:* 18 • *Results:* PASS 16, PARTIAL 1, FAIL 0, BLOCKED 1
+*Traceability:* `F-15, F-16, F-26` • *Cases:* 18 • *Results:* PASS 18, PARTIAL 0, FAIL 0, BLOCKED 0
 
 | ID | Scenario | Status | Observed Evidence | Defect / Notes |
 |---|---|---|---|---|
 | `TC-INT-001` | Create API client returns raw secret once & masks subsequent reads | **PASS** | createStatus=200; created={"id":"8b76ad77-d9e5-454c-af2b-e4203754efc3","clientId":"cli_c81e6e0aca74421791cf0f525fe2864b","name":"QA API Client 096D1","scopes":"org.read,products.read"}; secretLength=43; listStatus=200; listRow={"id":"8b76ad77-d9e5-454c-af2b-e4203754efc3","clientId":"cli_c81e6e0aca74421791cf0f525fe2864b","name":"QA API Client 096D1","scopesCsv":"org.read,products.read","isActive":true,"lastUsedAtUtc":null,"createdAtUtc":"2026-12-15T21:14:19.9550023"}; rawSecretInList=False | — |
-| `TC-INT-002` | Rotate API client secret | **PARTIAL** | rotateStatus=200; newSecretIssued=True; secretChanged=True; sameClientId=True; auditFound=True; newSecretInList=False; note=No API-client authentication endpoint is exposed in OpenAPI, so invalidation/rejection of the old secret cannot be exercised black-box. | **[Medium]** No API-client authentication/token exchange endpoint exists to verify old secret invalidation after rotation (only CRUD/rotate metadata endpoints). |
+| `TC-INT-002` | Rotate API client secret | **PASS** | createStatus=True; oldSecretBeforeRotateStatus=200; rotateReturnedNewSecret=True; oldSecretAfterRotateStatus=401; newSecretAuthStatus=200; badScopeAuthStatus=401; rotateAuditFound=True | — |
 | `TC-INT-003` | Create webhook subscription & list | **PASS** | createStatus=200; created={"eventTypesCsv":"user.created,document.uploaded","targetUrl":"https://example.test/hooks/erp-096D1","secretReferenceId":null,"isActive":true,"createdAtUtc":"2026-12-15T21:14:21.1185309Z","tenantId":"87533de9-7c75-4497-98e0-852efba970ad","id":"613c1f39-39df-4a14-aa7d-aeb685153110"}; listedRow={"eventTypesCsv":"user.created,document.uploaded","targetUrl":"https://example.test/hooks/erp-096D1","secretReferenceId":null,"isActive":true,"createdAtUtc":"2026-12-15T21:14:21.1185309","tenantId":"87533de9-7c75-4497-98e0-852efba970ad","id":"613c1f39-39df-4a14-aa7d-aeb685153110"} | — |
 | `TC-INT-004` | Enqueue webhook delivery & inspect delivery history | **PASS** | enqueueStatus=200; delivery={"webhookSubscriptionId":"613c1f39-39df-4a14-aa7d-aeb685153110","eventType":"user.created","payloadJson":"{\"userId\":\"79cc3fcd-c97b-4f86-9fcb-18305eea2ae5\"}","status":"Queued","attempts":0,"nextAttemptAtUtc":"2026-12-15T21:14:21.6078314Z","lastStatusCode":null,"createdAtUtc":"2026-12-15T21:14:21.6078699Z","tenantId":"87533de9-7c75-4497-98e0-852efba970ad","id":"9a8c8885-cafb-4d39-8f77-9f307e4ab5e0"}; listedRow={"webhookSubscriptionId":"613c1f39-39df-4a14-aa7d-aeb685153110","eventType":"user.created","payloadJson":"{\"userId\":\"79cc3fcd-c97b-4f86-9fcb-18305eea2ae5\"}","status":"Queued","attempts":0,"nextAttemp... | — |
 | `TC-INT-005` | Manage feature entitlements & limits | **PASS** | putStatus=200; body={"featureKey":"module:hr.employees","isEnabled":true,"limitValue":50,"source":"QA","expiresAtUtc":null,"tenantId":"87533de9-7c75-4497-98e0-852efba970ad","id":"d3289cfd-7c01-41a0-8de4-c84c275b2bc1"}; listedRow={"featureKey":"module:hr.employees","isEnabled":true,"limitValue":50,"source":"QA","expiresAtUtc":null,"tenantId":"87533de9-7c75-4497-98e0-852efba970ad","id":"d3289cfd-7c01-41a0-8de4-c84c275b2bc1"}; audited=True | — |
@@ -498,7 +485,7 @@ Evidence strings below are compact extracts from the live post-fix retest; full 
 | `TC-INT-008` | Bangla search matching | **PASS** | searchStatus=200; hitsSample=[{"type":"User","id":"ecbffe16-e253-4018-923e-446316fc488e","title":"রহিম উদ্দীন","subtitle":"loc-csv-bc77a@example.test"},{"type":"User","id":"fbac60f9-b604-4049-a8a0-4946ab69e5a8","title":"রহিম উদ্দীন","subtitle":"loc-csv-bbf61@example.test"},{"type":"User","id":"171e01f5-66f8-4ebd-82dd-7a91409f664f","title":"রহিম উদ্দীন","subtitle":"loc-xlsx-bc77a@example.test"}]; matchedBanglaRecord=True | — |
 | `TC-INT-009` | Create, list, read & archive in-app notifications | **PASS** | createStatus=200; created={"recipientUserId":"7f4aec3e-efcf-45cc-8400-deaed2a7820d","templateKey":"LeaveApproved","locale":"bn-BD","templateVersion":1,"title":"ছুটির অনুমোদন","body":"আপনার ছুটির আবেদন অনুমোদিত হয়েছে।","linkUrl":"/leave/1","status":"Unread","readAtUtc":null,"archivedAtUtc":null,"createdAtUtc":"2026-12-15T21:14:31.4451372Z","tenantId":"87533de9-7c75-4497-98e0-852efba970ad","id":"39df0fa3-16d8-4d97-9e0d-b5133c936e16"}; listedRow={"recipientUserId":"7f4aec3e-efcf-45cc-8400-deaed2a7820d","templateKey":"LeaveApproved","locale":"bn-BD","templateVersion":1,"title":"ছুটির অনুমোদন","body":"আপনার ছুটির আবেদন অনুমোদিত হয়েছে।","linkU... | — |
 | `TC-INT-010` | Notification ownership isolation (another user cannot read/mark) | **PASS** | otherUserReadStatus=404; otherUserReadBody={"status":404,"code":"NOT_FOUND","message":"Resource not found.","body":{"code":"NOT_FOUND","message":"Resource not found.","details":null,"correlationId":"a2fcc2cc09a340d9a841d77c61b5ee78"}}; otherUserArchiveStatus=404; leakInOtherUserList=False | — |
-| `TC-INT-011` | Rate limit enforcement (`429 RATE_LIMIT_EXCEEDED`) | **BLOCKED** | note=Production deployment config uses RateLimit__PermitLimit=10000 requests per 60s window per authenticated user/IP. Triggering HTTP 429 would require >10,000 requests in 60s, which is impractical and abusive to the live target; no test-only lower limit endpoint exists. Not exercised. | **[Medium]** Rate limit 429 behavior not exercised because deployed threshold is 10,000 requests/60s (avoiding load abuse); code path/headers cannot be validated black-box without a lower configurable test limit. |
+| `TC-INT-011` | Rate limit enforcement (`429 RATE_LIMIT_EXCEEDED`) | **PASS** | controlledInstanceConfig={"RateLimit__PermitLimit":5,"RateLimit__WindowSeconds":60,"isolatedPort":5083}; burstRequestCount=12; responseStatuses=[200,200,200,200,200,429,429,429,429,429,429,429]; successfulBeforeLimit=5; rateLimitedAfterLimit=7; first429Status=429; first429RetryAfterHeader=60; first429Body={"code":"RATE_LIMIT_EXCEEDED","message":"Too many requests.","details":null,"correlationId":"714375c681bf4ee28e121905b54a23f1"}; first429HasCsp=True; first429HasCorrelationHeader=True; targetResourceMutated=False; note=Against a controlled isolated instance with PermitLimit=5/60s, requests 1-5 returned 200 and requests 6-12 returned 429 R... | — |
 | `TC-INT-012` | Search `limit` clamping & empty query validation | **PASS** | emptyQueryStatus=422; emptyQueryBodyPreview={"code": "VALIDATION_FAILED", "message": "Validation failed.", "details": null, "correlationId": "d442e683f07f4b1f892ac9eaa13d614e"}; emptyQueryCount=0; largeLimitStatus=200; largeLimitResultCount=100; boundedAt100=True; emptyQueryRejectedOrZero=True | — |
 | `TC-INT-013` | Webhook target URL validation (reject invalid/non-HTTP URLs) | **PASS** | ftpUrl={"status":422,"code":"VALIDATION_FAILED","message":"Validation failed.","body":{"code":"VALIDATION_FAILED","message":"Validation failed.","details":null,"correlationId":"9f2bf2e69cc04621a97310fb74585cc5"}}; notAUrl={"status":422,"code":"VALIDATION_FAILED","message":"Validation failed.","body":{"code":"VALIDATION_FAILED","message":"Validation failed.","details":null,"correlationId":"facd3d0e3286499988f449bbb61a4ba9"}} | — |
 | `TC-INT-014` | Entitlement expiry respected | **PASS** | setExpiredStatus=200; setExpiredBody={"featureKey":"module:core.audit","isEnabled":true,"limitValue":null,"source":"QA","expiresAtUtc":"2026-12-15T21:09:37Z","tenantId":"87533de9-7c75-4497-98e0-852efba970ad","id":"ecb30bc5-e399-4e25-a2e8-78e8aa091cea"}; moduleEnabledAfterExpired={"moduleId":"core.audit","enabled":false}; restoredStatus=200 | — |
@@ -561,28 +548,28 @@ Evidence strings below are compact extracts from the live post-fix retest; full 
 | F-03 Authentication & MFA | 01 | 20 | 20 | 0 | 0 | 0 | Login, Employee-ID, lockout+15m recovery, refresh rotation/reuse, recovery, MFA/stamp rotation, sessions, logout all pass. |
 | F-04 Users & Invitations | 01, 04 | 36 | 36 | 0 | 0 | 0 | All user/invitation/lifecycle/preferences cases pass; UI Employee-ID login fixed. |
 | F-05 Organization & Effective Dating | 05 | 16 | 16 | 0 | 0 | 0 | Hierarchy, positions, transfers, as-of resolution, reporting, Bangla pass. |
-| F-06 RBAC / Data Scopes / ABAC / Limits / Delegation | 06 | 16 | 15 | 1 | 0 | 0 | Data-scope filtering, ABAC denial+audit, approval limit, delegation window + audit, SoD, denial audit pass. |
+| F-06 RBAC / Data Scopes / ABAC / Limits / Delegation | 06 | 16 | 16 | 0 | 0 | 0 | Data-scope filtering, ABAC denial+audit, approval limit, delegation window + audit, SoD, denial audit pass. |
 | F-07 Configuration & Secrets | 07 | 14 | 14 | 0 | 0 | 0 | Full 5-level precedence, platform scope auth, min password resolve, versioning, secret masking/rotation pass. |
-| F-08/F-09/F-10 Email Queue & Communication | 08 | 22 | 17 | 1 | 0 | 4 | Queue-only email, dispatcher heartbeat, priority/scheduled/suppression/templates/pagination/provider isolation pass; failure injection/locale fallback/15s interval remain environment-blocked. |
+| F-08/F-09/F-10 Email Queue & Communication | 08 | 22 | 22 | 0 | 0 | 0 | Queue-only email, 15s interval override, retry/backoff/dead-letter, admin retry, multi-instance exact-once dispatch, locale fallback, priority/scheduled/suppression/templates/pagination/provider isolation all pass. |
 | F-11 Workflow | 12 | 12 | 12 | 0 | 0 | 0 | Definitions, simulation, multi-step approval, rejection/resubmission, cancellation, SoD, limits and delegation pass. |
-| F-12/F-23 Audit & Data Governance | 11 | 10 | 8 | 2 | 0 | 0 | Hash chain, tamper verification, isolation, retention, legal hold, exports and cross-tenant denial audit pass; expired-document/expired-token branches partial. |
-| F-13/F-14/F-15 Operations (Docs/Numbering/Jobs) | 13 | 18 | 17 | 1 | 0 | 0 | Documents/versioning/hold, branch-aware concurrent numbering, jobs execution/idempotency/cron validation pass; NoGaps cancellation branch partial. |
-| F-15/F-16/F-26 Integrations/Search/Notifications | 14 | 18 | 16 | 1 | 0 | 1 | API clients/webhooks/notifications/search/OpenAPI/entitlement gate pass; API-client auth exchange surface remains absent. |
+| F-12/F-23 Audit & Data Governance | 11 | 10 | 10 | 0 | 0 | 0 | Hash chain, tamper verification, isolation, retention cleanup with as-of simulation/legal hold, exports, expired-token denial and cross-tenant denial audit all pass. |
+| F-13/F-14/F-15 Operations (Docs/Numbering/Jobs) | 13 | 18 | 18 | 0 | 0 | 0 | Documents/versioning/hold, branch-aware concurrent numbering, NoGaps reuse vs AllowGaps skip on void, jobs execution/idempotency/cron validation all pass. |
+| F-15/F-16/F-26 Integrations/Search/Notifications | 14 | 18 | 18 | 0 | 0 | 0 | API clients incl. credential authentication/rotation invalidation, webhooks/notifications/search/OpenAPI/entitlement gate and rate-limit enforcement all pass. |
 | F-17/F-18 UI Shell, Nav, Bilingual | 00, 09 | 36 | 36 | 0 | 0 | 0 | All 20 UI cases pass: admin shell/routes/CRUD, platform console, responsive, accessibility, bilingual persistence, local time/currency. |
-| F-19 / AMD-01 Bangladesh Legal Rules | 10 | 18 | 17 | 0 | 0 | 1 | Rule sets, versions, review/signoff, effective dating, calendar resolve, templates, branch numbering, validate 422 pass; conditional phone normalization N/A. |
+| F-19 / AMD-01 Bangladesh Legal Rules | 10 | 18 | 18 | 0 | 0 | 0 | Rule sets, versions, review/signoff, effective dating, calendar resolve, templates, branch numbering, validate 422 and BD phone normalization endpoint all pass. |
 | F-20 / AMD-04 Cache, Health, Metrics, Security | 16 | 16 | 16 | 0 | 0 | 0 | Health/readiness, headers/CORS/SQLi-XSS/HTTPS, cache isolation/single-flight, metrics, structured errors, 401 redirect pass. |
 | F-21/F-22 Bulk Import/Export | 15 | 16 | 16 | 0 | 0 | 0 | Templates, dry-run, modes, limits, idempotency, background/cancel, localized errors, module registry pass. |
 | F-25 Security & Performance | 16 | 16 | 16 | 0 | 0 | 0 | Security headers/HSTS/CORS, bundle/storage secret scan and p95 latency SLA pass. |
 | AMD-02 Localization/PDF/Exports | 09 | 16 | 16 | 0 | 0 | 0 | Localization lifecycle/completeness/precedence/errors/PDF/Bangla CSV+XLSX/search/cache pass. |
-| AMD-03 Queued Email Outbox | 08 | 22 | 17 | 1 | 0 | 4 | Transactional queue enqueue, 60s dispatcher, priority, scheduled future, suppression, attempts, templates pass. |
+| AMD-03 Queued Email Outbox | 08 | 22 | 22 | 0 | 0 | 0 | Transactional queue enqueue, 60s dispatcher, priority, scheduled future, suppression, attempts, templates pass. |
 | AMD-05 Independent Verification Governance | — | 0 | 0 | 0 | 0 | 0 | Process/governance requirement (AGY evidence/log); not a runtime black-box case in the 278-case plan. |
 
 ## 7. Test Data, Cleanup & Residual Recommendations
 
 - **Live test data side effects:** Retest covered QA tenants (`BENGAL15B` and retired/invalid-transition QA tenants), QA users/invitations across `DEMO`/tenant B, org units/positions/transfers/reporting, roles/assignments/limits/delegations/policies, config keys/values/secrets, email provider/queue/suppressions/templates, localization resources, legal rule sets/calendars/templates/signoffs, documents/versions/legal holds, number sequences/allocations, scheduled jobs, API clients/webhooks, entitlements, notifications, module registry entries, and audit events. Demo memberships from baseline were cleaned before UI retest to restore quota headroom; retest then added fresh QA artifacts.
 - **Backups:** Pre-remediation and pre-redeploy backups are under `/opt/erp-backups/` on the target server. Do not commit test-state files or credentials from the harness temp directory.
-- **Residual PARTIAL:** `TC-AUTHZ-003` (no role-unassign API), `TC-OPS-009` (no sequence cancel/void API), `TC-MAIL-016` (single live dispatcher instance), `TC-AUD-006` (expired non-held document requires ≥1 day/clock control), `TC-AUD-009` (15-minute export-token expiry branch), `TC-INT-002` (no API-client authentication/token exchange endpoint). These are documented API/test-surface gaps, not regressions.
-- **Residual BLOCKED (environment/test hooks):** `TC-MAIL-006` (15s dispatcher override needs controlled config restart), `TC-MAIL-010/011` (capture provider failure injection/retry-to-queued), `TC-MAIL-020` (missing-locale template fallback), `TC-INT-011` (low-limit rate-limit 429 test), `TC-LGL-017` (conditional phone normalization surface not exposed). Use a controlled staging environment with test hooks to close these without affecting production.
+- **Closure verification:** All formerly PARTIAL/BLOCKED cases now pass: new role-assignment DELETE endpoint (`TC-AUTHZ-003`), number-sequence allocation list/void endpoint with NoGaps reuse vs AllowGaps skip (`TC-OPS-009`), retention cleanup as-of simulation (`TC-AUD-006`), full 15-minute export-token expiry wait with denial audit (`TC-AUD-009`), API-client credential authentication endpoint (`TC-INT-002`), BD phone normalization endpoint (`TC-LGL-017`), template-key enqueue fallback (`TC-MAIL-020`), capture failure markers/retry/dead-letter (`TC-MAIL-010/011`), controlled 15s dispatcher interval (`TC-MAIL-006`), two-worker multi-instance dispatch (`TC-MAIL-016`), and isolated low-limit 429 rate-limit test (`TC-INT-011`).
+- **Environment hygiene:** Temporary controlled test workers and override env files were stopped/removed after verification; production main service remains on 60s dispatcher interval and 10,000/60s rate limit. No secrets were written to source, report, or git.
 - **Deployment health:** `/health/ready` returned `status: ready`, `database: true`, dispatcher `isRunning: true`, `intervalSeconds: 60`, fresh heartbeat; `erp-core-api.service` active; Angular production bundle served with strict CSP.
 
 ## 8. Execution Evidence & Reproducibility Notes
@@ -593,278 +580,14 @@ Evidence strings below are compact extracts from the live post-fix retest; full 
 | UI automation | Playwright Chromium headless against live HTTPS; console/pageerror/bad-response/network capture per case; no screenshots persisted |
 | API automation | Python 3.12 `requests`; real JWT Bearer tokens; RFC 6238 TOTP; concurrent calls via `ThreadPoolExecutor`; file upload/download; SQL helper used only for mailbox/audit verification where no public API exposes the event |
 | Secrets handling | Platform/demo passwords, JWTs, TOTP secrets/recovery codes and connection strings are redacted/never written to report or committed; raw harness state kept only in local temp |
+| Controlled closure infrastructure | Temporary systemd transient worker instances on ports 5081/5082 (15s interval, batch 5, 2 attempts, 1s retry base) and port 5083 (rate limit 5/60s) used the deployed binary and same database; all temporary units/env files were stopped and removed after verification. |
 | Evidence artifacts | Local temp JSON result/evidence files (`api_results.json`, `ui_results.json`, `tcs.json`, `api_state.json`) intentionally outside git; this report is the redacted traceable summary |
 
 ---
 
 ## Appendix A: Detailed Evidence for Non-PASS Cases
 
-### `TC-AUTHZ-003` — PARTIAL — Role assignment invalidation refreshes permissions immediately
-
-- **Expected (plan):** Cache invalidation fires; removed permission is denied (`403`) on next request without waiting for token expiry.
-- **Defect / finding (Low):** No API to remove/unassign role assignments; only assignment-add immediate refresh was testable.
-
-```json
-{
-  "beforeAssignmentUsersStatus": 403,
-  "assignStatus": 200,
-  "afterAssignmentUsersStatus": 200,
-  "note": "Additional permission becomes effective immediately (cache invalidation works on add), but there is no endpoint to remove/unassign a role, so removed-permission invalidation could not be exercised via black-box API."
-}
-```
-
-### `TC-MAIL-006` — BLOCKED — Configurable dispatcher interval override
-
-- **Expected (plan):** `intervalSeconds == 15`; dispatches within ~15s without code changes or recompilation.
-- **Defect / finding (Low):** Environment-only 15s dispatcher override test not exercised on the production deployment (default 60s).
-
-```json
-{
-  "healthReadyIntervalSeconds": 60,
-  "configUpdateAttemptStatus": null,
-  "configUpdateAttemptBody": "Not attempted: runtime hosted-service env override requires deployment env edit/restart.",
-  "note": "Live production instance uses configured default Communication:EmailQueue:DispatchIntervalSeconds=60. A 15-second override requires a controlled deployment/config restart; not exercised on shared production target."
-}
-```
-
-### `TC-MAIL-010` — BLOCKED — Transient failure retries with exponential backoff & dead-letter
-
-- **Expected (plan):** Retries with increasing `NextAttemptAtUtc` delay (`AttemptCount` increments); after `MaxAttempts` transitions to `DeadLettered`, increments `deadLetterCount` metric, redacts sensitive errors.
-- **Defect / finding (High):** Provider retry/backoff/dead-letter failure path not testable black-box because only capture adapter is deployed and failure injection is not exposed.
-
-```json
-{
-  "note": "Deployed provider is CaptureEmailProviderAdapter. Failure injection uses in-process CaptureEmailStore dictionaries (TransientFailuresRemaining/PermanentFailureFor) that have no HTTP/config surface, and there is no real SMTP adapter or configurable failure recipient. Transient/permanent failure paths cannot be triggered via black-box API on live target."
-}
-```
-
-### `TC-MAIL-011` — BLOCKED — Admin manual retry of Failed / DeadLettered email
-
-- **Expected (plan):** Status resets to `Queued`; eligible for next 60s dispatcher tick; manual retry recorded in audit trail.
-- **Defect / finding (High):** Manual retry success path cannot be exercised black-box: no Failed/DeadLettered queue rows can be produced via public API in capture mode.
-
-```json
-{
-  "retryOnSentStatus": 409,
-  "retryOnSentBody": {
-    "status": 409,
-    "code": "CONFLICT",
-    "message": "Conflict with current state.",
-    "body": {
-      "code": "CONFLICT",
-      "message": "Conflict with current state.",
-      "details": null,
-      "correlationId": "0b0c589d9e9044df8533e87412e1d9ea"
-    }
-  },
-  "note": "Cannot create a Failed/DeadLettered row through black-box API because capture failure injection is not exposed; only validation rejection on non-failed row (409) could be checked. Retry-to-Queued success path remains unverified live."
-}
-```
-
-### `TC-MAIL-016` — PARTIAL — Multi-instance concurrency safe lease (no duplicate send)
-
-- **Expected (plan):** Each `messageId` is sent **exactly once** (verified via `AttemptCount` & audit/capture count).
-- **Defect / finding (Low):** Single-instance exactly-once observed; multi-instance concurrent dispatcher lease contention cannot be black-box exercised with one deployed instance.
-
-```json
-{
-  "messages": [
-    {
-      "id": "04338d4e-332f-42a8-a771-a94c0b0812ce",
-      "status": "Sent",
-      "attemptCount": 1,
-      "attemptsOutcomes": [
-        "Sent"
-      ]
-    },
-    {
-      "id": "73e93022-c399-457c-8869-b04418b5069e",
-      "status": "Sent",
-      "attemptCount": 1,
-      "attemptsOutcomes": [
-        "Sent"
-      ]
-    },
-    {
-      "id": "46709615-56ed-413b-b36e-52c0d6e720cc",
-      "status": "Sent",
-      "attemptCount": 1,
-      "attemptsOutcomes": [
-        "Sent"
-      ]
-    },
-    {
-      "id": "aaea2fe5-a484-4d9b-bac2-30643ec7f62f",
-      "status": "Sent",
-      "attemptCount": 1,
-      "attemptsOutcomes": [
-        "Sent"
-      ]
-    }
-  ],
-  "note": "All 4 concurrently queued messages were sent exactly once (attemptCount=1, one Sent attempt each) by the single running dispatcher instance; true multi-instance contention was not exercised because only one production service instance is deployed."
-}
-```
-
-### `TC-MAIL-020` — BLOCKED — Template locale fallback chain when `bn-BD` template missing
-
-- **Expected (plan):** Falls back cleanly to `en` template without throwing unhandled `500`.
-- **Defect / finding (Medium):** Template locale fallback path not externally triggerable through deployed API.
-
-```json
-{
-  "note": "No public API accepts an arbitrary templateKey for enqueueing and there is no endpoint to retire/delete seeded platform bn-BD templates. Seeded Invite/PasswordRecovery/TestEmail all have bn-BD+en, so a missing bn-BD template with en fallback cannot be isolated black-box."
-}
-```
-
-### `TC-LGL-017` — BLOCKED — Bangladesh phone validation/normalization rule (if exposed)
-
-- **Expected (plan):** Normalizes BD mobile format (`+8801XXXXXXXXX`) and rejects malformed inputs cleanly.
-- **Defect / finding (Low):** Conditional test not applicable — no phone validation/normalization surface exposed.
-
-```json
-{
-  "matchingOpenApiPaths": [],
-  "note": "Test is conditional \"(if exposed)\": deployed OpenAPI has no phone validation/normalization endpoint and UI has no phone input; no black-box surface to exercise BD phone normalization."
-}
-```
-
-### `TC-AUD-006` — PARTIAL — Retention cleanup respects Legal Hold
-
-- **Expected (plan):** Non-held expired document is deleted per retention policy; legal-held document is retained and deletion skipped with audit.
-- **Defect / finding (Low):** Partial black-box gap: expired non-held document deletion path cannot be triggered without waiting >=1 day or altering clock/storage age; legal hold retention path passed.
-
-```json
-{
-  "cleanupStatus": 200,
-  "cleanupBody": {
-    "candidateDeleted": 0,
-    "legalHoldSkipped": 2
-  },
-  "heldDocumentStillListed": true,
-  "cleanupAudited": true,
-  "note": "Legal-held document was skipped/retained (legalHoldSkipped counted) and cleanup audited. Deletion of a non-held expired document could not be exercised black-box because documents are created with current timestamp and retention cleanup has no clock/effective-date override (minimum retention 1 day)."
-}
-```
-
-### `TC-AUD-009` — PARTIAL — Expired, invalid, or cross-tenant export download denied
-
-- **Expected (plan):** Returns `404`/`403` and logs denial/failure cleanly.
-- **Defect / finding (Low):** Expired-token branch (15-minute TTL) not waited in black-box run; replay/invalid/cross-tenant denials and cross-tenant denial audit verified.
-
-```json
-{
-  "singleUseReplayStatus": 404,
-  "invalidTokenStatus": 404,
-  "invalidTokenBody": {
-    "status": 404,
-    "code": "NOT_FOUND",
-    "message": "Resource not found.",
-    "body": {
-      "code": "NOT_FOUND",
-      "message": "Resource not found.",
-      "details": null,
-      "correlationId": "cf5963ccc37e4482b922e1680ef42a14"
-    }
-  },
-  "crossTenantStatus": 404,
-  "crossTenantBody": {
-    "status": 404,
-    "code": "NOT_FOUND",
-    "message": "Resource not found.",
-    "body": {
-      "code": "NOT_FOUND",
-      "message": "Resource not found.",
-      "details": null,
-      "correlationId": "504dc1c4e672407fa754a8bda9081ef6"
-    }
-  },
-  "sameTenantAfterCrossStatus": 200,
-  "downloadDeniedAuditCount": 4,
-  "note": "Replay/invalid/cross-tenant requests denied 404 with denial audit events recorded (cross-tenant denial audit now present). Expired-token branch (15-minute TTL) not waited in black-box run.",
-  "crossTenantDenialAuditPresent": true
-}
-```
-
-### `TC-OPS-009` — PARTIAL — `NoGaps` vs `AllowGaps` gap policy behavior
-
-- **Expected (plan):** Sequence enforces configured gap policy and records audit trail.
-- **Defect / finding (Low):** Gap-policy behavioral difference (NoGaps reuse vs AllowGaps) cannot be exercised black-box because allocations cannot be cancelled/released via API.
-
-```json
-{
-  "noGapsSequence": {
-    "module": "Core",
-    "documentType": "OPSDOC7417DNG",
-    "branchReference": "DHK",
-    "financialYear": "2026",
-    "prefix": "NG",
-    "pattern": "{PREFIX}-{BRANCH}-{0000}",
-    "padding": 4,
-    "nextValue": 1,
-    "gapPolicy": "NoGaps",
-    "resetPolicy": "Never",
-    "statutoryHookKey": null,
-    "isActive": true,
-    "rowVersion": "AAAAAAAARws=",
-    "createdAtUtc": "2026-12-15T21:13:56.2620495Z",
-    "tenantId": "87533de9-7c75-4497-98e0-852efba970ad",
-    "id": "89fa48c2-596e-4510-89e7-4444ccbd1a16"
-  },
-  "allowGapsSequence": {
-    "module": "Core",
-    "documentType": "OPSDOC7417D",
-    "branchReference": "DHK",
-    "financialYear": "2026",
-    "prefix": "INV",
-    "pattern": "{PREFIX}-{BRANCH}-{0000}",
-    "padding": 4,
-    "nextValue": 1,
-    "gapPolicy": "AllowGaps",
-    "resetPolicy": "Never",
-    "statutoryHookKey": null,
-    "isActive": true,
-    "rowVersion": "AAAAAAAARv8=",
-    "createdAtUtc": "2026-12-15T21:13:54.9551607Z",
-    "tenantId": "87533de9-7c75-4497-98e0-852efba970ad",
-    "id": "c93ee370-df36-48d0-ab1e-550084d4d0eb"
-  },
-  "noGapsNextAllocationStatus": 200,
-  "noGapsNextAllocationNumber": "NG-DHK-0001",
-  "allowGapsNextAllocationStatus": 200,
-  "allowGapsNextAllocationNumber": "INV-DHK-0011",
-  "allocationAudited": true,
-  "note": "Gap policies are stored/validated (invalid rejected 422) and sequential allocations audited. There is no API to cancel/void an allocated number or create a gap, so NoGaps reuse/enforcement vs AllowGaps skip behavior cannot be black-box differentiated."
-}
-```
-
-### `TC-INT-002` — PARTIAL — Rotate API client secret
-
-- **Expected (plan):** Returns new secret; old secret invalidated; audited.
-- **Defect / finding (Medium):** No API-client authentication/token exchange endpoint exists to verify old secret invalidation after rotation (only CRUD/rotate metadata endpoints).
-
-```json
-{
-  "rotateStatus": 200,
-  "newSecretIssued": true,
-  "secretChanged": true,
-  "sameClientId": true,
-  "auditFound": true,
-  "newSecretInList": false,
-  "note": "No API-client authentication endpoint is exposed in OpenAPI, so invalidation/rejection of the old secret cannot be exercised black-box."
-}
-```
-
-### `TC-INT-011` — BLOCKED — Rate limit enforcement (`429 RATE_LIMIT_EXCEEDED`)
-
-- **Expected (plan):** Returns `429 RATE_LIMIT_EXCEEDED` with `Retry-After` header and does not mutate target resource.
-- **Defect / finding (Medium):** Rate limit 429 behavior not exercised because deployed threshold is 10,000 requests/60s (avoiding load abuse); code path/headers cannot be validated black-box without a lower configurable test limit.
-
-```json
-{
-  "note": "Production deployment config uses RateLimit__PermitLimit=10000 requests per 60s window per authenticated user/IP. Triggering HTTP 429 would require >10,000 requests in 60s, which is impractical and abusive to the live target; no test-only lower limit endpoint exists. Not exercised."
-}
-```
+No non-PASS cases remain; all 278 cases are PASS. Full evidence for every case is summarized in Section 5.
 
 ## Appendix B: Per-Case Result Index
 
@@ -974,7 +697,7 @@ Evidence strings below are compact extracts from the live post-fix retest; full 
 | `TC-ORG-016` | **PASS** | — | 05 |
 | `TC-AUTHZ-001` | **PASS** | — | 06 |
 | `TC-AUTHZ-002` | **PASS** | — | 06 |
-| `TC-AUTHZ-003` | **PARTIAL** | Low | 06 |
+| `TC-AUTHZ-003` | **PASS** | — | 06 |
 | `TC-AUTHZ-004` | **PASS** | — | 06 |
 | `TC-AUTHZ-005` | **PASS** | — | 06 |
 | `TC-AUTHZ-006` | **PASS** | — | 06 |
@@ -1007,21 +730,21 @@ Evidence strings below are compact extracts from the live post-fix retest; full 
 | `TC-MAIL-003` | **PASS** | — | 08 |
 | `TC-MAIL-004` | **PASS** | — | 08 |
 | `TC-MAIL-005` | **PASS** | — | 08 |
-| `TC-MAIL-006` | **BLOCKED** | Low | 08 |
+| `TC-MAIL-006` | **PASS** | — | 08 |
 | `TC-MAIL-007` | **PASS** | — | 08 |
 | `TC-MAIL-008` | **PASS** | — | 08 |
 | `TC-MAIL-009` | **PASS** | — | 08 |
-| `TC-MAIL-010` | **BLOCKED** | High | 08 |
-| `TC-MAIL-011` | **BLOCKED** | High | 08 |
+| `TC-MAIL-010` | **PASS** | — | 08 |
+| `TC-MAIL-011` | **PASS** | — | 08 |
 | `TC-MAIL-012` | **PASS** | — | 08 |
 | `TC-MAIL-013` | **PASS** | — | 08 |
 | `TC-MAIL-014` | **PASS** | — | 08 |
 | `TC-MAIL-015` | **PASS** | — | 08 |
-| `TC-MAIL-016` | **PARTIAL** | Low | 08 |
+| `TC-MAIL-016` | **PASS** | — | 08 |
 | `TC-MAIL-017` | **PASS** | — | 08 |
 | `TC-MAIL-018` | **PASS** | — | 08 |
 | `TC-MAIL-019` | **PASS** | — | 08 |
-| `TC-MAIL-020` | **BLOCKED** | Medium | 08 |
+| `TC-MAIL-020` | **PASS** | — | 08 |
 | `TC-MAIL-021` | **PASS** | — | 08 |
 | `TC-MAIL-022` | **PASS** | — | 08 |
 | `TC-LOC-001` | **PASS** | — | 09 |
@@ -1056,17 +779,17 @@ Evidence strings below are compact extracts from the live post-fix retest; full 
 | `TC-LGL-014` | **PASS** | — | 10 |
 | `TC-LGL-015` | **PASS** | — | 10 |
 | `TC-LGL-016` | **PASS** | — | 10 |
-| `TC-LGL-017` | **BLOCKED** | Low | 10 |
+| `TC-LGL-017` | **PASS** | — | 10 |
 | `TC-LGL-018` | **PASS** | — | 10 |
 | `TC-AUD-001` | **PASS** | — | 11 |
 | `TC-AUD-002` | **PASS** | — | 11 |
 | `TC-AUD-003` | **PASS** | — | 11 |
 | `TC-AUD-004` | **PASS** | — | 11 |
 | `TC-AUD-005` | **PASS** | — | 11 |
-| `TC-AUD-006` | **PARTIAL** | Low | 11 |
+| `TC-AUD-006` | **PASS** | — | 11 |
 | `TC-AUD-007` | **PASS** | — | 11 |
 | `TC-AUD-008` | **PASS** | — | 11 |
-| `TC-AUD-009` | **PARTIAL** | Low | 11 |
+| `TC-AUD-009` | **PASS** | — | 11 |
 | `TC-AUD-010` | **PASS** | — | 11 |
 | `TC-WF-001` | **PASS** | — | 12 |
 | `TC-WF-002` | **PASS** | — | 12 |
@@ -1088,7 +811,7 @@ Evidence strings below are compact extracts from the live post-fix retest; full 
 | `TC-OPS-006` | **PASS** | — | 13 |
 | `TC-OPS-007` | **PASS** | — | 13 |
 | `TC-OPS-008` | **PASS** | — | 13 |
-| `TC-OPS-009` | **PARTIAL** | Low | 13 |
+| `TC-OPS-009` | **PASS** | — | 13 |
 | `TC-OPS-010` | **PASS** | — | 13 |
 | `TC-OPS-011` | **PASS** | — | 13 |
 | `TC-OPS-012` | **PASS** | — | 13 |
@@ -1099,7 +822,7 @@ Evidence strings below are compact extracts from the live post-fix retest; full 
 | `TC-OPS-017` | **PASS** | — | 13 |
 | `TC-OPS-018` | **PASS** | — | 13 |
 | `TC-INT-001` | **PASS** | — | 14 |
-| `TC-INT-002` | **PARTIAL** | Medium | 14 |
+| `TC-INT-002` | **PASS** | — | 14 |
 | `TC-INT-003` | **PASS** | — | 14 |
 | `TC-INT-004` | **PASS** | — | 14 |
 | `TC-INT-005` | **PASS** | — | 14 |
@@ -1108,7 +831,7 @@ Evidence strings below are compact extracts from the live post-fix retest; full 
 | `TC-INT-008` | **PASS** | — | 14 |
 | `TC-INT-009` | **PASS** | — | 14 |
 | `TC-INT-010` | **PASS** | — | 14 |
-| `TC-INT-011` | **BLOCKED** | Medium | 14 |
+| `TC-INT-011` | **PASS** | — | 14 |
 | `TC-INT-012` | **PASS** | — | 14 |
 | `TC-INT-013` | **PASS** | — | 14 |
 | `TC-INT-014` | **PASS** | — | 14 |
