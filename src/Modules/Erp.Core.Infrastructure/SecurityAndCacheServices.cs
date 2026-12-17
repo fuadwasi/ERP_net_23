@@ -3,7 +3,6 @@ using System.Security.Cryptography;
 using System.Text;
 using Erp.Application;
 using Erp.Domain.Entities;
-using Erp.Infrastructure.Persistence;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

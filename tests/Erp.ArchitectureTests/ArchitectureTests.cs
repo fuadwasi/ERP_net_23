@@ -90,7 +90,7 @@ public class ArchitectureTests
             Assert.DoesNotContain("MemoryCacheEntryOptions", text);
         }
         // caching implementation itself contains IMemoryCache confinement
-        Assert.Contains("IMemoryCache", File.ReadAllText(Path.Combine(RepoRoot(), "src/Erp.Infrastructure/Services/SecurityAndCacheServices.cs")));
+        Assert.Contains("IMemoryCache", File.ReadAllText(Path.Combine(RepoRoot(), "src/Modules/Erp.Core.Infrastructure/SecurityAndCacheServices.cs")));
     }
 
     [Fact]

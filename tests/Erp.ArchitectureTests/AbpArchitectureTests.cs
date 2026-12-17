@@ -115,4 +115,32 @@ public class AbpArchitectureTests
             }
         }
     }
+
+    [Fact]
+    public void Abp_WhenInfrastructureServicesInspected_LiveInCapabilityInfrastructureModules()
+    {
+        var migratedInfrastructure = new Dictionary<string, string[]>
+        {
+            ["Core.Infrastructure"] = ["SecurityAndCacheServices.cs"],
+            ["Communication.Infrastructure"] = ["EmailInfrastructure.cs", "ErpEmailDispatchWorker.cs"],
+            ["Documents.Infrastructure"] = ["LocalDocumentStorage.cs"],
+            ["Operations.Infrastructure"] = ["ImportExportAndQueueServices.cs"],
+            ["Localization.Infrastructure"] = ["QuestPdfRenderer.cs"]
+        };
+        foreach (var (name, files) in migratedInfrastructure)
+        {
+            var projectPath = Path.Combine(RepoRoot(), "src", "Modules", $"Erp.{name}", $"Erp.{name}.csproj");
+            Assert.True(File.Exists(projectPath), $"Missing infrastructure module project Erp.{name}");
+            foreach (var file in files)
+            {
+                Assert.True(File.Exists(Path.Combine(RepoRoot(), "src", "Modules", $"Erp.{name}", file)));
+                Assert.False(File.Exists(Path.Combine(RepoRoot(), "src", "Erp.Infrastructure", "Services", file)));
+            }
+        }
+        var registration = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Erp.Infrastructure", "ServiceCollectionExtensions.cs"));
+        Assert.DoesNotContain("AddSingleton<EmailDispatcher>", registration);
+        Assert.DoesNotContain("AddSingleton<ICacheService, MemoryCacheService>", registration);
+        Assert.DoesNotContain("AddSingleton<IDocumentStorage, LocalDocumentStorage>", registration);
+        Assert.DoesNotContain("AddSingleton<IPdfRenderer, QuestPdfRenderer>", registration);
+    }
 }

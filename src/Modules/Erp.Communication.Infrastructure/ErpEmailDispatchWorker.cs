@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Volo.Abp.BackgroundWorkers;
 using Volo.Abp.Threading;
 
-namespace Erp.Infrastructure;
+namespace Erp.Modules.Communication.Infrastructure;
 
 /// <summary>
 /// ABP periodic background worker adapter for the queue-only email outbox.

@@ -23,6 +23,11 @@
   <ItemGroup>
     <ProjectReference Include="..\Erp.Application\Erp.Application.csproj" />
     <ProjectReference Include="..\Erp.Infrastructure\Erp.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Core.Infrastructure\Erp.Core.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Communication.Infrastructure\Erp.Communication.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Documents.Infrastructure\Erp.Documents.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Operations.Infrastructure\Erp.Operations.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Localization.Infrastructure\Erp.Localization.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

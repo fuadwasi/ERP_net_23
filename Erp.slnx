@@ -30,6 +30,11 @@
     <Project Path="src/Modules/Erp.Localization.Application/Erp.Localization.Application.csproj" />
     <Project Path="src/Modules/Erp.Legal.Application/Erp.Legal.Application.csproj" />
     <Project Path="src/Modules/Erp.Platform.Application/Erp.Platform.Application.csproj" />
+    <Project Path="src/Modules/Erp.Core.Infrastructure/Erp.Core.Infrastructure.csproj" />
+    <Project Path="src/Modules/Erp.Communication.Infrastructure/Erp.Communication.Infrastructure.csproj" />
+    <Project Path="src/Modules/Erp.Documents.Infrastructure/Erp.Documents.Infrastructure.csproj" />
+    <Project Path="src/Modules/Erp.Operations.Infrastructure/Erp.Operations.Infrastructure.csproj" />
+    <Project Path="src/Modules/Erp.Localization.Infrastructure/Erp.Localization.Infrastructure.csproj" />
     <Project Path="src/Modules/Erp.Tenancy.Application/Erp.Tenancy.Application.csproj" />
     <Project Path="src/Modules/Erp.Identity.Application/Erp.Identity.Application.csproj" />
     <Project Path="src/Modules/Erp.Organization.Application/Erp.Organization.Application.csproj" />

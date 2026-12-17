@@ -1,6 +1,11 @@
 using System.IdentityModel.Tokens.Jwt;
 using Erp.Application;
 using Erp.Infrastructure;
+using Erp.Modules.Core.Infrastructure;
+using Erp.Modules.Communication.Infrastructure;
+using Erp.Modules.Documents.Infrastructure;
+using Erp.Modules.Operations.Infrastructure;
+using Erp.Modules.Localization.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Volo.Abp.AspNetCore.Mvc;
@@ -21,7 +26,12 @@ namespace Erp.Api;
     typeof(AbpAutofacModule),
     typeof(AbpAspNetCoreMvcModule),
     typeof(AbpAspNetCoreMultiTenancyModule),
-    typeof(ErpInfrastructureModule))]
+    typeof(ErpInfrastructureModule),
+    typeof(ErpCoreInfrastructureModule),
+    typeof(ErpCommunicationInfrastructureModule),
+    typeof(ErpDocumentsInfrastructureModule),
+    typeof(ErpOperationsInfrastructureModule),
+    typeof(ErpLocalizationInfrastructureModule))]
 public sealed class ErpApiModule : AbpModule
 {
     public override void ConfigureServices(ServiceConfigurationContext context)

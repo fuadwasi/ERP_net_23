@@ -1,6 +1,5 @@
 using Erp.Application;
 using Erp.Infrastructure.Persistence;
-using Erp.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,29 +23,9 @@ public static class ServiceCollectionExtensions
             options.AddInterceptors(new TenantSessionContextInterceptor(tenantContext));
         });
         services.AddMemoryCache();
-        services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<IDatabaseHealthService, DatabaseHealthService>();
-        services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
-        services.AddSingleton<ISecretProtector, AesSecretProtector>();
-        services.AddSingleton<ISecretStore, InMemorySecretStore>();
-        services.AddSingleton<IMfaTestCodePolicy, MfaTestCodePolicy>();
-        services.AddSingleton<CacheVersionTracker>();
-        services.AddSingleton<ICacheService, MemoryCacheService>();
-        services.AddSingleton<CaptureEmailStore>();
-        services.AddSingleton<IEmailQueueOptions, EmailQueueOptions>();
-        services.AddSingleton<IEmailQueueMetrics, EmailQueueMetrics>();
-        services.AddSingleton<IEmailProviderAdapter, CaptureEmailProviderAdapter>();
-        services.AddSingleton<EmailDispatcher>();
-        services.AddSingleton<IEmailDispatcher>(sp => sp.GetRequiredService<EmailDispatcher>());
-        services.AddSingleton<ILocaleFormatter, LocaleFormatter>();
-        services.AddSingleton<IDocumentStorage, LocalDocumentStorage>();
-        services.AddSingleton<IImportExportCodec, ImportExportCodec>();
-        services.AddSingleton<IBackgroundTaskQueue, InMemoryBackgroundTaskQueue>();
-        services.AddSingleton<IPdfRenderer, QuestPdfRenderer>();
-        services.AddHostedService<ImportBackgroundService>();
 
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
-        services.AddScoped<ICacheInvalidationService, CacheInvalidationService>();
         services.AddScoped<ITenantRepository, TenantRepository>();
         services.AddScoped<IPlanRepository, PlanRepository>();
         services.AddScoped<ITenantDomainRepository, TenantDomainRepository>();
@@ -95,7 +74,6 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ISearchRepository, SearchRepository>();
 
         services.AddScoped<IAuditService, AuditService>();
-        services.AddScoped<ICacheInvalidationService, CacheInvalidationService>();
         services.AddScoped<TenantService>();
         services.AddScoped<AuthService>();
         services.AddScoped<AccountService>();
