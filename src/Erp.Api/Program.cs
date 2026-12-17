@@ -4,6 +4,7 @@ using Erp.Api;
 using Erp.Application;
 using Erp.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -69,6 +70,10 @@ builder.Services.AddRateLimiter(options =>
 await builder.AddApplicationAsync<ErpApiModule>();
 var app = builder.Build();
 await app.InitializeApplicationAsync();
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+});
 app.UseMiddleware<ApiExceptionMiddleware>();
 app.UseMiddleware<RequestObservabilityMiddleware>();
 app.UseMiddleware<SecurityHeadersMiddleware>();

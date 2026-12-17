@@ -184,6 +184,8 @@ public class ArchitectureTests
         Assert.Contains("OpenIddictConstants", pipeline);
         Assert.Contains("/connect/token", pipeline);
         Assert.Contains("/.well-known/openid-configuration", pipeline);
+        var program = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Erp.Api", "Program.cs"));
+        Assert.Contains("UseForwardedHeaders", program);
         Assert.Contains("svc.RevokeByRefreshTokenAsync(", adapter);
         Assert.Contains("/connect/revocation", adapter);
         // The adapter and pipeline must not reimplement credential verification or MFA logic.
