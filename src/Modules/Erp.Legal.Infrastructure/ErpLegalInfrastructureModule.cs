@@ -1,5 +1,6 @@
 using Erp.Application;
 using Erp.Infrastructure;
+using Erp.Infrastructure.Persistence;
 using Erp.Modules.Legal;
 using Erp.Modules.Legal.Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +22,7 @@ public sealed class ErpLegalInfrastructureModule : AbpModule
 
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
+        context.Services.AddSingleton<IErpModelConfiguration, LegalModelConfiguration>();
         context.Services.AddScoped<ILegalRepository, LegalRepository>();
     }
 }

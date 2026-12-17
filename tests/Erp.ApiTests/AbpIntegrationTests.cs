@@ -428,6 +428,28 @@ public class AbpIntegrationTests
     }
 
     [Fact]
+    public void Abp_WhenDbContextModelBuilt_ModuleModelConfigurationsProvideEntityIndexesAndKeys()
+    {
+        using var scope = _fx.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+        var user = db.Model.FindEntityType(typeof(User));
+        Assert.NotNull(user);
+        Assert.Contains(user!.GetIndexes(), i => i.IsUnique && i.Properties.Any(p => p.Name == nameof(User.NormalizedEmail)));
+        var emailQueue = db.Model.FindEntityType(typeof(EmailQueueMessage));
+        Assert.NotNull(emailQueue);
+        Assert.Contains(emailQueue!.GetIndexes(), i => i.Properties.Any(p => p.Name == nameof(EmailQueueMessage.Status)));
+        var audit = db.Model.FindEntityType(typeof(AuditEvent));
+        Assert.NotNull(audit);
+        Assert.Contains(audit!.GetIndexes(), i => i.Properties.Any(p => p.Name == nameof(AuditEvent.SequenceNumber)));
+        var rolePermission = db.Model.FindEntityType(typeof(RolePermission));
+        Assert.NotNull(rolePermission);
+        Assert.Contains(rolePermission!.GetKeys(), k => k.Properties.Count == 2);
+        var discovered = ErpModelConfigurationDiscovery.Discover();
+        Assert.True(discovered.Count >= 10);
+        Assert.Contains(discovered, c => c.GetType().Name == "IdentityModelConfiguration");
+    }
+
+    [Fact]
     public async Task FreshSeed_WhenProvisioned_ContainsDeterministicDemoTenantsAndModuleSamples()
     {
         using var scope = _fx.CreateScope();

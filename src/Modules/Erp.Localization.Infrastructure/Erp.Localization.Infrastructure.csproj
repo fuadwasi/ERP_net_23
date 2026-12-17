@@ -4,6 +4,7 @@
     <ProjectReference Include="..\..\Erp.Application.Contracts\Erp.Application.Contracts.csproj" />
     <ProjectReference Include="..\..\Erp.Infrastructure\Erp.Infrastructure.csproj" />
     <ProjectReference Include="..\Erp.Localization\Erp.Localization.csproj" />
+    <ProjectReference Include="..\Erp.Communication\Erp.Communication.csproj" />
   </ItemGroup>
 
   <ItemGroup>

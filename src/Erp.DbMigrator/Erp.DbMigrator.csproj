@@ -10,6 +10,18 @@
   <ItemGroup>
     <ProjectReference Include="..\Erp.Infrastructure\Erp.Infrastructure.csproj" />
     <ProjectReference Include="..\Modules\Erp.Core.Infrastructure\Erp.Core.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Audit.Infrastructure\Erp.Audit.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Identity.Infrastructure\Erp.Identity.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Communication.Infrastructure\Erp.Communication.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Documents.Infrastructure\Erp.Documents.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Operations.Infrastructure\Erp.Operations.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Localization.Infrastructure\Erp.Localization.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Tenancy.Infrastructure\Erp.Tenancy.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Organization.Infrastructure\Erp.Organization.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Configuration.Infrastructure\Erp.Configuration.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Workflow.Infrastructure\Erp.Workflow.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Legal.Infrastructure\Erp.Legal.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Integrations.Infrastructure\Erp.Integrations.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

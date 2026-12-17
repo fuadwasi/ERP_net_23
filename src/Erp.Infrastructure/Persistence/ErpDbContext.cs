@@ -10,10 +10,15 @@ namespace Erp.Infrastructure.Persistence;
 public sealed class ErpDbContext : DbContext
 {
     private readonly ITenantContext _tenantContext;
+    private readonly IReadOnlyList<IErpModelConfiguration> _moduleConfigurations;
 
-    public ErpDbContext(DbContextOptions<ErpDbContext> options, ITenantContext tenantContext) : base(options)
+    public ErpDbContext(
+        DbContextOptions<ErpDbContext> options,
+        ITenantContext tenantContext,
+        IEnumerable<IErpModelConfiguration>? moduleConfigurations = null) : base(options)
     {
         _tenantContext = tenantContext;
+        _moduleConfigurations = moduleConfigurations?.ToList() ?? new List<IErpModelConfiguration>();
     }
 
     public DbSet<Tenant> Tenants => Set<Tenant>();
@@ -92,36 +97,8 @@ public sealed class ErpDbContext : DbContext
                     method.MakeGenericMethod(clr).Invoke(this, [modelBuilder]);
             }
         }
-        modelBuilder.Entity<RolePermission>().HasKey(x => new { x.RoleId, x.PermissionId });
-        modelBuilder.Entity<EmailQueueMessage>().Property(x => x.RowVersion).IsRowVersion();
-        modelBuilder.Entity<NumberSequence>().Property(x => x.RowVersion).IsRowVersion();
-        modelBuilder.Entity<Tenant>().HasIndex(x => x.Code).IsUnique();
-        modelBuilder.Entity<Plan>().HasIndex(x => x.Code).IsUnique();
-        modelBuilder.Entity<TenantDomain>().HasIndex(x => x.Domain).IsUnique();
-        modelBuilder.Entity<User>().HasIndex(x => x.NormalizedEmail).IsUnique();
-        modelBuilder.Entity<User>().HasIndex(x => x.EmployeeId);
-        modelBuilder.Entity<PasswordRecoveryToken>().HasIndex(x => x.TokenHash).IsUnique();
-        modelBuilder.Entity<UserSession>().HasIndex(x => x.RefreshTokenHash).IsUnique();
-        modelBuilder.Entity<TenantMembership>().HasIndex(x => new { x.TenantId, x.UserId }).IsUnique();
-        modelBuilder.Entity<TenantMembership>().HasIndex(x => new { x.TenantId, x.EmployeeReference });
-        modelBuilder.Entity<Invitation>().HasIndex(x => x.TokenHash).IsUnique();
-        modelBuilder.Entity<Role>().HasIndex(x => new { x.TenantId, x.Code }).IsUnique();
-        modelBuilder.Entity<Permission>().HasIndex(x => x.Code).IsUnique();
-        modelBuilder.Entity<OrganizationUnit>().HasIndex(x => new { x.TenantId, x.Code }).IsUnique();
-        modelBuilder.Entity<Position>().HasIndex(x => new { x.TenantId, x.Code }).IsUnique();
-        modelBuilder.Entity<ConfigurationDefinition>().HasIndex(x => x.Key).IsUnique();
-        modelBuilder.Entity<EmailQueueMessage>().HasIndex(x => new { x.Status, x.AvailableAtUtc, x.Priority, x.ScheduledForUtc });
-        modelBuilder.Entity<EmailQueueMessage>().HasIndex(x => new { x.TenantId, x.IdempotencyKey });
-        modelBuilder.Entity<NotificationTemplate>().HasIndex(x => new { x.TenantId, x.Module, x.TemplateKey, x.Locale, x.Version }).IsUnique();
-        modelBuilder.Entity<LocalizationResource>().HasIndex(x => new { x.TenantId, x.Module, x.ResourceKey, x.Locale, x.Version }).IsUnique();
-        modelBuilder.Entity<NumberSequence>().HasIndex(x => new { x.TenantId, x.Module, x.DocumentType, x.BranchReference, x.FinancialYear }).IsUnique();
-        modelBuilder.Entity<ApiClient>().HasIndex(x => x.ClientId).IsUnique();
-        modelBuilder.Entity<ModuleRegistration>().HasIndex(x => x.ModuleId).IsUnique();
-        modelBuilder.Entity<ImportBatch>().HasIndex(x => new { x.TenantId, x.IdempotencyKey }).IsUnique();
-        modelBuilder.Entity<BangladeshLegalRuleSet>().HasIndex(x => new { x.TenantId, x.Code }).IsUnique();
-        modelBuilder.Entity<BangladeshLegalRuleVersion>().HasIndex(x => new { x.TenantId, x.RuleSetId, x.Version }).IsUnique();
-        modelBuilder.Entity<SupportAccessGrant>().HasIndex(x => new { x.TenantId, x.SupportEngineerUserId, x.Status });
-        modelBuilder.Entity<AuditEvent>().HasIndex(x => new { x.TenantId, x.SequenceNumber });
+        foreach (var configuration in _moduleConfigurations)
+            configuration.Configure(modelBuilder, _tenantContext);
         base.OnModelCreating(modelBuilder);
     }
 
@@ -173,6 +150,6 @@ public sealed class ErpDbContextFactory : IDesignTimeDbContextFactory<ErpDbConte
         var options = new DbContextOptionsBuilder<ErpDbContext>()
             .UseSqlServer("Server=localhost,1433;Database=ErpNet;User Id=sa;Password=CHANGE_ME;TrustServerCertificate=True;Encrypt=False")
             .Options;
-        return new ErpDbContext(options, new TenantContext { IsGlobalAccess = true });
+        return new ErpDbContext(options, new TenantContext { IsGlobalAccess = true }, ErpModelConfigurationDiscovery.Discover());
     }
 }

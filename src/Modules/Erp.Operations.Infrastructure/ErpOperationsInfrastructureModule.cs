@@ -1,5 +1,6 @@
 using Erp.Application;
 using Erp.Infrastructure;
+using Erp.Infrastructure.Persistence;
 using Erp.Modules.Operations.Application;
 using Erp.Modules.Operations.Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,6 +19,7 @@ public sealed class ErpOperationsInfrastructureModule : AbpModule
 
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
+        context.Services.AddSingleton<IErpModelConfiguration, OperationsModelConfiguration>();
         context.Services.AddScoped<INumberSequenceRepository, NumberSequenceRepository>();
         context.Services.AddScoped<IJobRepository, JobRepository>();
         context.Services.AddScoped<IModuleRepository, ModuleRepository>();

@@ -1,5 +1,6 @@
 using Erp.Application;
 using Erp.Infrastructure;
+using Erp.Infrastructure.Persistence;
 using Erp.Modules.Integrations;
 using Erp.Modules.Integrations.Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +22,7 @@ public sealed class ErpIntegrationsInfrastructureModule : AbpModule
 
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
+        context.Services.AddSingleton<IErpModelConfiguration, IntegrationsModelConfiguration>();
         context.Services.AddScoped<IApiClientRepository, ApiClientRepository>();
         context.Services.AddScoped<IWebhookRepository, WebhookRepository>();
         context.Services.AddScoped<IEntitlementRepository, EntitlementRepository>();

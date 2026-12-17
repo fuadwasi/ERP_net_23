@@ -1,5 +1,6 @@
 using Erp.Application;
 using Erp.Infrastructure;
+using Erp.Infrastructure.Persistence;
 using Erp.Modules.Communication.Application;
 using Erp.Modules.Communication.Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,6 +24,7 @@ public sealed class ErpCommunicationInfrastructureModule : AbpModule
 
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
+        context.Services.AddSingleton<IErpModelConfiguration, CommunicationModelConfiguration>();
         context.Services.AddScoped<IEmailProviderConfigurationRepository, EmailProviderConfigurationRepository>();
         context.Services.AddScoped<IEmailQueueRepository, EmailQueueRepository>();
         context.Services.AddScoped<IEmailDeliveryAttemptRepository, EmailDeliveryAttemptRepository>();

@@ -285,6 +285,42 @@ public class AbpArchitectureTests
     }
 
     [Fact]
+    public void Abp_WhenPersistenceModelInspected_ModuleInfrastructureProjectsOwnEntityConfigurations()
+    {
+        var dbContext = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Erp.Infrastructure", "Persistence", "ErpDbContext.cs"));
+        Assert.DoesNotContain("HasIndex(", dbContext);
+        Assert.DoesNotContain("IsRowVersion(", dbContext);
+        Assert.DoesNotContain("HasKey(", dbContext);
+        Assert.Contains("IEnumerable<IErpModelConfiguration>", dbContext);
+        Assert.True(File.Exists(Path.Combine(RepoRoot(), "src", "Erp.Infrastructure", "Persistence", "ErpModelConfiguration.cs")));
+
+        var modelConfigurations = new Dictionary<string, string>
+        {
+            ["Tenancy.Infrastructure"] = "TenancyModelConfiguration.cs",
+            ["Identity.Infrastructure"] = "IdentityModelConfiguration.cs",
+            ["Organization.Infrastructure"] = "OrganizationModelConfiguration.cs",
+            ["Configuration.Infrastructure"] = "ConfigurationModelConfiguration.cs",
+            ["Communication.Infrastructure"] = "CommunicationModelConfiguration.cs",
+            ["Localization.Infrastructure"] = "LocalizationModelConfiguration.cs",
+            ["Audit.Infrastructure"] = "AuditModelConfiguration.cs",
+            ["Operations.Infrastructure"] = "OperationsModelConfiguration.cs",
+            ["Integrations.Infrastructure"] = "IntegrationsModelConfiguration.cs",
+            ["Legal.Infrastructure"] = "LegalModelConfiguration.cs"
+        };
+        foreach (var (module, file) in modelConfigurations)
+        {
+            var path = Path.Combine(RepoRoot(), "src", "Modules", $"Erp.{module}", "Persistence", file);
+            Assert.True(File.Exists(path), $"Missing model configuration {path}");
+            var moduleFile = Directory.GetFiles(Path.Combine(RepoRoot(), "src", "Modules", $"Erp.{module}"), "*InfrastructureModule.cs").Single();
+            Assert.Contains("IErpModelConfiguration", File.ReadAllText(moduleFile));
+        }
+        var migrator = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Erp.DbMigrator", "Erp.DbMigrator.csproj"));
+        Assert.Contains("Erp.Identity.Infrastructure.csproj", migrator);
+        Assert.Contains("Erp.Tenancy.Infrastructure.csproj", migrator);
+        Assert.Contains("Erp.Legal.Infrastructure.csproj", migrator);
+    }
+
+    [Fact]
     public void Abp_WhenPersistenceRepositoriesInspected_LiveInCapabilityInfrastructureModules()
     {
         var repositoryFiles = new Dictionary<string, string>

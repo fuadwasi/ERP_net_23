@@ -1,5 +1,6 @@
 using Erp.Application;
 using Erp.Infrastructure;
+using Erp.Infrastructure.Persistence;
 using Erp.Modules.Audit;
 using Erp.Modules.Audit.Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +22,7 @@ public sealed class ErpAuditInfrastructureModule : AbpModule
 
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
+        context.Services.AddSingleton<IErpModelConfiguration, AuditModelConfiguration>();
         context.Services.AddScoped<IAuditRepository, AuditRepository>();
         context.Services.AddSingleton<ErpAbpAuditStore>();
         context.Services.Replace(ServiceDescriptor.Singleton<IAuditingStore>(

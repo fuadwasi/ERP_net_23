@@ -1,5 +1,6 @@
 using Erp.Application;
 using Erp.Infrastructure;
+using Erp.Infrastructure.Persistence;
 using Erp.Modules.Tenancy;
 using Erp.Modules.Tenancy.Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +23,7 @@ public sealed class ErpTenancyInfrastructureModule : AbpModule
 
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
+        context.Services.AddSingleton<IErpModelConfiguration, TenancyModelConfiguration>();
         context.Services.AddScoped<ITenantRepository, TenantRepository>();
         context.Services.AddScoped<IPlanRepository, PlanRepository>();
         context.Services.AddScoped<ITenantDomainRepository, TenantDomainRepository>();

@@ -1,5 +1,6 @@
 using Erp.Application;
 using Erp.Infrastructure;
+using Erp.Infrastructure.Persistence;
 using Erp.Modules.Identity;
 using Erp.Modules.Identity.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -23,6 +24,7 @@ public sealed class ErpIdentityInfrastructureModule : AbpModule
 
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
+        context.Services.AddSingleton<IErpModelConfiguration, IdentityModelConfiguration>();
         context.Services.AddScoped<IUserRepository, UserRepository>();
         context.Services.AddScoped<IPasswordRecoveryTokenRepository, PasswordRecoveryTokenRepository>();
         context.Services.AddScoped<IUserSessionRepository, UserSessionRepository>();
