@@ -117,6 +117,20 @@ public sealed class InMemorySecretStore : ISecretStore
     }
 }
 
+public sealed class MfaTestCodePolicy : IMfaTestCodePolicy
+{
+    private readonly IConfiguration _configuration;
+    public MfaTestCodePolicy(IConfiguration configuration) { _configuration = configuration; }
+
+    public bool IsValidForUser(string email, string code)
+    {
+        var enabled = _configuration.GetValue("Security:Testing:FixedMfaCodeEnabled", false);
+        var configuredCode = _configuration["Security:Testing:FixedMfaCode"];
+        var configuredEmails = _configuration["Security:Testing:FixedMfaCodeEmails"];
+        return MfaTestCodeGate.Validate(enabled, configuredCode, configuredEmails, email, code);
+    }
+}
+
 public sealed class CacheVersionTracker
 {
     private readonly ConcurrentDictionary<string, long> _versions = new();

@@ -27,6 +27,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
         services.AddSingleton<ISecretProtector, AesSecretProtector>();
         services.AddSingleton<ISecretStore, InMemorySecretStore>();
+        services.AddSingleton<IMfaTestCodePolicy, MfaTestCodePolicy>();
         services.AddSingleton<CacheVersionTracker>();
         services.AddSingleton<ICacheService, MemoryCacheService>();
         services.AddSingleton<CaptureEmailStore>();

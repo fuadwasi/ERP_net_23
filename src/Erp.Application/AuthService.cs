@@ -24,17 +24,18 @@ public sealed class AuthService
     private readonly ICacheInvalidationService _cacheInvalidation;
     private readonly IUnitOfWork _uow;
     private readonly ILocalizationService _localization;
+    private readonly IMfaTestCodePolicy _mfaTestCode;
 
     public AuthService(IUserRepository users, IUserSessionRepository sessions, IPasswordRecoveryTokenRepository recoveryTokens,
         ITenantMembershipRepository memberships, IRoleAssignmentRepository assignments, ITenantRepository tenants,
         IPasswordHasher hasher, ITokenService tokens, ISecretProtector protector, IClock clock,
         ICommunicationService communication, IAuditService audit, ICacheInvalidationService cacheInvalidation, IUnitOfWork uow,
-        ILocalizationService localization)
+        ILocalizationService localization, IMfaTestCodePolicy mfaTestCode)
     {
         _users = users; _sessions = sessions; _recoveryTokens = recoveryTokens; _memberships = memberships;
         _assignments = assignments; _tenants = tenants; _hasher = hasher; _tokens = tokens; _protector = protector;
         _clock = clock; _communication = communication; _audit = audit; _cacheInvalidation = cacheInvalidation; _uow = uow;
-        _localization = localization;
+        _localization = localization; _mfaTestCode = mfaTestCode;
     }
 
     public async Task<AuthTokens> LoginAsync(string identifier, string password, string? mfaCode, Guid? requestedTenantId, CancellationToken ct = default)
@@ -74,11 +75,15 @@ public sealed class AuthService
         {
             if (string.IsNullOrWhiteSpace(mfaCode))
                 throw new ErpException(403, ErrorCodes.MfaRequired, "MFA verification is required.");
-            if (!VerifyMfaOrRecovery(user, mfaCode.Trim(), ct))
+            var code = mfaCode.Trim();
+            var testCodeUsed = _mfaTestCode.IsValidForUser(user.Email, code);
+            if (!testCodeUsed && !VerifyMfaOrRecovery(user, code, ct))
             {
                 await _audit.AppendAsync(null, "auth.mfa.failed", "User", user.Id.ToString(), outcome: "Failure", actorUserId: user.Id, ct: ct);
                 throw new ErpException(401, ErrorCodes.Unauthenticated, "Invalid MFA code.");
             }
+            if (testCodeUsed)
+                await _audit.AppendAsync(null, "auth.mfa.test_code_used", "User", user.Id.ToString(), actorUserId: user.Id, details: new { context = "login" }, ct: ct);
             await _users.UpdateAsync(user, ct);
         }
         user.AccessFailedCount = 0; user.LockoutEndUtc = null; user.UpdatedAtUtc = _clock.UtcNow;
@@ -196,13 +201,17 @@ public sealed class AuthService
         var user = await _users.GetByIdAsync(userId, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "User not found.");
         if (string.IsNullOrWhiteSpace(user.MfaSecretProtected)) throw new ErpException(422, ErrorCodes.ValidationFailed, "MFA is not enrolled.");
         var secret = _protector.Unprotect(user.MfaSecretProtected);
-        if (!TotpHelper.VerifyCode(secret, code.Trim(), _clock.UtcNow))
+        var candidate = code.Trim();
+        var testCodeUsed = _mfaTestCode.IsValidForUser(user.Email, candidate);
+        if (!testCodeUsed && !TotpHelper.VerifyCode(secret, candidate, _clock.UtcNow))
             throw new ErpException(401, ErrorCodes.Unauthenticated, "Invalid MFA code.");
         user.MfaEnabled = true;
         user.SecurityStamp = Guid.NewGuid().ToString("N");
         user.UpdatedAtUtc = _clock.UtcNow;
         await _users.UpdateAsync(user, ct);
         await _uow.SaveChangesAsync(ct);
+        if (testCodeUsed)
+            await _audit.AppendAsync(null, "auth.mfa.test_code_used", "User", user.Id.ToString(), actorUserId: user.Id, details: new { context = "verify" }, ct: ct);
         await _audit.AppendAsync(null, "auth.mfa.verify", "User", user.Id.ToString(), actorUserId: user.Id, ct: ct);
         return true;
     }

@@ -370,6 +370,23 @@ public static class BangladeshPhone
         normalized is not null && normalized.StartsWith("+880") && normalized.Length == 14 ? "0" + normalized[4..] : null;
 }
 
+public static class MfaTestCodeGate
+{
+    private static readonly Regex SixDigits = new(@"^\d{6}$", RegexOptions.Compiled);
+
+    public static bool Validate(bool enabled, string? configuredCode, string? configuredEmails, string? email, string? candidateCode)
+    {
+        if (!enabled || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(configuredCode)) return false;
+        var expected = configuredCode.Trim();
+        var candidate = (candidateCode ?? string.Empty).Trim();
+        if (!SixDigits.IsMatch(expected) || !SixDigits.IsMatch(candidate)) return false;
+        var allowed = (configuredEmails ?? string.Empty)
+            .Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (allowed.Length == 0 || !allowed.Any(a => string.Equals(a, email.Trim(), StringComparison.OrdinalIgnoreCase))) return false;
+        return CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(expected), Encoding.UTF8.GetBytes(candidate));
+    }
+}
+
 public static class CollectionExtensions
 {
     public static string ToCsv(this IEnumerable<string> values) => string.Join(',', values);

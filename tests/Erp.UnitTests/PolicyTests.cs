@@ -220,6 +220,26 @@ public class PolicyTests
     }
 
     [Fact]
+    public void MfaTestCode_WhenDisabledOrMisconfigured_FailsClosed()
+    {
+        Assert.False(MfaTestCodeGate.Validate(false, "135790", "admin@erp.local", "admin@erp.local", "135790"));
+        Assert.False(MfaTestCodeGate.Validate(true, "", "admin@erp.local", "admin@erp.local", "135790"));
+        Assert.False(MfaTestCodeGate.Validate(true, "12345", "admin@erp.local", "admin@erp.local", "12345"));
+        Assert.False(MfaTestCodeGate.Validate(true, "135790", "", "admin@erp.local", "135790"));
+        Assert.False(MfaTestCodeGate.Validate(true, "135790", "other@erp.local", "admin@erp.local", "135790"));
+        Assert.False(MfaTestCodeGate.Validate(true, "135790", "admin@erp.local", "", "135790"));
+    }
+
+    [Fact]
+    public void MfaTestCode_WhenEnabledForAllowlistedEmail_MatchesExactSixDigitCodeCaseInsensitively()
+    {
+        Assert.True(MfaTestCodeGate.Validate(true, "135790", "other@erp.local, Admin@ERP.local", "admin@erp.local", "135790"));
+        Assert.True(MfaTestCodeGate.Validate(true, " 135790 ", "admin@erp.local;other@erp.local", "ADMIN@erp.local", "135790"));
+        Assert.False(MfaTestCodeGate.Validate(true, "135790", "admin@erp.local", "admin@erp.local", "135791"));
+        Assert.False(MfaTestCodeGate.Validate(true, "135790", "admin@erp.local", "admin@erp.local", "000000"));
+    }
+
+    [Fact]
     public void Auth_WhenMfaCodeGenerated_ValidatesAndRejectsWrongCode()
     {
         var secret = TotpHelper.GenerateSecret();

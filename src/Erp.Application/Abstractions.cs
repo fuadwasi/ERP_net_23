@@ -102,6 +102,11 @@ public interface ICommunicationService
     Task<EmailQueueMessage> EnqueueTestAsync(Guid tenantId, string toAddress, string locale, Guid? createdByUserId, CancellationToken ct = default);
 }
 
+public interface IMfaTestCodePolicy
+{
+    bool IsValidForUser(string email, string code);
+}
+
 public interface IAuditService
 {
     Task<AuditEvent> AppendAsync(Guid? tenantId, string action, string resourceType, string? resourceId, string outcome = "Success", object? details = null, Guid? actorUserId = null, Guid? actorMembershipId = null, CancellationToken ct = default);
