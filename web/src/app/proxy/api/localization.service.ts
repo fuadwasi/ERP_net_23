@@ -12,7 +12,7 @@ export class LocalizationService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/localization/check',
+        url: '/api/app/localization/check',
       },
       { apiName: this.apiName, ...config },
     );
@@ -26,7 +26,7 @@ export class LocalizationService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/localization/resolve',
+        url: '/api/app/localization/resolve',
         params: { key, module, locale },
       },
       { apiName: this.apiName, ...config },
@@ -36,7 +36,7 @@ export class LocalizationService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/localization/resources',
+        url: '/api/app/localization/resources',
         params: { module, locale },
       },
       { apiName: this.apiName, ...config },
@@ -46,7 +46,7 @@ export class LocalizationService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/localization/pdf',
+        url: '/api/app/localization/pdf',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -56,7 +56,7 @@ export class LocalizationService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/localization/phone/normalize',
+        url: '/api/app/localization/phone/normalize',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -66,7 +66,7 @@ export class LocalizationService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/localization/resources',
+        url: '/api/app/localization/resources',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -76,7 +76,7 @@ export class LocalizationService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/localization/resources/${id}/publish`,
+        url: `/api/app/localization/resources/${id}/publish`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -85,7 +85,7 @@ export class LocalizationService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/localization/resources/${id}/retire`,
+        url: `/api/app/localization/resources/${id}/retire`,
       },
       { apiName: this.apiName, ...config },
     );

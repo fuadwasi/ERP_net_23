@@ -367,7 +367,7 @@ public class TenantAuthApiTests
         var supportToken = JsonSerializer.Deserialize<JsonElement>(await assumed.Content.ReadAsStringAsync()).GetProperty("accessToken").GetString()!;
         var allowed = await _fx.SendAsync(HttpMethod.Get, "/api/v1/users", null, supportToken);
         Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
-        var forbiddenScope = await _fx.SendAsync(HttpMethod.Get, "/api/v1/email-queue", null, supportToken);
+        var forbiddenScope = await _fx.SendAsync(HttpMethod.Get, "/api/app/email-queue", null, supportToken);
         Assert.Equal(HttpStatusCode.Forbidden, forbiddenScope.StatusCode);
         var revoke = await _fx.PostJsonAsync($"/api/v1/support-access/grants/{grantId}/revoke", new { reason = "done" }, demo);
         Assert.Equal("Revoked", revoke.GetProperty("status").GetString());

@@ -21,8 +21,8 @@ public class EmailLegalLocalizationApiTests
 
     private async Task<JsonElement> ApproveRuleVersionWithSignoffAsync(string token, string versionId, string reference)
     {
-        await _fx.PostJsonAsync("/api/v1/legal/signoffs", new { ruleVersionId = versionId, reviewerName = "Barrister Test", reviewerOrganization = "Legal Review Chambers", signoffReference = reference, scope = "Test rule pack" }, token);
-        return await _fx.PostJsonAsync($"/api/v1/legal/rule-versions/{versionId}/approve", new { legalReviewReference = reference }, token);
+        await _fx.PostJsonAsync("/api/app/legal/signoffs", new { ruleVersionId = versionId, reviewerName = "Barrister Test", reviewerOrganization = "Legal Review Chambers", signoffReference = reference, scope = "Test rule pack" }, token);
+        return await _fx.PostJsonAsync($"/api/app/legal/rule-versions/{versionId}/approve", new { legalReviewReference = reference }, token);
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public class EmailLegalLocalizationApiTests
     {
         var demo = await _fx.GetDemoTokenAsync();
         var email = $"queue-{Guid.NewGuid():N}@example.test";
-        var response = await _fx.PostJsonAsync("/api/v1/email/test", new { toAddress = email, locale = "en" }, demo);
+        var response = await _fx.PostJsonAsync("/api/app/email/test", new { toAddress = email, locale = "en" }, demo);
         Assert.True(response.GetProperty("queued").GetBoolean());
         Assert.Equal("Queued", response.GetProperty("status").GetString());
         Assert.DoesNotContain(_fx.Captures.Captured, c => c.To == email);
@@ -51,7 +51,7 @@ public class EmailLegalLocalizationApiTests
         Assert.True(dispatched.Sent >= 1);
         var sent = await _fx.WaitForCapturedAsync(email);
         Assert.Contains("test email", sent.Text);
-        var inspect = await _fx.GetJsonAsync($"/api/v1/email-queue/{messageId}", demo);
+        var inspect = await _fx.GetJsonAsync($"/api/app/email-queue/{messageId}", demo);
         Assert.Equal("Sent", inspect.GetProperty("status").GetString());
         Assert.Equal(1, inspect.GetProperty("attemptCount").GetInt32());
         Assert.True(inspect.GetProperty("attempts").GetArrayLength() >= 1);
@@ -64,13 +64,13 @@ public class EmailLegalLocalizationApiTests
         var demo = await _fx.GetDemoTokenAsync();
         var email = $"sched-{Guid.NewGuid():N}@example.test";
         var future = DateTime.UtcNow.AddHours(2);
-        var queued = await _fx.PostJsonAsync("/api/v1/communications/enqueue", new { toAddress = email, subject = "future", htmlBody = "<p>future</p>", textBody = "future", locale = "en", scheduledForUtc = future }, demo);
+        var queued = await _fx.PostJsonAsync("/api/app/communications/enqueue", new { toAddress = email, subject = "future", htmlBody = "<p>future</p>", textBody = "future", locale = "en", scheduledForUtc = future }, demo);
         var id = queued.GetProperty("messageId").GetString()!;
         await _fx.Dispatcher.DispatchDueAsync();
         Assert.DoesNotContain(_fx.Captures.Captured, c => c.To == email);
-        var inspect = await _fx.GetJsonAsync($"/api/v1/email-queue/{id}", demo);
+        var inspect = await _fx.GetJsonAsync($"/api/app/email-queue/{id}", demo);
         Assert.Equal("Queued", inspect.GetProperty("status").GetString());
-        var cancel = await _fx.PostJsonAsync($"/api/v1/email-queue/{id}/cancel", new { }, demo);
+        var cancel = await _fx.PostJsonAsync($"/api/app/email-queue/{id}/cancel", new { }, demo);
         Assert.Equal("Cancelled", cancel.GetProperty("status").GetString());
         await _fx.Dispatcher.DispatchDueAsync();
         Assert.DoesNotContain(_fx.Captures.Captured, c => c.To == email);
@@ -84,10 +84,10 @@ public class EmailLegalLocalizationApiTests
         var demo = await _fx.GetDemoTokenAsync();
         var email = $"retry-{Guid.NewGuid():N}@example.test";
         _fx.Captures.TransientFailuresRemaining[email] = 1;
-        var queued = await _fx.PostJsonAsync("/api/v1/email/test", new { toAddress = email, locale = "en" }, demo);
+        var queued = await _fx.PostJsonAsync("/api/app/email/test", new { toAddress = email, locale = "en" }, demo);
         var id = Guid.Parse(queued.GetProperty("messageId").GetString()!);
         await _fx.Dispatcher.DispatchDueAsync();
-        var inspect = await _fx.GetJsonAsync($"/api/v1/email-queue/{id}", demo);
+        var inspect = await _fx.GetJsonAsync($"/api/app/email-queue/{id}", demo);
         Assert.Equal("Queued", inspect.GetProperty("status").GetString());
         Assert.Equal("TRANSIENT_CAPTURE_FAILURE", inspect.GetProperty("lastErrorCode").GetString());
         Assert.Equal(1, inspect.GetProperty("attempts").GetArrayLength());
@@ -100,7 +100,7 @@ public class EmailLegalLocalizationApiTests
             await db.SaveChangesAsync();
         }
         await _fx.Dispatcher.DispatchDueAsync();
-        var done = await _fx.GetJsonAsync($"/api/v1/email-queue/{id}", demo);
+        var done = await _fx.GetJsonAsync($"/api/app/email-queue/{id}", demo);
         Assert.Equal("Sent", done.GetProperty("status").GetString());
         Assert.Equal(2, done.GetProperty("attempts").GetArrayLength());
     }
@@ -111,13 +111,13 @@ public class EmailLegalLocalizationApiTests
         var demo = await _fx.GetDemoTokenAsync();
         var email = $"dead-{Guid.NewGuid():N}@example.test";
         _fx.Captures.PermanentFailureFor[email] = "permanent";
-        var queued = await _fx.PostJsonAsync("/api/v1/email/test", new { toAddress = email, locale = "en" }, demo);
+        var queued = await _fx.PostJsonAsync("/api/app/email/test", new { toAddress = email, locale = "en" }, demo);
         var id = queued.GetProperty("messageId").GetString()!;
         await _fx.Dispatcher.DispatchDueAsync();
-        var dead = await _fx.GetJsonAsync($"/api/v1/email-queue/{id}", demo);
+        var dead = await _fx.GetJsonAsync($"/api/app/email-queue/{id}", demo);
         Assert.Equal("DeadLettered", dead.GetProperty("status").GetString());
         Assert.Equal("PERMANENT_CAPTURE_FAILURE", dead.GetProperty("lastErrorCode").GetString());
-        var retried = await _fx.PostJsonAsync($"/api/v1/email-queue/{id}/retry", new { }, demo);
+        var retried = await _fx.PostJsonAsync($"/api/app/email-queue/{id}/retry", new { }, demo);
         Assert.Equal("Queued", retried.GetProperty("status").GetString());
         await _fx.WaitForCapturedAsync(email);
         var audit = await _fx.GetJsonAsync("/api/app/audit?limit=500", demo);
@@ -129,11 +129,11 @@ public class EmailLegalLocalizationApiTests
     {
         var demo = await _fx.GetDemoTokenAsync();
         var email = $"supp-{Guid.NewGuid():N}@example.test";
-        await _fx.PostJsonAsync("/api/v1/email-queue/suppressions", new { email, reason = "Bounce" }, demo);
-        var queued = await _fx.PostJsonAsync("/api/v1/email/test", new { toAddress = email, locale = "en" }, demo);
+        await _fx.PostJsonAsync("/api/app/email-queue/suppressions", new { email, reason = "Bounce" }, demo);
+        var queued = await _fx.PostJsonAsync("/api/app/email/test", new { toAddress = email, locale = "en" }, demo);
         var id = queued.GetProperty("messageId").GetString()!;
         await _fx.Dispatcher.DispatchDueAsync();
-        var inspect = await _fx.GetJsonAsync($"/api/v1/email-queue/{id}", demo);
+        var inspect = await _fx.GetJsonAsync($"/api/app/email-queue/{id}", demo);
         Assert.Equal("Suppressed", inspect.GetProperty("status").GetString());
         Assert.DoesNotContain(_fx.Captures.Captured, c => c.To == email);
     }
@@ -144,15 +144,15 @@ public class EmailLegalLocalizationApiTests
         var demo = await _fx.GetDemoTokenAsync();
         var secretValue = "ProviderSecret-" + Guid.NewGuid().ToString("N");
         var secret = await _fx.PostJsonAsync("/api/app/secrets", new { name = "provider-" + Guid.NewGuid().ToString("N")[..5], providerKey = "provider-" + Guid.NewGuid().ToString("N")[..5], value = secretValue }, demo);
-        var provider = await _fx.PostJsonAsync("/api/v1/email/providers", new { host = "capture-tenant-a.test", port = 587, useTls = true, username = "mailer", fromAddress = "tenant-a@example.test", fromName = "Tenant A", replyTo = "tenant-a@example.test", secretReferenceId = secret.GetProperty("id").GetString(), maxPerCycle = 10 }, demo);
+        var provider = await _fx.PostJsonAsync("/api/app/email/providers", new { host = "capture-tenant-a.test", port = 587, useTls = true, username = "mailer", fromAddress = "tenant-a@example.test", fromName = "Tenant A", replyTo = "tenant-a@example.test", secretReferenceId = secret.GetProperty("id").GetString(), maxPerCycle = 10 }, demo);
         Assert.Equal("capture-tenant-a.test", provider.GetProperty("host").GetString());
         var email = $"provider-{Guid.NewGuid():N}@example.test";
-        var queued = await _fx.PostJsonAsync("/api/v1/email/test", new { toAddress = email, locale = "en" }, demo);
-        Assert.Equal(System.Net.HttpStatusCode.OK, (await _fx.SendAsync(HttpMethod.Get, "/api/v1/email/providers", null, demo)).StatusCode);
+        var queued = await _fx.PostJsonAsync("/api/app/email/test", new { toAddress = email, locale = "en" }, demo);
+        Assert.Equal(System.Net.HttpStatusCode.OK, (await _fx.SendAsync(HttpMethod.Get, "/api/app/email/providers", null, demo)).StatusCode);
         await _fx.WaitForCapturedAsync(email);
         var captured = _fx.Captures.Captured.First(c => c.To == email);
         Assert.Equal("capture-tenant-a.test", captured.ProviderKey);
-        var providersJson = await _fx.GetJsonAsync("/api/v1/email/providers", demo);
+        var providersJson = await _fx.GetJsonAsync("/api/app/email/providers", demo);
         Assert.DoesNotContain(secretValue, providersJson.GetRawText());
     }
 
@@ -161,25 +161,25 @@ public class EmailLegalLocalizationApiTests
     {
         var demo = await _fx.GetDemoTokenAsync();
         var code = "TEST-RULE-" + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
-        var set = await _fx.PostJsonAsync("/api/v1/legal/rule-sets", new { code, jurisdiction = "BD", legalSourceTitle = "Bangladesh Labour Act, 2006; Bangladesh Labour Rules, 2015", name = "Test Annual Leave Rule" }, demo);
+        var set = await _fx.PostJsonAsync("/api/app/legal/rule-sets", new { code, jurisdiction = "BD", legalSourceTitle = "Bangladesh Labour Act, 2006; Bangladesh Labour Rules, 2015", name = "Test Annual Leave Rule" }, demo);
         var setId = set.GetProperty("id").GetString()!;
-        var version = await _fx.PostJsonAsync($"/api/v1/legal/rule-sets/{setId}/versions", new { version = 1, effectiveFrom = "2026-01-01", parametersJson = "{\"annualLeaveDaysMin\":20}", labelsJson = "{\"en\":\"Annual leave minimum 20 days\",\"bn-BD\":\"বার্ষিক ছুটি ন্যূনতম ২০ দিন\"}", status = "Draft" }, demo);
+        var version = await _fx.PostJsonAsync($"/api/app/legal/rule-sets/{setId}/versions", new { version = 1, effectiveFrom = "2026-01-01", parametersJson = "{\"annualLeaveDaysMin\":20}", labelsJson = "{\"en\":\"Annual leave minimum 20 days\",\"bn-BD\":\"বার্ষিক ছুটি ন্যূনতম ২০ দিন\"}", status = "Draft" }, demo);
         var versionId = version.GetProperty("id").GetString()!;
-        var noRef = await _fx.SendAsync(HttpMethod.Post, $"/api/v1/legal/rule-versions/{versionId}/approve", new { legalReviewReference = "" }, demo);
+        var noRef = await _fx.SendAsync(HttpMethod.Post, $"/api/app/legal/rule-versions/{versionId}/approve", new { legalReviewReference = "" }, demo);
         Assert.Equal((HttpStatusCode)422, noRef.StatusCode);
         Assert.Equal(ErrorCodes.LegalReviewRequired, JsonSerializer.Deserialize<JsonElement>(await noRef.Content.ReadAsStringAsync()).GetProperty("code").GetString());
         var approved = await ApproveRuleVersionWithSignoffAsync(demo, versionId, "LR-TEST-001");
         Assert.Equal("Approved", approved.GetProperty("status").GetString());
-        var resolved = await _fx.GetJsonAsync($"/api/v1/legal/rules/resolve?key={Uri.EscapeDataString(code)}&asOf=2026-06-01", demo);
+        var resolved = await _fx.GetJsonAsync($"/api/app/legal/rules/resolve?key={Uri.EscapeDataString(code)}&asOf=2026-06-01", demo);
         Assert.Equal(1, resolved.GetProperty("version").GetInt32());
         Assert.Equal(20, resolved.GetProperty("parameters").GetProperty("annualLeaveDaysMin").GetDecimal());
         Assert.Contains("not legal advice", resolved.GetProperty("disclaimer").GetString());
         // second version effective 2027 and historical resolution still works
-        var v2 = await _fx.PostJsonAsync($"/api/v1/legal/rule-sets/{setId}/versions", new { version = 2, effectiveFrom = "2027-01-01", parametersJson = "{\"annualLeaveDaysMin\":21}", labelsJson = "{}", status = "Draft" }, demo);
+        var v2 = await _fx.PostJsonAsync($"/api/app/legal/rule-sets/{setId}/versions", new { version = 2, effectiveFrom = "2027-01-01", parametersJson = "{\"annualLeaveDaysMin\":21}", labelsJson = "{}", status = "Draft" }, demo);
         await ApproveRuleVersionWithSignoffAsync(demo, v2.GetProperty("id").GetString()!, "LR-TEST-002");
-        var historical = await _fx.GetJsonAsync($"/api/v1/legal/rules/resolve?key={Uri.EscapeDataString(code)}&asOf=2026-06-01", demo);
+        var historical = await _fx.GetJsonAsync($"/api/app/legal/rules/resolve?key={Uri.EscapeDataString(code)}&asOf=2026-06-01", demo);
         Assert.Equal(1, historical.GetProperty("version").GetInt32());
-        var future = await _fx.GetJsonAsync($"/api/v1/legal/rules/resolve?key={Uri.EscapeDataString(code)}&asOf=2027-01-02", demo);
+        var future = await _fx.GetJsonAsync($"/api/app/legal/rules/resolve?key={Uri.EscapeDataString(code)}&asOf=2027-01-02", demo);
         Assert.Equal(2, future.GetProperty("version").GetInt32());
     }
 
@@ -188,10 +188,10 @@ public class EmailLegalLocalizationApiTests
     {
         var demo = await _fx.GetDemoTokenAsync();
         var code = "MIN-RULE-" + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
-        var set = await _fx.PostJsonAsync("/api/v1/legal/rule-sets", new { code, jurisdiction = "BD", legalSourceTitle = "Bangladesh Labour Act, 2006", name = "Minimum Leave Rule" }, demo);
-        var version = await _fx.PostJsonAsync($"/api/v1/legal/rule-sets/{set.GetProperty("id").GetString()}/versions", new { version = 1, effectiveFrom = "2026-01-01", parametersJson = "{\"annualLeaveDaysMin\":20}", labelsJson = "{}", status = "Draft" }, demo);
+        var set = await _fx.PostJsonAsync("/api/app/legal/rule-sets", new { code, jurisdiction = "BD", legalSourceTitle = "Bangladesh Labour Act, 2006", name = "Minimum Leave Rule" }, demo);
+        var version = await _fx.PostJsonAsync($"/api/app/legal/rule-sets/{set.GetProperty("id").GetString()}/versions", new { version = 1, effectiveFrom = "2026-01-01", parametersJson = "{\"annualLeaveDaysMin\":20}", labelsJson = "{}", status = "Draft" }, demo);
         await ApproveRuleVersionWithSignoffAsync(demo, version.GetProperty("id").GetString()!, "LR-MIN-1");
-        var rejectedResponse = await _fx.SendAsync(HttpMethod.Post, "/api/v1/legal/tenant-policy/validate", new { ruleKey = code, value = 15, asOfDate = "2026-06-01" }, demo);
+        var rejectedResponse = await _fx.SendAsync(HttpMethod.Post, "/api/app/legal/tenant-policy/validate", new { ruleKey = code, value = 15, asOfDate = "2026-06-01" }, demo);
         Assert.Equal((HttpStatusCode)422, rejectedResponse.StatusCode);
         var rejected = JsonSerializer.Deserialize<JsonElement>(await rejectedResponse.Content.ReadAsStringAsync());
         Assert.Equal(ErrorCodes.LegalMinimumViolation, rejected.GetProperty("code").GetString());
@@ -199,7 +199,7 @@ public class EmailLegalLocalizationApiTests
         Assert.Equal(code, rejected.GetProperty("details").GetProperty("ruleKey").GetString());
         Assert.Equal(1, rejected.GetProperty("details").GetProperty("version").GetInt32());
         Assert.Equal(20, rejected.GetProperty("details").GetProperty("requiredMinimum").GetDecimal());
-        var accepted = await _fx.PostJsonAsync("/api/v1/legal/tenant-policy/validate", new { ruleKey = code, value = 25, asOfDate = "2026-06-01" }, demo);
+        var accepted = await _fx.PostJsonAsync("/api/app/legal/tenant-policy/validate", new { ruleKey = code, value = 25, asOfDate = "2026-06-01" }, demo);
         Assert.True(accepted.GetProperty("allowed").GetBoolean());
     }
 
@@ -207,10 +207,10 @@ public class EmailLegalLocalizationApiTests
     public async Task StatutoryCalendar_WhenResolvedAsOf_ReturnsVersionedHolidaysInBanglaAndEnglish()
     {
         var demo = await _fx.GetDemoTokenAsync();
-        var calendar = await _fx.PostJsonAsync("/api/v1/legal/calendars", new { version = 100 + Random.Shared.Next(1, 900), effectiveFrom = "2026-01-01", legalReviewReference = "LR-CAL-1", holidays = new[] { new { date = "2026-03-26", nameBn = "স্বাধীনতা দিবস", nameEn = "Independence Day", type = "Statutory", isRestDay = true }, new { date = "2026-03-27", nameBn = "শুক্রবার", nameEn = "Friday", type = "WeeklyRest", isRestDay = true } } }, demo);
-        var approve = await _fx.PostJsonAsync($"/api/v1/legal/calendars/{calendar.GetProperty("id").GetString()}/approve", new { legalReviewReference = "LR-CAL-1" }, demo);
+        var calendar = await _fx.PostJsonAsync("/api/app/legal/calendars", new { version = 100 + Random.Shared.Next(1, 900), effectiveFrom = "2026-01-01", legalReviewReference = "LR-CAL-1", holidays = new[] { new { date = "2026-03-26", nameBn = "স্বাধীনতা দিবস", nameEn = "Independence Day", type = "Statutory", isRestDay = true }, new { date = "2026-03-27", nameBn = "শুক্রবার", nameEn = "Friday", type = "WeeklyRest", isRestDay = true } } }, demo);
+        var approve = await _fx.PostJsonAsync($"/api/app/legal/calendars/{calendar.GetProperty("id").GetString()}/approve", new { legalReviewReference = "LR-CAL-1" }, demo);
         Assert.Equal("Approved", approve.GetProperty("status").GetString());
-        var resolved = await _fx.GetJsonAsync("/api/v1/legal/calendars/resolve?asOf=2026-03-26&locale=bn-BD", demo);
+        var resolved = await _fx.GetJsonAsync("/api/app/legal/calendars/resolve?asOf=2026-03-26&locale=bn-BD", demo);
         Assert.Equal("BD", resolved.GetProperty("jurisdiction").GetString());
         Assert.Contains(resolved.GetProperty("holidays").EnumerateArray(), h => h.GetProperty("nameBn").GetString() == "স্বাধীনতা দিবস" && h.GetProperty("nameEn").GetString() == "Independence Day");
     }
@@ -220,15 +220,15 @@ public class EmailLegalLocalizationApiTests
     {
         var demo = await _fx.GetDemoTokenAsync();
         var key = "Notice-" + Guid.NewGuid().ToString("N")[..5];
-        var bn = await _fx.PostJsonAsync("/api/v1/legal/templates", new { templateKey = key, locale = "bn-BD", version = 1, title = "বিধিবদ্ধ নোটিশ", bodyTemplate = "প্রাপক: {{name}}\nবিষয়: {{subject}}", effectiveFrom = "2026-01-01" }, demo);
-        await _fx.PostJsonAsync($"/api/v1/legal/templates/{bn.GetProperty("id").GetString()}/approve", new { legalReviewReference = "LR-TPL-1" }, demo);
-        var en = await _fx.PostJsonAsync("/api/v1/legal/templates", new { templateKey = key, locale = "en", version = 1, title = "Statutory Notice", bodyTemplate = "Recipient: {{name}}\nSubject: {{subject}}", effectiveFrom = "2026-01-01" }, demo);
-        await _fx.PostJsonAsync($"/api/v1/legal/templates/{en.GetProperty("id").GetString()}/approve", new { legalReviewReference = "LR-TPL-2" }, demo);
-        var renderedBn = await _fx.PostJsonAsync("/api/v1/legal/templates/render", new { templateKey = key, locale = "bn-BD", asOfDate = "2026-06-01", data = new Dictionary<string, string> { ["name"] = "হাসান", ["subject"] = "ছুটি" } }, demo);
+        var bn = await _fx.PostJsonAsync("/api/app/legal/templates", new { templateKey = key, locale = "bn-BD", version = 1, title = "বিধিবদ্ধ নোটিশ", bodyTemplate = "প্রাপক: {{name}}\nবিষয়: {{subject}}", effectiveFrom = "2026-01-01" }, demo);
+        await _fx.PostJsonAsync($"/api/app/legal/templates/{bn.GetProperty("id").GetString()}/approve", new { legalReviewReference = "LR-TPL-1" }, demo);
+        var en = await _fx.PostJsonAsync("/api/app/legal/templates", new { templateKey = key, locale = "en", version = 1, title = "Statutory Notice", bodyTemplate = "Recipient: {{name}}\nSubject: {{subject}}", effectiveFrom = "2026-01-01" }, demo);
+        await _fx.PostJsonAsync($"/api/app/legal/templates/{en.GetProperty("id").GetString()}/approve", new { legalReviewReference = "LR-TPL-2" }, demo);
+        var renderedBn = await _fx.PostJsonAsync("/api/app/legal/templates/render", new { templateKey = key, locale = "bn-BD", asOfDate = "2026-06-01", data = new Dictionary<string, string> { ["name"] = "হাসান", ["subject"] = "ছুটি" } }, demo);
         Assert.Contains("বিধিবদ্ধ নোটিশ", renderedBn.GetProperty("rendered").GetString());
         Assert.Contains("হাসান", renderedBn.GetProperty("rendered").GetString());
         Assert.Contains("not legal advice", renderedBn.GetProperty("rendered").GetString());
-        var renderedEn = await _fx.PostJsonAsync("/api/v1/legal/templates/render", new { templateKey = key, locale = "en", asOfDate = "2026-06-01", data = new Dictionary<string, string> { ["name"] = "Hasan", ["subject"] = "Leave" } }, demo);
+        var renderedEn = await _fx.PostJsonAsync("/api/app/legal/templates/render", new { templateKey = key, locale = "en", asOfDate = "2026-06-01", data = new Dictionary<string, string> { ["name"] = "Hasan", ["subject"] = "Leave" } }, demo);
         Assert.Contains("Statutory Notice", renderedEn.GetProperty("rendered").GetString());
         Assert.Contains("Hasan", renderedEn.GetProperty("rendered").GetString());
     }
@@ -238,9 +238,9 @@ public class EmailLegalLocalizationApiTests
     {
         var demo = await _fx.GetDemoTokenAsync();
         var reference = "SIGNOFF-" + Guid.NewGuid().ToString("N")[..6];
-        var created = await _fx.PostJsonAsync("/api/v1/legal/signoffs", new { reviewerName = "Barrister Test", reviewerOrganization = "Legal Review Chambers", signoffReference = reference, scope = "BD labour rule pack" }, demo);
+        var created = await _fx.PostJsonAsync("/api/app/legal/signoffs", new { reviewerName = "Barrister Test", reviewerOrganization = "Legal Review Chambers", signoffReference = reference, scope = "BD labour rule pack" }, demo);
         Assert.Equal("Signed", created.GetProperty("status").GetString());
-        var list = await _fx.GetJsonAsync("/api/v1/legal/signoffs", demo);
+        var list = await _fx.GetJsonAsync("/api/app/legal/signoffs", demo);
         Assert.Contains(list.EnumerateArray(), s => s.GetProperty("signoffReference").GetString() == reference);
     }
 
@@ -248,13 +248,13 @@ public class EmailLegalLocalizationApiTests
     public async Task Localization_WhenResourcesPublished_ServesBanglaAndEnglishAndPassesCompleteness()
     {
         var demo = await _fx.GetDemoTokenAsync();
-        var resources = await _fx.GetJsonAsync("/api/v1/localization/resources?module=Core&locale=bn-BD", demo);
+        var resources = await _fx.GetJsonAsync("/api/app/localization/resources?module=Core&locale=bn-BD", demo);
         Assert.True(resources.GetArrayLength() > 10);
-        var bn = await _fx.GetJsonAsync("/api/v1/localization/resolve?key=auth.signIn&locale=bn-BD", demo);
+        var bn = await _fx.GetJsonAsync("/api/app/localization/resolve?key=auth.signIn&locale=bn-BD", demo);
         Assert.Equal("সাইন ইন", bn.GetProperty("text").GetString());
-        var en = await _fx.GetJsonAsync("/api/v1/localization/resolve?key=auth.signIn&locale=en", demo);
+        var en = await _fx.GetJsonAsync("/api/app/localization/resolve?key=auth.signIn&locale=en", demo);
         Assert.Equal("Sign in", en.GetProperty("text").GetString());
-        var check = await _fx.GetJsonAsync("/api/v1/localization/check", demo);
+        var check = await _fx.GetJsonAsync("/api/app/localization/check", demo);
         Assert.True(check.GetProperty("complete").GetBoolean());
     }
 
@@ -263,14 +263,14 @@ public class EmailLegalLocalizationApiTests
     {
         var demo = await _fx.GetDemoTokenAsync();
         var key = "test.key." + Guid.NewGuid().ToString("N")[..6];
-        var bnDraft = await _fx.PostJsonAsync("/api/v1/localization/resources", new { module = "Core", key, locale = "bn-BD", text = "বাংলা মান" }, demo);
-        var bnPublished = await _fx.PostJsonAsync($"/api/v1/localization/resources/{bnDraft.GetProperty("id").GetString()}/publish", new { }, demo);
+        var bnDraft = await _fx.PostJsonAsync("/api/app/localization/resources", new { module = "Core", key, locale = "bn-BD", text = "বাংলা মান" }, demo);
+        var bnPublished = await _fx.PostJsonAsync($"/api/app/localization/resources/{bnDraft.GetProperty("id").GetString()}/publish", new { }, demo);
         Assert.Equal("Published", bnPublished.GetProperty("status").GetString());
-        var incomplete = await _fx.GetJsonAsync("/api/v1/localization/check", demo);
+        var incomplete = await _fx.GetJsonAsync("/api/app/localization/check", demo);
         Assert.False(incomplete.GetProperty("complete").GetBoolean());
-        var enDraft = await _fx.PostJsonAsync("/api/v1/localization/resources", new { module = "Core", key, locale = "en", text = "English value" }, demo);
-        await _fx.PostJsonAsync($"/api/v1/localization/resources/{enDraft.GetProperty("id").GetString()}/publish", new { }, demo);
-        var complete = await _fx.GetJsonAsync("/api/v1/localization/check", demo);
+        var enDraft = await _fx.PostJsonAsync("/api/app/localization/resources", new { module = "Core", key, locale = "en", text = "English value" }, demo);
+        await _fx.PostJsonAsync($"/api/app/localization/resources/{enDraft.GetProperty("id").GetString()}/publish", new { }, demo);
+        var complete = await _fx.GetJsonAsync("/api/app/localization/check", demo);
         Assert.True(complete.GetProperty("complete").GetBoolean());
     }
 
@@ -278,7 +278,7 @@ public class EmailLegalLocalizationApiTests
     public async Task Template_WhenInvalidPlaceholder_IsRejectedWithStableCode()
     {
         var demo = await _fx.GetDemoTokenAsync();
-        var bad = await _fx.SendAsync(HttpMethod.Post, "/api/v1/communications/templates", new { module = "Core", templateKey = "BadTemplate", locale = "en", subject = "{{plural}} items", html = "<p>{{plural}}</p>", text = "{{plural}}" }, demo);
+        var bad = await _fx.SendAsync(HttpMethod.Post, "/api/app/communications/templates", new { module = "Core", templateKey = "BadTemplate", locale = "en", subject = "{{plural}} items", html = "<p>{{plural}}</p>", text = "{{plural}}" }, demo);
         Assert.Equal((HttpStatusCode)422, bad.StatusCode);
         var body = JsonSerializer.Deserialize<JsonElement>(await bad.Content.ReadAsStringAsync());
         Assert.Equal(ErrorCodes.TemplatePlaceholderInvalid, body.GetProperty("code").GetString());
@@ -288,7 +288,7 @@ public class EmailLegalLocalizationApiTests
     public async Task Pdf_WhenBanglaTextRendered_PreservesUnicodeAndFontEmbedding()
     {
         var demo = await _fx.GetDemoTokenAsync();
-        var response = await _fx.SendAsync(HttpMethod.Post, "/api/v1/localization/pdf", new { title = "বিধিবদ্ধ নোটিশ", body = "প্রাপক: হাসান\nবিষয়: ছুটির আবেদন—অনুমোদিত।\nStatutory notice text.", locale = "bn-BD" }, demo);
+        var response = await _fx.SendAsync(HttpMethod.Post, "/api/app/localization/pdf", new { title = "বিধিবদ্ধ নোটিশ", body = "প্রাপক: হাসান\nবিষয়: ছুটির আবেদন—অনুমোদিত।\nStatutory notice text.", locale = "bn-BD" }, demo);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("application/pdf", response.Content.Headers.ContentType?.MediaType);
         var bytes = await response.Content.ReadAsByteArrayAsync();
@@ -374,8 +374,8 @@ public class EmailLegalLocalizationApiTests
         var suffix = Guid.NewGuid().ToString("N")[..8];
         var lowEmail = $"low-{suffix}@example.test";
         var highEmail = $"high-{suffix}@example.test";
-        await _fx.PostJsonAsync("/api/v1/communications/enqueue", new { toAddress = lowEmail, subject = "low", htmlBody = "<p>low</p>", textBody = "low", locale = "en", priority = 1 }, demo);
-        await _fx.PostJsonAsync("/api/v1/communications/enqueue", new { toAddress = highEmail, subject = "high", htmlBody = "<p>high</p>", textBody = "high", locale = "en", priority = 9 }, demo);
+        await _fx.PostJsonAsync("/api/app/communications/enqueue", new { toAddress = lowEmail, subject = "low", htmlBody = "<p>low</p>", textBody = "low", locale = "en", priority = 1 }, demo);
+        await _fx.PostJsonAsync("/api/app/communications/enqueue", new { toAddress = highEmail, subject = "high", htmlBody = "<p>high</p>", textBody = "high", locale = "en", priority = 9 }, demo);
         await _fx.Dispatcher.DispatchDueAsync();
         await _fx.WaitForCapturedAsync(highEmail);
         await _fx.WaitForCapturedAsync(lowEmail);
@@ -392,7 +392,7 @@ public class EmailLegalLocalizationApiTests
         var demo = await _fx.GetDemoTokenAsync();
         var emails = Enumerable.Range(0, 4).Select(i => $"conc-{i}-{Guid.NewGuid().ToString("N")[..8]}@example.test").ToArray();
         foreach (var email in emails)
-            await _fx.PostJsonAsync("/api/v1/communications/enqueue", new { toAddress = email, subject = "concurrent", htmlBody = "<p>concurrent</p>", textBody = "concurrent", locale = "en", priority = 5 }, demo);
+            await _fx.PostJsonAsync("/api/app/communications/enqueue", new { toAddress = email, subject = "concurrent", htmlBody = "<p>concurrent</p>", textBody = "concurrent", locale = "en", priority = 5 }, demo);
         var dispatches = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => _fx.Dispatcher.DispatchDueAsync()));
         Assert.Contains(dispatches, d => d.Claimed >= 1);
         var captured = _fx.Captures.Captured.ToList();
@@ -411,8 +411,8 @@ public class EmailLegalLocalizationApiTests
         await _fx.PutJsonAsync("/api/app/retention-policies", new { dataCategory = "EmailQueue", retentionDays = 10 }, demo);
         var oldEmail = $"retention-old-{Guid.NewGuid():N}@example.test";
         var recentEmail = $"retention-recent-{Guid.NewGuid():N}@example.test";
-        var oldQueued = await _fx.PostJsonAsync("/api/v1/email/test", new { toAddress = oldEmail, locale = "en" }, demo);
-        var recentQueued = await _fx.PostJsonAsync("/api/v1/email/test", new { toAddress = recentEmail, locale = "en" }, demo);
+        var oldQueued = await _fx.PostJsonAsync("/api/app/email/test", new { toAddress = oldEmail, locale = "en" }, demo);
+        var recentQueued = await _fx.PostJsonAsync("/api/app/email/test", new { toAddress = recentEmail, locale = "en" }, demo);
         await _fx.Dispatcher.DispatchDueAsync();
         await _fx.WaitForCapturedAsync(oldEmail);
         await _fx.WaitForCapturedAsync(recentEmail);
@@ -453,7 +453,7 @@ public class EmailLegalLocalizationApiTests
             ["Communication:EmailQueue:MaxConcurrency"] = "2"
         }).Build();
         var dispatcher = new EmailDispatcher(_fx.Services.GetRequiredService<IServiceScopeFactory>(), configuration, new EmailQueueMetrics());
-        await _fx.PostJsonAsync("/api/v1/email/test", new { toAddress = email, locale = "en" }, demo);
+        await _fx.PostJsonAsync("/api/app/email/test", new { toAddress = email, locale = "en" }, demo);
         await dispatcher.StartAsync(CancellationToken.None);
         try
         {

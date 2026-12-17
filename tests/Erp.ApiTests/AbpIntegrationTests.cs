@@ -405,7 +405,12 @@ public class AbpIntegrationTests
             "/api/app/webhook-subscriptions",
             "/api/app/entitlements",
             "/api/app/search?q=Demo",
-            "/api/app/notifications"
+            "/api/app/notifications",
+            "/api/app/email/providers",
+            "/api/app/email-queue",
+            "/api/app/communications/templates",
+            "/api/app/localization/resources",
+            "/api/app/legal/rule-sets"
         })
         {
             var appRoute = await _fx.SendAsync(HttpMethod.Get, path, null, demo);

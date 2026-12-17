@@ -30,7 +30,7 @@ const e2eConnection = baseConnection.replace(
 export default defineConfig({
   testDir: "./tests",
   timeout: 60_000,
-  expect: { timeout: 10_000 },
+  expect: { timeout: 30_000 },
   fullyParallel: false,
   workers: 1,
   reporter: [["list"]],

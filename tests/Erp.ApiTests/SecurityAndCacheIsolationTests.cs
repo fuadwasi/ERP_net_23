@@ -69,12 +69,12 @@ public class SecurityAndCacheIsolationTests
     {
         var demo = await _fx.GetDemoTokenAsync();
         var key = "cache.bypass." + Guid.NewGuid().ToString("N")[..8];
-        var created = await _fx.PostJsonAsync("/api/v1/localization/resources", new { module = "Core", key, locale = "en", text = "Cached-A" }, demo);
+        var created = await _fx.PostJsonAsync("/api/app/localization/resources", new { module = "Core", key, locale = "en", text = "Cached-A" }, demo);
         var resourceId = created.GetProperty("id").GetString()!;
-        await _fx.PostJsonAsync($"/api/v1/localization/resources/{resourceId}/publish", new { }, demo);
-        var bnCreated = await _fx.PostJsonAsync("/api/v1/localization/resources", new { module = "Core", key, locale = "bn-BD", text = "ক্যাশ-ক" }, demo);
-        await _fx.PostJsonAsync($"/api/v1/localization/resources/{bnCreated.GetProperty("id").GetString()}/publish", new { }, demo);
-        var first = await _fx.GetJsonAsync($"/api/v1/localization/resolve?key={key}&locale=en", demo);
+        await _fx.PostJsonAsync($"/api/app/localization/resources/{resourceId}/publish", new { }, demo);
+        var bnCreated = await _fx.PostJsonAsync("/api/app/localization/resources", new { module = "Core", key, locale = "bn-BD", text = "ক্যাশ-ক" }, demo);
+        await _fx.PostJsonAsync($"/api/app/localization/resources/{bnCreated.GetProperty("id").GetString()}/publish", new { }, demo);
+        var first = await _fx.GetJsonAsync($"/api/app/localization/resolve?key={key}&locale=en", demo);
         Assert.Equal("Cached-A", first.GetProperty("text").GetString());
         using (var scope = _fx.CreateScope())
         {
@@ -83,10 +83,10 @@ public class SecurityAndCacheIsolationTests
             resource.Text = "Database-B";
             await db.SaveChangesAsync();
         }
-        var second = await _fx.GetJsonAsync($"/api/v1/localization/resolve?key={key}&locale=en", demo);
+        var second = await _fx.GetJsonAsync($"/api/app/localization/resolve?key={key}&locale=en", demo);
         Assert.Equal("Cached-A", second.GetProperty("text").GetString());
-        await _fx.PostJsonAsync($"/api/v1/localization/resources/{resourceId}/publish", new { }, demo);
-        var third = await _fx.GetJsonAsync($"/api/v1/localization/resolve?key={key}&locale=en", demo);
+        await _fx.PostJsonAsync($"/api/app/localization/resources/{resourceId}/publish", new { }, demo);
+        var third = await _fx.GetJsonAsync($"/api/app/localization/resolve?key={key}&locale=en", demo);
         Assert.Equal("Database-B", third.GetProperty("text").GetString());
     }
 
@@ -137,17 +137,17 @@ public class SecurityAndCacheIsolationTests
         var demoUsage = await _fx.GetJsonAsync("/api/v1/tenants/current/usage", demo);
         var demoTenantId = Guid.Parse(demoUsage.GetProperty("tenantId").GetString()!);
         var (otherTenantId, _, otherToken) = await _fx.ProvisionTenantAsync("OVR");
-        var en = await _fx.PostJsonAsync("/api/v1/localization/resources", new { module = "Core", key = "nav.audit", locale = "en", text = "TenantA Audit" }, demo);
-        await _fx.PostJsonAsync($"/api/v1/localization/resources/{en.GetProperty("id").GetString()}/publish", new { }, demo);
-        var bn = await _fx.PostJsonAsync("/api/v1/localization/resources", new { module = "Core", key = "nav.audit", locale = "bn-BD", text = "টেন্যান্ট-এ অডিট" }, demo);
-        await _fx.PostJsonAsync($"/api/v1/localization/resources/{bn.GetProperty("id").GetString()}/publish", new { }, demo);
-        var own = await _fx.GetJsonAsync("/api/v1/localization/resolve?key=nav.audit&locale=en", demo);
+        var en = await _fx.PostJsonAsync("/api/app/localization/resources", new { module = "Core", key = "nav.audit", locale = "en", text = "TenantA Audit" }, demo);
+        await _fx.PostJsonAsync($"/api/app/localization/resources/{en.GetProperty("id").GetString()}/publish", new { }, demo);
+        var bn = await _fx.PostJsonAsync("/api/app/localization/resources", new { module = "Core", key = "nav.audit", locale = "bn-BD", text = "টেন্যান্ট-এ অডিট" }, demo);
+        await _fx.PostJsonAsync($"/api/app/localization/resources/{bn.GetProperty("id").GetString()}/publish", new { }, demo);
+        var own = await _fx.GetJsonAsync("/api/app/localization/resolve?key=nav.audit&locale=en", demo);
         Assert.Equal("TenantA Audit", own.GetProperty("text").GetString());
-        var other = await _fx.GetJsonAsync("/api/v1/localization/resolve?key=nav.audit&locale=en", otherToken);
+        var other = await _fx.GetJsonAsync("/api/app/localization/resolve?key=nav.audit&locale=en", otherToken);
         Assert.Equal("Audit", other.GetProperty("text").GetString());
         var overrideTemplateKey = "OverrideTemplate" + Guid.NewGuid().ToString("N")[..5];
-        var template = await _fx.PostJsonAsync("/api/v1/communications/templates", new { module = "Core", templateKey = overrideTemplateKey, locale = "en", subject = "TenantA {{time}}", html = "<p>TenantA {{time}}</p>", text = "TenantA {{time}}" }, demo);
-        await _fx.PostJsonAsync($"/api/v1/communications/templates/{template.GetProperty("id").GetString()}/publish", new { }, demo);
+        var template = await _fx.PostJsonAsync("/api/app/communications/templates", new { module = "Core", templateKey = overrideTemplateKey, locale = "en", subject = "TenantA {{time}}", html = "<p>TenantA {{time}}</p>", text = "TenantA {{time}}" }, demo);
+        await _fx.PostJsonAsync($"/api/app/communications/templates/{template.GetProperty("id").GetString()}/publish", new { }, demo);
         using var scope = _fx.CreateScope();
         var templates = scope.ServiceProvider.GetRequiredService<INotificationTemplateRepository>();
         var demoTemplate = await templates.GetPublishedAsync(demoTenantId, overrideTemplateKey, "en", DateTime.UtcNow);
@@ -162,24 +162,24 @@ public class SecurityAndCacheIsolationTests
     {
         var demo = await _fx.GetDemoTokenAsync();
         var code = "ISO-" + Guid.NewGuid().ToString("N")[..5];
-        var set = await _fx.PostJsonAsync("/api/v1/legal/rule-sets", new { code, jurisdiction = "BD", legalSourceTitle = "Bangladesh Labour Act, 2006", name = "Isolation Rule" }, demo);
+        var set = await _fx.PostJsonAsync("/api/app/legal/rule-sets", new { code, jurisdiction = "BD", legalSourceTitle = "Bangladesh Labour Act, 2006", name = "Isolation Rule" }, demo);
         var setId = set.GetProperty("id").GetString()!;
-        var version = await _fx.PostJsonAsync($"/api/v1/legal/rule-sets/{setId}/versions", new { version = 1, effectiveFrom = "2026-01-01", parametersJson = "{\"min\":10}", labelsJson = "{}", status = "Draft" }, demo);
+        var version = await _fx.PostJsonAsync($"/api/app/legal/rule-sets/{setId}/versions", new { version = 1, effectiveFrom = "2026-01-01", parametersJson = "{\"min\":10}", labelsJson = "{}", status = "Draft" }, demo);
         var versionId = version.GetProperty("id").GetString()!;
-        var calendar = await _fx.PostJsonAsync("/api/v1/legal/calendars", new { version = 500 + Random.Shared.Next(1, 400), effectiveFrom = "2026-01-01", holidays = Array.Empty<object>() }, demo);
+        var calendar = await _fx.PostJsonAsync("/api/app/legal/calendars", new { version = 500 + Random.Shared.Next(1, 400), effectiveFrom = "2026-01-01", holidays = Array.Empty<object>() }, demo);
         var calendarId = calendar.GetProperty("id").GetString()!;
-        var template = await _fx.PostJsonAsync("/api/v1/legal/templates", new { templateKey = "ISO-" + Guid.NewGuid().ToString("N")[..5], locale = "en", version = 1, title = "Notice", bodyTemplate = "Hello {{name}}", effectiveFrom = "2026-01-01" }, demo);
+        var template = await _fx.PostJsonAsync("/api/app/legal/templates", new { templateKey = "ISO-" + Guid.NewGuid().ToString("N")[..5], locale = "en", version = 1, title = "Notice", bodyTemplate = "Hello {{name}}", effectiveFrom = "2026-01-01" }, demo);
         var templateId = template.GetProperty("id").GetString()!;
         var (_, _, otherToken) = await _fx.ProvisionTenantAsync("ISO");
-        var versions = await _fx.GetJsonAsync($"/api/v1/legal/rule-sets/{setId}/versions", otherToken);
+        var versions = await _fx.GetJsonAsync($"/api/app/legal/rule-sets/{setId}/versions", otherToken);
         Assert.Equal(0, versions.GetArrayLength());
-        var approveVersion = await _fx.SendAsync(HttpMethod.Post, $"/api/v1/legal/rule-versions/{versionId}/approve", new { legalReviewReference = "LR-X" }, otherToken);
+        var approveVersion = await _fx.SendAsync(HttpMethod.Post, $"/api/app/legal/rule-versions/{versionId}/approve", new { legalReviewReference = "LR-X" }, otherToken);
         Assert.Contains(approveVersion.StatusCode, new[] { HttpStatusCode.Forbidden, HttpStatusCode.NotFound });
-        var retireVersion = await _fx.SendAsync(HttpMethod.Post, $"/api/v1/legal/rule-versions/{versionId}/retire", new { }, otherToken);
+        var retireVersion = await _fx.SendAsync(HttpMethod.Post, $"/api/app/legal/rule-versions/{versionId}/retire", new { }, otherToken);
         Assert.Contains(retireVersion.StatusCode, new[] { HttpStatusCode.Forbidden, HttpStatusCode.NotFound });
-        var approveCalendar = await _fx.SendAsync(HttpMethod.Post, $"/api/v1/legal/calendars/{calendarId}/approve", new { legalReviewReference = "LR-X" }, otherToken);
+        var approveCalendar = await _fx.SendAsync(HttpMethod.Post, $"/api/app/legal/calendars/{calendarId}/approve", new { legalReviewReference = "LR-X" }, otherToken);
         Assert.Contains(approveCalendar.StatusCode, new[] { HttpStatusCode.Forbidden, HttpStatusCode.NotFound });
-        var approveTemplate = await _fx.SendAsync(HttpMethod.Post, $"/api/v1/legal/templates/{templateId}/approve", new { legalReviewReference = "LR-X" }, otherToken);
+        var approveTemplate = await _fx.SendAsync(HttpMethod.Post, $"/api/app/legal/templates/{templateId}/approve", new { legalReviewReference = "LR-X" }, otherToken);
         Assert.Contains(approveTemplate.StatusCode, new[] { HttpStatusCode.Forbidden, HttpStatusCode.NotFound });
     }
 
@@ -188,9 +188,9 @@ public class SecurityAndCacheIsolationTests
     {
         var demo = await _fx.GetDemoTokenAsync();
         var code = "SIGN-" + Guid.NewGuid().ToString("N")[..5];
-        var set = await _fx.PostJsonAsync("/api/v1/legal/rule-sets", new { code, jurisdiction = "BD", legalSourceTitle = "Bangladesh Labour Act, 2006", name = "Signoff Rule" }, demo);
-        var version = await _fx.PostJsonAsync($"/api/v1/legal/rule-sets/{set.GetProperty("id").GetString()}/versions", new { version = 1, effectiveFrom = "2026-01-01", parametersJson = "{}", labelsJson = "{}", status = "Draft" }, demo);
-        var rejected = await _fx.SendAsync(HttpMethod.Post, $"/api/v1/legal/rule-versions/{version.GetProperty("id").GetString()}/approve", new { legalReviewReference = "LR-MISSING" }, demo);
+        var set = await _fx.PostJsonAsync("/api/app/legal/rule-sets", new { code, jurisdiction = "BD", legalSourceTitle = "Bangladesh Labour Act, 2006", name = "Signoff Rule" }, demo);
+        var version = await _fx.PostJsonAsync($"/api/app/legal/rule-sets/{set.GetProperty("id").GetString()}/versions", new { version = 1, effectiveFrom = "2026-01-01", parametersJson = "{}", labelsJson = "{}", status = "Draft" }, demo);
+        var rejected = await _fx.SendAsync(HttpMethod.Post, $"/api/app/legal/rule-versions/{version.GetProperty("id").GetString()}/approve", new { legalReviewReference = "LR-MISSING" }, demo);
         Assert.Equal((HttpStatusCode)422, rejected.StatusCode);
         var body = JsonSerializer.Deserialize<JsonElement>(await rejected.Content.ReadAsStringAsync());
         Assert.Equal(ErrorCodes.LegalReviewRequired, body.GetProperty("code").GetString());
@@ -220,11 +220,11 @@ public class SecurityAndCacheIsolationTests
         var email = $"locale-{Guid.NewGuid():N}@example.test";
         var token = await _fx.CreateDemoTenantUserTokenAsync(email);
         await _fx.PutJsonAsync("/api/v1/users/me/preferences", new { language = "bn-BD" }, token);
-        var weighted = await _fx.GetJsonAsync("/api/v1/localization/resolve?key=common.save", token, "en;q=0.5, bn-BD;q=0.9");
+        var weighted = await _fx.GetJsonAsync("/api/app/localization/resolve?key=common.save", token, "en;q=0.5, bn-BD;q=0.9");
         Assert.Equal("bn-BD", weighted.GetProperty("locale").GetString());
-        var unsupported = await _fx.GetJsonAsync("/api/v1/localization/resolve?key=common.save", token, "fr-FR");
+        var unsupported = await _fx.GetJsonAsync("/api/app/localization/resolve?key=common.save", token, "fr-FR");
         Assert.Equal("bn-BD", unsupported.GetProperty("locale").GetString());
-        var req = new HttpRequestMessage(HttpMethod.Get, "/api/v1/localization/resolve?key=common.save");
+        var req = new HttpRequestMessage(HttpMethod.Get, "/api/app/localization/resolve?key=common.save");
         req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
         req.Headers.Add("X-Locale", "en");
         req.Headers.Add("Accept-Language", "bn-BD");
@@ -289,11 +289,11 @@ public class SecurityAndCacheIsolationTests
             platformResourceId = (await db.LocalizationResources.IgnoreQueryFilters().FirstAsync(r => r.TenantId == null && r.Module == "Core" && r.ResourceKey == "app.title" && r.Locale == "en")).Id;
             platformTemplateId = (await db.NotificationTemplates.IgnoreQueryFilters().FirstAsync(t => t.TenantId == null && t.TemplateKey == "TestEmail" && t.Locale == "en")).Id;
         }
-        var publish = await _fx.SendAsync(HttpMethod.Post, $"/api/v1/localization/resources/{platformResourceId}/publish", new { }, demo);
+        var publish = await _fx.SendAsync(HttpMethod.Post, $"/api/app/localization/resources/{platformResourceId}/publish", new { }, demo);
         Assert.Equal(HttpStatusCode.Forbidden, publish.StatusCode);
-        var retire = await _fx.SendAsync(HttpMethod.Post, $"/api/v1/localization/resources/{platformResourceId}/retire", new { }, demo);
+        var retire = await _fx.SendAsync(HttpMethod.Post, $"/api/app/localization/resources/{platformResourceId}/retire", new { }, demo);
         Assert.Equal(HttpStatusCode.Forbidden, retire.StatusCode);
-        var publishTemplate = await _fx.SendAsync(HttpMethod.Post, $"/api/v1/communications/templates/{platformTemplateId}/publish", new { }, demo);
+        var publishTemplate = await _fx.SendAsync(HttpMethod.Post, $"/api/app/communications/templates/{platformTemplateId}/publish", new { }, demo);
         Assert.Equal(HttpStatusCode.Forbidden, publishTemplate.StatusCode);
     }
 

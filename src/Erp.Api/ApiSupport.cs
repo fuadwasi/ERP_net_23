@@ -286,13 +286,13 @@ public sealed class EntitlementGateMiddleware
     private static readonly (string Prefix, string FeatureKey)[] GateMap =
     {
         ("/api/app/documents", "module:core.documents"),
-        ("/api/v1/legal", "module:core.legal"),
+        ("/api/app/legal", "module:core.legal"),
         ("/api/app/org", "module:core.organization"),
         ("/api/app/audit", "module:core.audit"),
-        ("/api/v1/communications", "module:core.communication"),
-        ("/api/v1/email-queue", "module:core.communication"),
-        ("/api/v1/email", "module:core.communication"),
-        ("/api/v1/localization", "module:core.localization"),
+        ("/api/app/communications", "module:core.communication"),
+        ("/api/app/email-queue", "module:core.communication"),
+        ("/api/app/email", "module:core.communication"),
+        ("/api/app/localization", "module:core.localization"),
         ("/api/app/workflow", "module:core.workflow"),
         ("/api/v1/users", "module:core.identity"),
         ("/api/v1/invitations", "module:core.identity")

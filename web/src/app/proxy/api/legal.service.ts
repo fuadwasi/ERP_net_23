@@ -12,7 +12,7 @@ export class LegalService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/legal/calendars',
+        url: '/api/app/legal/calendars',
       },
       { apiName: this.apiName, ...config },
     );
@@ -21,7 +21,7 @@ export class LegalService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/legal/calendars/resolve',
+        url: '/api/app/legal/calendars/resolve',
         params: { asOf, locale },
       },
       { apiName: this.apiName, ...config },
@@ -31,7 +31,7 @@ export class LegalService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/legal/rule-sets',
+        url: '/api/app/legal/rule-sets',
       },
       { apiName: this.apiName, ...config },
     );
@@ -40,7 +40,7 @@ export class LegalService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: `/api/v1/legal/rule-sets/${id}/versions`,
+        url: `/api/app/legal/rule-sets/${id}/versions`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -49,7 +49,7 @@ export class LegalService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/legal/rules/resolve',
+        url: '/api/app/legal/rules/resolve',
         params: { key, asOf },
       },
       { apiName: this.apiName, ...config },
@@ -59,7 +59,7 @@ export class LegalService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/legal/signoffs',
+        url: '/api/app/legal/signoffs',
       },
       { apiName: this.apiName, ...config },
     );
@@ -68,7 +68,7 @@ export class LegalService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/legal/templates',
+        url: '/api/app/legal/templates',
         params: { templateKey, locale },
       },
       { apiName: this.apiName, ...config },
@@ -78,7 +78,7 @@ export class LegalService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/legal/calendars',
+        url: '/api/app/legal/calendars',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -88,7 +88,7 @@ export class LegalService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/legal/calendars/${id}/approve`,
+        url: `/api/app/legal/calendars/${id}/approve`,
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -98,7 +98,7 @@ export class LegalService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/legal/rule-sets',
+        url: '/api/app/legal/rule-sets',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -108,7 +108,7 @@ export class LegalService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/legal/rule-sets/${id}/versions`,
+        url: `/api/app/legal/rule-sets/${id}/versions`,
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -118,7 +118,7 @@ export class LegalService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/legal/rule-versions/${id}/approve`,
+        url: `/api/app/legal/rule-versions/${id}/approve`,
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -128,7 +128,7 @@ export class LegalService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/legal/rule-versions/${id}/retire`,
+        url: `/api/app/legal/rule-versions/${id}/retire`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -137,7 +137,7 @@ export class LegalService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/legal/signoffs',
+        url: '/api/app/legal/signoffs',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -147,7 +147,7 @@ export class LegalService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/legal/templates',
+        url: '/api/app/legal/templates',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -157,7 +157,7 @@ export class LegalService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/legal/templates/${id}/approve`,
+        url: `/api/app/legal/templates/${id}/approve`,
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -167,7 +167,7 @@ export class LegalService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/legal/templates/render',
+        url: '/api/app/legal/templates/render',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -177,7 +177,7 @@ export class LegalService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/legal/tenant-policy/validate',
+        url: '/api/app/legal/tenant-policy/validate',
         body: req,
       },
       { apiName: this.apiName, ...config },

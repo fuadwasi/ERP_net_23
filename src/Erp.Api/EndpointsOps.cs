@@ -12,7 +12,7 @@ public static class EndpointsOps
     public static void MapOps(this WebApplication app)
     {
         // Communication
-        var comm = app.MapGroup("/api/v1");
+        var comm = app.MapGroup("/api/app");
         comm.MapGet("/email/providers", async (HttpContext ctx, EmailQueueAdminService svc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.EmailProviderManage);
@@ -107,7 +107,7 @@ public static class EndpointsOps
         });
 
         // Localization
-        var loc = app.MapGroup("/api/v1/localization");
+        var loc = app.MapGroup("/api/app/localization");
         loc.MapGet("/resources", async (HttpContext ctx, LocalizationService svc, string? module, string? locale, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.LocalizationRead);
@@ -162,7 +162,7 @@ public static class EndpointsOps
         });
 
         // Legal
-        var legal = app.MapGroup("/api/v1/legal");
+        var legal = app.MapGroup("/api/app/legal");
         legal.MapGet("/rule-sets", async (HttpContext ctx, LegalService svc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.LegalRead);

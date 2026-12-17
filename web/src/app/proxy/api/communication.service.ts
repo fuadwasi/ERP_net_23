@@ -12,7 +12,7 @@ export class CommunicationService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/communications/templates',
+        url: '/api/app/communications/templates',
         params: { templateKey },
       },
       { apiName: this.apiName, ...config },
@@ -22,7 +22,7 @@ export class CommunicationService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/email/providers',
+        url: '/api/app/email/providers',
       },
       { apiName: this.apiName, ...config },
     );
@@ -36,7 +36,7 @@ export class CommunicationService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/email-queue',
+        url: '/api/app/email-queue',
         params: { status, page, pageSize },
       },
       { apiName: this.apiName, ...config },
@@ -46,7 +46,7 @@ export class CommunicationService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: `/api/v1/email-queue/${id}`,
+        url: `/api/app/email-queue/${id}`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -55,7 +55,7 @@ export class CommunicationService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: `/api/v1/email-queue/${id}/attempts`,
+        url: `/api/app/email-queue/${id}/attempts`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -64,7 +64,7 @@ export class CommunicationService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/email-queue/suppressions',
+        url: '/api/app/email-queue/suppressions',
       },
       { apiName: this.apiName, ...config },
     );
@@ -73,7 +73,7 @@ export class CommunicationService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/communications/enqueue',
+        url: '/api/app/communications/enqueue',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -83,7 +83,7 @@ export class CommunicationService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/communications/templates',
+        url: '/api/app/communications/templates',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -93,7 +93,7 @@ export class CommunicationService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/communications/templates/${id}/publish`,
+        url: `/api/app/communications/templates/${id}/publish`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -102,7 +102,7 @@ export class CommunicationService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/email/providers',
+        url: '/api/app/email/providers',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -112,7 +112,7 @@ export class CommunicationService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/email-queue/${id}/cancel`,
+        url: `/api/app/email-queue/${id}/cancel`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -121,7 +121,7 @@ export class CommunicationService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/email-queue/${id}/retry`,
+        url: `/api/app/email-queue/${id}/retry`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -130,7 +130,7 @@ export class CommunicationService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/email-queue/suppressions',
+        url: '/api/app/email-queue/suppressions',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -140,7 +140,7 @@ export class CommunicationService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/email/test',
+        url: '/api/app/email/test',
         body: req,
       },
       { apiName: this.apiName, ...config },

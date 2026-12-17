@@ -181,7 +181,7 @@ export class I18nService {
     try {
       const locale = this.locale();
       const response = await fetch(
-        `/api/v1/localization/resources?module=Core&locale=${encodeURIComponent(locale)}`,
+        `/api/app/localization/resources?module=Core&locale=${encodeURIComponent(locale)}`,
         {
           headers: {
             Accept: 'application/json',

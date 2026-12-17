@@ -262,9 +262,13 @@ public static partial class ApiDefinitionBuilder
         if (path.StartsWith("/api/v1/secrets", StringComparison.Ordinal)
             || path.StartsWith("/api/app/secrets", StringComparison.Ordinal)) return "Secrets";
         if (path.StartsWith("/api/v1/email", StringComparison.Ordinal)
-            || path.StartsWith("/api/v1/communications", StringComparison.Ordinal)) return "Communication";
-        if (path.StartsWith("/api/v1/localization", StringComparison.Ordinal)) return "Localization";
-        if (path.StartsWith("/api/v1/legal", StringComparison.Ordinal)) return "Legal";
+            || path.StartsWith("/api/v1/communications", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/email", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/communications", StringComparison.Ordinal)) return "Communication";
+        if (path.StartsWith("/api/v1/localization", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/localization", StringComparison.Ordinal)) return "Localization";
+        if (path.StartsWith("/api/v1/legal", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/legal", StringComparison.Ordinal)) return "Legal";
         if (path.StartsWith("/api/v1/audit", StringComparison.Ordinal)
             || path.StartsWith("/api/app/audit", StringComparison.Ordinal)) return "Audit";
         if (path.StartsWith("/api/v1/workflow", StringComparison.Ordinal)

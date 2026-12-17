@@ -220,8 +220,11 @@ public class AbpArchitectureTests
         Assert.Contains("/api/app/audit", endpointsOps);
         Assert.Contains("/api/app/modules", endpointsOps);
         Assert.Contains("/api/app/documents", endpointsOps);
+        Assert.Contains("/api/app/localization", endpointsOps);
+        Assert.Contains("/api/app/legal", endpointsOps);
         Assert.Contains("/retention-policies", endpointsOps);
         Assert.Contains("MapGroup(\"/api/app\")", endpointsOps);
+        Assert.DoesNotContain("/api/v1", endpointsOps);
         Assert.Contains("/api/app/config", endpointsCore);
         Assert.Contains("/api/app/secrets", endpointsCore);
         Assert.Contains("MapGroup(\"/api/app\")", endpointsCore);
@@ -232,7 +235,8 @@ public class AbpArchitectureTests
             "/api/v1/roles", "/api/v1/permissions", "/api/v1/approval-limits", "/api/v1/delegations",
             "/api/v1/data-access-policies", "/api/v1/audit", "/api/v1/modules", "/api/v1/retention",
             "/api/v1/documents", "/api/v1/imports", "/api/v1/exports", "/api/v1/api-clients",
-            "/api/v1/webhook-subscriptions", "/api/v1/entitlements", "/api/v1/search", "/api/v1/notifications"
+            "/api/v1/webhook-subscriptions", "/api/v1/entitlements", "/api/v1/search", "/api/v1/notifications",
+            "/api/v1/email", "/api/v1/email-queue", "/api/v1/communications", "/api/v1/localization", "/api/v1/legal"
         })
         {
             Assert.DoesNotContain(retired, endpointsOps);
@@ -252,13 +256,19 @@ public class AbpArchitectureTests
             ("governance.service.ts", "/api/app/retention"),
             ("documents.service.ts", "/api/app/documents"),
             ("bulk.service.ts", "/api/app/imports"),
-            ("integrations.service.ts", "/api/app/api-clients")
+            ("integrations.service.ts", "/api/app/api-clients"),
+            ("communication.service.ts", "/api/app/email-queue"),
+            ("localization.service.ts", "/api/app/localization"),
+            ("legal.service.ts", "/api/app/legal")
         })
         {
             var text = File.ReadAllText(Path.Combine(proxyDir, file));
             Assert.Contains(route, text);
             Assert.DoesNotContain(route.Replace("/api/app/", "/api/v1/", StringComparison.Ordinal), text);
         }
+        var i18n = File.ReadAllText(Path.Combine(RepoRoot(), "web", "src", "app", "i18n.service.ts"));
+        Assert.Contains("/api/app/localization/resources", i18n);
+        Assert.DoesNotContain("/api/v1/localization", i18n);
     }
 
     [Fact]
