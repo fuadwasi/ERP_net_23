@@ -1,5 +1,10 @@
 using Erp.Modules.Core;
 using Erp.Modules.Tenancy;
+using Erp.Modules.Tenancy.Application;
+using Erp.Modules.Identity.Application;
+using Erp.Modules.Organization.Application;
+using Erp.Modules.Communication.Application;
+using Erp.Modules.Operations.Application;
 using Erp.Modules.Identity;
 using Erp.Modules.Organization;
 using Erp.Modules.Authorization;
@@ -33,6 +38,11 @@ namespace Erp.Infrastructure;
     typeof(AbpEntityFrameworkCoreSqlServerModule),
     typeof(AbpBackgroundWorkersModule),
     typeof(ErpApplicationModule),
+    typeof(ErpTenancyApplicationModule),
+    typeof(ErpIdentityApplicationModule),
+    typeof(ErpOrganizationApplicationModule),
+    typeof(ErpCommunicationApplicationModule),
+    typeof(ErpOperationsApplicationModule),
     typeof(ErpCoreModule),
     typeof(ErpTenancyModule),
     typeof(ErpIdentityModule),

@@ -73,4 +73,39 @@ public class AbpArchitectureTests
             Assert.DoesNotContain(refs, r => r.Contains("Erp.Application"));
         }
     }
+
+    [Fact]
+    public void Abp_WhenApplicationContractsAndModulesInspected_CapabilityServicesLiveInModuleProjects()
+    {
+        var contractsProject = Path.Combine(RepoRoot(), "src", "Erp.Application.Contracts", "Erp.Application.Contracts.csproj");
+        Assert.True(File.Exists(contractsProject));
+        foreach (var contractFile in new[] { "Abstractions.cs", "Repositories.cs", "Errors.cs", "Policies.cs", "TenantContext.cs" })
+        {
+            Assert.True(File.Exists(Path.Combine(RepoRoot(), "src", "Erp.Application.Contracts", contractFile)));
+            Assert.False(File.Exists(Path.Combine(RepoRoot(), "src", "Erp.Application", contractFile)));
+        }
+
+        var migratedServices = new Dictionary<string, string[]>
+        {
+            ["Tenancy"] = ["TenantService.cs"],
+            ["Identity"] = ["AuthService.cs", "AccountService.cs"],
+            ["Organization"] = ["OrganizationService.cs"],
+            ["Communication"] = ["CommunicationService.cs"],
+            ["Operations"] = ["OperationsService.cs"]
+        };
+        foreach (var (name, files) in migratedServices)
+        {
+            var projectPath = Path.Combine(RepoRoot(), "src", "Modules", $"Erp.{name}.Application", $"Erp.{name}.Application.csproj");
+            Assert.True(File.Exists(projectPath), $"Missing module application project Erp.{name}.Application");
+            var refs = XDocument.Load(projectPath).Descendants("ProjectReference")
+                .Select(x => x.Attribute("Include")?.Value ?? string.Empty).ToList();
+            Assert.Contains(refs, r => r.Contains("Erp.Application.Contracts"));
+            Assert.DoesNotContain(refs, r => r.EndsWith("Erp.Application.csproj", StringComparison.OrdinalIgnoreCase));
+            foreach (var file in files)
+            {
+                Assert.True(File.Exists(Path.Combine(RepoRoot(), "src", "Modules", $"Erp.{name}.Application", file)));
+                Assert.False(File.Exists(Path.Combine(RepoRoot(), "src", "Erp.Application", file)));
+            }
+        }
+    }
 }

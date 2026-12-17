@@ -115,6 +115,7 @@ public interface IAuditService
 }
 
 public sealed record AuditChainResult(bool Valid, long EventsChecked, long? BrokenSequence, string? Message);
+public sealed record StatutoryCalendarResolution(Guid CalendarId, int Version, DateOnly AsOfDate, string Jurisdiction, string Locale, IReadOnlyList<StatutoryHoliday> Holidays);
 
 public interface IAuthorizationService
 {

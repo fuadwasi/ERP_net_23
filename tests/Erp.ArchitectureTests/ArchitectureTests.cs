@@ -228,8 +228,15 @@ public class ArchitectureTests
         Assert.True(typeof(IStatutoryCalendarProvider).IsAssignableFrom(typeof(LegalService)));
         Assert.True(typeof(IStatutoryTemplateProvider).IsAssignableFrom(typeof(LegalService)));
         Assert.True(typeof(ILegalMinimumPolicyValidator).IsAssignableFrom(typeof(LegalService)));
-        foreach (var file in new[] { "src/Erp.Application/AuthorizationService.cs", "src/Erp.Application/TenantService.cs", "src/Erp.Application/BulkAndModulesService.cs", "src/Erp.Application/OperationsService.cs", "src/Erp.Application/CommunicationService.cs" })
-            Assert.Contains("GetOrCreateAsync", File.ReadAllText(Path.Combine(RepoRoot(), file)));
+        var sourceFiles = Directory.EnumerateFiles(Path.Combine(RepoRoot(), "src"), "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}") && !f.Contains("Migrations"))
+            .ToList();
+        foreach (var name in new[] { "AuthorizationService.cs", "TenantService.cs", "BulkAndModulesService.cs", "OperationsService.cs", "CommunicationService.cs" })
+        {
+            var file = sourceFiles.SingleOrDefault(f => Path.GetFileName(f) == name);
+            Assert.False(file is null, $"Expected source file {name} in src/");
+            Assert.Contains("GetOrCreateAsync", File.ReadAllText(file!));
+        }
     }
 
     [Fact]

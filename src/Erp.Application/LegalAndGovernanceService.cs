@@ -5,7 +5,6 @@ using Erp.Domain.Entities;
 
 namespace Erp.Application;
 
-public sealed record StatutoryCalendarResolution(Guid CalendarId, int Version, DateOnly AsOfDate, string Jurisdiction, string Locale, IReadOnlyList<StatutoryHoliday> Holidays);
 public sealed record TenantDataExportResult(ExportRequest Export, string RawDownloadToken);
 public sealed record TenantExportDownload(byte[] Content, string Format, string FileName);
 
