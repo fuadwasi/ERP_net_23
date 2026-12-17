@@ -182,6 +182,28 @@ describe('LoginComponent', () => {
     expect(component.error()).toBe('');
   });
 
+  it('navigates platform administrator without a tenant to the platform console', async () => {
+    const api = TestBed.inject(ApiService);
+    vi.spyOn(api, 'loginAndSelectFirstTenant').mockImplementation(async () => {
+      const platformLogin = {
+        ...loginPayload,
+        tenantId: null,
+        membershipId: null,
+        user: { ...demoUser, isPlatformAdmin: true },
+      };
+      api.user.set(platformLogin.user);
+      api.tenantId.set(null);
+      return platformLogin;
+    });
+    const router = TestBed.inject(Router);
+    const navSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    component.email = 'admin@erp.local';
+    component.password = 'secret';
+    await component.submit();
+    expect(navSpy).toHaveBeenCalledWith('/platform');
+    expect(component.error()).toBe('');
+  });
+
   it('shows error on failed sign in', async () => {
     const api = TestBed.inject(ApiService);
     vi.spyOn(api, 'loginAndSelectFirstTenant').mockRejectedValue(new Error('bad'));

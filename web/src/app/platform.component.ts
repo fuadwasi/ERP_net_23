@@ -35,7 +35,9 @@ import { TenantsService } from './proxy/api/tenants.service';
           <a routerLink="/platform" fragment="monitoring">{{ i18n.t('nav.platformMonitoring') }}</a>
           <a routerLink="/platform" fragment="audit">{{ i18n.t('nav.platformAudit') }}</a>
           <a routerLink="/platform" fragment="modules">{{ i18n.t('nav.platformModules') }}</a>
-          <a routerLink="/dashboard">{{ i18n.t('nav.backToTenant') }}</a>
+          @if (api.tenantId()) {
+            <a routerLink="/dashboard">{{ i18n.t('nav.backToTenant') }}</a>
+          }
         </nav>
         <main class="content">
           <h1>{{ i18n.t('nav.platform') }}</h1>

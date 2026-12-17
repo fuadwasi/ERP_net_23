@@ -328,7 +328,7 @@ public static class ApiHelpers
     public static Guid RequireTenant(this HttpContext context)
     {
         var tc = context.RequestServices.GetRequiredService<ITenantContext>();
-        if (!tc.TenantId.HasValue) throw new ErpException(403, ErrorCodes.TenantMismatch, "Tenant context is required. Select a tenant first.");
+        if (!tc.TenantId.HasValue) throw new ErpException(403, ErrorCodes.TenantContextRequired, "Tenant context is required. Select a tenant first.");
         return tc.TenantId.Value;
     }
 
@@ -368,7 +368,7 @@ public static class ApiHelpers
             if (!user.MfaEnabled) throw new ErpException(403, ErrorCodes.MfaRequired, "MFA enrollment and verification is required for administrator accounts.");
             return;
         }
-        var tenantId = tc.TenantId ?? throw new ErpException(403, ErrorCodes.TenantMismatch, "Tenant context is required.");
+        var tenantId = tc.TenantId ?? throw new ErpException(403, ErrorCodes.TenantContextRequired, "Tenant context is required.");
         var authz = context.RequestServices.GetRequiredService<IAuthorizationService>();
         var decision = await authz.AuthorizeAsync(tenantId, tc.UserId!.Value, tc.MembershipId, permission, resourceType: resourceType, resourceId: resourceId, amount: amount);
         if (!decision.Allowed)

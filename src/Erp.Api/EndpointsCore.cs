@@ -199,7 +199,7 @@ public static class EndpointsCore
         support.MapPost("/support-access/grants/{id:guid}/assume", async (Guid id, HttpContext ctx, SupportAccessService svc, ITokenService tokens, IUserRepository users, IAuditService audit, ITenantContext tc, CancellationToken ct) =>
         {
             await ctx.RequireAuthAsync();
-            var grant = await svc.GetAsync(tc.TenantId ?? throw new ErpException(403, ErrorCodes.TenantMismatch, "Tenant context required."), id, ct);
+            var grant = await svc.GetAsync(tc.TenantId ?? throw new ErpException(403, ErrorCodes.TenantContextRequired, "Tenant context required."), id, ct);
             if (grant.SupportEngineerUserId != tc.UserId!.Value) throw new ErpException(403, ErrorCodes.PermissionDenied, "Only the assigned support engineer can assume this grant.", null, preserveMessage: true);
             var active = await svc.ValidateActiveAsync(grant.TenantId, id, tc.UserId!.Value, Permissions.UsersRead, ct);
             if (!active) throw new ErpException(403, ErrorCodes.SupportGrantExpired, "Support grant is expired or revoked.");

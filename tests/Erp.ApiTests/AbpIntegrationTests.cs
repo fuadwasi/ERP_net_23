@@ -370,6 +370,18 @@ public class AbpIntegrationTests
     }
 
     [Fact]
+    public async Task Abp_WhenPlatformAdminCallsTenantScopedRoute_ReturnsTenantContextRequiredAndPlatformRoutesWork()
+    {
+        var platform = await _fx.GetPlatformTokenAsync();
+        var platformUsers = await _fx.SendAsync(HttpMethod.Get, "/api/v1/users", null, platform);
+        Assert.Equal(HttpStatusCode.Forbidden, platformUsers.StatusCode);
+        var platformUsersBody = JsonSerializer.Deserialize<JsonElement>(await platformUsers.Content.ReadAsStringAsync());
+        Assert.Equal(ErrorCodes.TenantContextRequired, platformUsersBody.GetProperty("code").GetString());
+        var platformTenants = await _fx.SendAsync(HttpMethod.Get, "/api/v1/platform/tenants", null, platform);
+        Assert.Equal(HttpStatusCode.OK, platformTenants.StatusCode);
+    }
+
+    [Fact]
     public async Task Abp_WhenMigratedCapabilityRoutesRequested_UseAppRoutesAndRetireV1Compatibility()
     {
         var demo = await _fx.GetDemoTokenAsync();

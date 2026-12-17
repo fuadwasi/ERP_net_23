@@ -140,7 +140,9 @@ export class LoginComponent {
   private async finishLogin(): Promise<void> {
     this.i18n.applyUserPreference(this.api.user()?.preferredLanguage);
     await this.i18n.loadRemoteResources();
-    await this.router.navigateByUrl('/dashboard');
+    const target =
+      this.api.user()?.isPlatformAdmin && !this.api.tenantId() ? '/platform' : '/dashboard';
+    await this.router.navigateByUrl(target);
   }
 
   private errorMessage(error: unknown): string {

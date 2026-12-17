@@ -159,7 +159,7 @@ public static class EndpointsOrgAuthConfig
         {
             await ctx.RequirePermissionAsync(Permissions.ConfigRead);
             Guid? tenantId = tc.TenantId;
-            if (!tenantId.HasValue) throw new ErpException(403, ErrorCodes.TenantMismatch, "Tenant context required.");
+            if (!tenantId.HasValue) throw new ErpException(403, ErrorCodes.TenantContextRequired, "Tenant context required.");
             return Results.Ok(await svc.ResolveAsync(tenantId, key, branch, module, tc.UserId, ct));
         });
         cfg.MapGet("/history", async (string key, HttpContext ctx, ConfigurationService svc, ITenantContext tc, CancellationToken ct) =>

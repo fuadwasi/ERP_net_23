@@ -24,6 +24,7 @@ public static class ErrorCodes
     public const string NotFound = "NOT_FOUND";
     public const string Conflict = "CONFLICT";
     public const string TenantMismatch = "TENANT_MISMATCH";
+    public const string TenantContextRequired = "TENANT_CONTEXT_REQUIRED";
     public const string TenantCodeConflict = "TENANT_CODE_CONFLICT";
     public const string DomainAlreadyAssigned = "DOMAIN_ALREADY_ASSIGNED";
     public const string InvalidTenantTransition = "INVALID_TENANT_TRANSITION";

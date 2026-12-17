@@ -3,14 +3,33 @@ import { test, expect } from "@playwright/test";
 const DEMO_EMAIL = "demo@erp.local";
 const DEMO_PASSWORD = "E2eDemo!2026";
 
-async function signIn(page: import("@playwright/test").Page) {
+async function signIn(
+  page: import("@playwright/test").Page,
+  email = DEMO_EMAIL,
+  password = DEMO_PASSWORD,
+) {
   await page.goto("/login");
-  await page.getByLabel("Email").fill(DEMO_EMAIL);
-  await page.getByLabel("Password").fill(DEMO_PASSWORD);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole("heading", { name: "Summary" })).toBeVisible();
 }
+
+test("platform administrator lands on platform console and tenant routes redirect there", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill("admin@erp.local");
+  await page.getByLabel("Password").fill("E2eAdmin!2026");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/platform$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Platform", exact: true })).toBeVisible();
+  await page.goto("/users");
+  await expect(page).toHaveURL(/\/platform$/);
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/platform$/);
+});
 
 test("desktop shows a labeled left navigation sidebar with active route state", async ({
   page,

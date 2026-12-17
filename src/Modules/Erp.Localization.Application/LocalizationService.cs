@@ -74,6 +74,7 @@ public sealed class LocalizationService : ILocalizationService
         [ErrorCodes.NotFound] = ("রিসোর্সটি পাওয়া যায়নি।", "Resource not found."),
         [ErrorCodes.Conflict] = ("অনুরোধটি বর্তমান অবস্থার সাথে সংঘর্ষে রয়েছে।", "The request conflicts with the current state."),
         [ErrorCodes.TenantMismatch] = ("টেন্যান্ট প্রসঙ্গ মেলেনি।", "Tenant context mismatch."),
+        [ErrorCodes.TenantContextRequired] = ("????????? ??????? ????????? ?????? ???? ????????? ???????? ?????", "Tenant context is required. Select a tenant first."),
         [ErrorCodes.TenantCodeConflict] = ("টেন্যান্ট কোড ইতিমধ্যে বিদ্যমান।", "Tenant code already exists."),
         [ErrorCodes.DomainAlreadyAssigned] = ("ডোমেইনটি ইতিমধ্যে অন্যত্র নির্ধারিত।", "Domain is already assigned."),
         [ErrorCodes.InvalidTenantTransition] = ("বর্তমান অবস্থা থেকে এই টেন্যান্ট রূপান্তরটি অনুমোদিত নয়।", "This tenant transition is not allowed from the current state."),
