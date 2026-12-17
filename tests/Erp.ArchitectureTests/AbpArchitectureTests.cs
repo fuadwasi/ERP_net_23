@@ -81,7 +81,11 @@ public class AbpArchitectureTests
         Assert.DoesNotContain("/api/v1/auth", core);
 
         var openIddict = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Erp.Api", "EndpointsOpenIddict.cs"));
-        Assert.Contains("/connect/token", openIddict);
+        var pipeline = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Erp.Api", "OpenIddictServerPipeline.cs"));
+        Assert.Contains("/connect/token", pipeline);
+        Assert.Contains("/.well-known/openid-configuration", pipeline);
+        Assert.Contains("/connect/revocation", pipeline);
+        Assert.Contains("/connect/revocation", openIddict);
         Assert.Contains("/connect/session/tenant", openIddict);
         Assert.Contains("/connect/memberships", openIddict);
         Assert.Contains("/connect/logout", openIddict);

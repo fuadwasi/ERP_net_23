@@ -40,6 +40,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     };
 });
 builder.Services.AddAuthorization();
+builder.Services.AddErpOpenIddictServer(builder.Configuration);
 builder.Services.Configure<Microsoft.AspNetCore.Routing.RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
 var permitLimit = Math.Max(1, builder.Configuration.GetValue("RateLimit:PermitLimit", 10000));
 var windowSeconds = Math.Max(1, builder.Configuration.GetValue("RateLimit:WindowSeconds", 60));
@@ -73,6 +74,7 @@ app.UseMiddleware<RequestObservabilityMiddleware>();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseCors();
 app.UseRateLimiter();
+app.UseMiddleware<OAuthRequestNormalizationMiddleware>();
 app.UseAuthentication();
 app.UseMiddleware<TenantContextMiddleware>();
 app.UseMiddleware<EntitlementGateMiddleware>();

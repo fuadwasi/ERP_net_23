@@ -176,17 +176,23 @@ public class ArchitectureTests
     public void Architecture_WhenOpenIddictAdapterInspected_DelegatesToExistingAuthService()
     {
         var adapter = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Erp.Api", "EndpointsOpenIddict.cs"));
-        Assert.Contains("svc.LoginAsync(", adapter);
-        Assert.Contains("svc.RefreshAsync(", adapter);
+        var pipeline = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Erp.Api", "OpenIddictServerPipeline.cs"));
+        Assert.Contains("authService.LoginAsync(", pipeline);
+        Assert.Contains("authService.RefreshAsync(", pipeline);
+        Assert.Contains("AddOpenIddict()", pipeline);
+        Assert.Contains("AddEphemeralSigningKey()", pipeline);
+        Assert.Contains("OpenIddictConstants", pipeline);
+        Assert.Contains("/connect/token", pipeline);
+        Assert.Contains("/.well-known/openid-configuration", pipeline);
         Assert.Contains("svc.RevokeByRefreshTokenAsync(", adapter);
-        Assert.Contains("OpenIddictConstants", adapter);
-        Assert.Contains("/connect/token", adapter);
         Assert.Contains("/connect/revocation", adapter);
-        Assert.Contains("/.well-known/openid-configuration", adapter);
-        // The adapter must not reimplement credential verification or MFA logic.
-        Assert.DoesNotContain("PasswordHasher", adapter);
-        Assert.DoesNotContain("TotpHelper", adapter);
-        Assert.DoesNotContain("MfaSecretProtected", adapter);
+        // The adapter and pipeline must not reimplement credential verification or MFA logic.
+        foreach (var source in new[] { adapter, pipeline })
+        {
+            Assert.DoesNotContain("PasswordHasher", source);
+            Assert.DoesNotContain("TotpHelper", source);
+            Assert.DoesNotContain("MfaSecretProtected", source);
+        }
     }
 
     [Fact]
