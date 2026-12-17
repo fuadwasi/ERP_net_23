@@ -218,7 +218,7 @@ export class ApiService {
     return (text ? JSON.parse(text) : null) as T;
   }
 
-  private handleUnauthorized(authenticated = true): void {
+  handleUnauthorized(authenticated = true): void {
     this.clearSession();
     if (
       authenticated &&

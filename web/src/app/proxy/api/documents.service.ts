@@ -44,11 +44,12 @@ export class DocumentsService {
       { apiName: this.apiName, ...config },
     );
 
-  postDocuments = (config?: Partial<Rest.Config>) =>
+  postDocuments = (form: FormData, config?: Partial<Rest.Config>) =>
     this.restService.request<any, any>(
       {
         method: 'POST',
         url: '/api/v1/documents/',
+        body: form,
       },
       { apiName: this.apiName, ...config },
     );

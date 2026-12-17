@@ -1,7 +1,13 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\Erp.Domain\Erp.Domain.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Tenancy\Erp.Tenancy.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Identity\Erp.Identity.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Organization\Erp.Organization.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Communication\Erp.Communication.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Configuration\Erp.Configuration.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Operations\Erp.Operations.csproj" />
   </ItemGroup>
 
   <ItemGroup>

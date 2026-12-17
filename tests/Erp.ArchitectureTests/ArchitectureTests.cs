@@ -146,6 +146,33 @@ public class ArchitectureTests
     }
 
     [Fact]
+    public void Architecture_WhenErpScreensInspected_UseGeneratedAbpProxiesInsteadOfLegacyGenericApi()
+    {
+        var appDir = Path.Combine(RepoRoot(), "web", "src", "app");
+        var screens = new[] { "dashboard.component.ts", "admin-section.component.ts", "platform.component.ts", "auth-pages.component.ts", "erp-header-controls.component.ts" };
+        foreach (var file in screens)
+        {
+            var text = File.ReadAllText(Path.Combine(appDir, file));
+            Assert.DoesNotContain("this.api.get(", text);
+            Assert.DoesNotContain("this.api.post(", text);
+            Assert.DoesNotContain("this.api.put(", text);
+            Assert.DoesNotContain("this.api.delete(", text);
+            Assert.DoesNotContain("this.api.upload(", text);
+            Assert.DoesNotContain("this.api.download(", text);
+            Assert.Contains("./proxy/api/", text);
+        }
+        foreach (var file in Directory.EnumerateFiles(appDir, "*.component.ts"))
+        {
+            var text = File.ReadAllText(file);
+            Assert.DoesNotContain("this.api.get(", text);
+            Assert.DoesNotContain("this.api.post(", text);
+            Assert.DoesNotContain("this.api.put(", text);
+            Assert.DoesNotContain("this.api.delete(", text);
+        }
+        Assert.True(File.Exists(Path.Combine(appDir, "erp-auth.interceptor.ts")));
+    }
+
+    [Fact]
     public void Architecture_WhenModuleManifestDefined_HasLocalizationAndLegalHooks()
     {
         var props = typeof(ModuleManifest).GetProperties().Select(p => p.Name).ToList();

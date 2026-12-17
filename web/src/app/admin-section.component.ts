@@ -1,8 +1,28 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
 import { I18nService } from './i18n.service';
+import { AuthService as AbpAuthService } from './proxy/api/auth.service';
+import { AuditService } from './proxy/api/audit.service';
+import { AuthorizationService } from './proxy/api/authorization.service';
+import { BulkService } from './proxy/api/bulk.service';
+import { CommunicationService } from './proxy/api/communication.service';
+import { ConfigurationService } from './proxy/api/configuration.service';
+import { DocumentsService } from './proxy/api/documents.service';
+import { GovernanceService } from './proxy/api/governance.service';
+import { IntegrationsService } from './proxy/api/integrations.service';
+import { JobsService } from './proxy/api/jobs.service';
+import { LegalService } from './proxy/api/legal.service';
+import { LocalizationService } from './proxy/api/localization.service';
+import { ModulesService } from './proxy/api/modules.service';
+import { NumberingService } from './proxy/api/numbering.service';
+import { OrganizationService } from './proxy/api/organization.service';
+import { SecretsService } from './proxy/api/secrets.service';
+import { SupportAccessService } from './proxy/api/support-access.service';
+import { UsersService } from './proxy/api/users.service';
+import { WorkflowService } from './proxy/api/workflow.service';
 
 @Component({
   selector: 'app-admin-section',
@@ -596,6 +616,25 @@ export class AdminSectionComponent implements OnInit {
   readonly i18n = inject(I18nService);
   private readonly api = inject(ApiService);
   private readonly route = inject(ActivatedRoute);
+  private readonly authProxy = inject(AbpAuthService);
+  private readonly auditProxy = inject(AuditService);
+  private readonly authorizationProxy = inject(AuthorizationService);
+  private readonly bulkProxy = inject(BulkService);
+  private readonly communicationProxy = inject(CommunicationService);
+  private readonly configurationProxy = inject(ConfigurationService);
+  private readonly documentsProxy = inject(DocumentsService);
+  private readonly governanceProxy = inject(GovernanceService);
+  private readonly integrationsProxy = inject(IntegrationsService);
+  private readonly jobsProxy = inject(JobsService);
+  private readonly legalProxy = inject(LegalService);
+  private readonly localizationProxy = inject(LocalizationService);
+  private readonly modulesProxy = inject(ModulesService);
+  private readonly numberingProxy = inject(NumberingService);
+  private readonly organizationProxy = inject(OrganizationService);
+  private readonly secretsProxy = inject(SecretsService);
+  private readonly supportAccessProxy = inject(SupportAccessService);
+  private readonly usersProxy = inject(UsersService);
+  private readonly workflowProxy = inject(WorkflowService);
   readonly section = signal('users');
   readonly loading = signal(false);
   readonly error = signal('');
@@ -675,102 +714,140 @@ export class AdminSectionComponent implements OnInit {
     try {
       switch (this.section()) {
         case 'users': {
-          const [users, roles] = await Promise.all([this.api.get<any[]>('/users'), this.api.get<any[]>('/roles')]);
+          const [users, roles] = await Promise.all([
+            firstValueFrom(this.usersProxy.getUsers()),
+            firstValueFrom(this.authorizationProxy.getRoles()),
+          ]);
           await this.setRows({ users: users || [], roles: roles || [] });
           if (!this.inviteRoleId && roles?.length) this.inviteRoleId = roles[0].id;
           break;
         }
         case 'organization': {
-          const [units, positions] = await Promise.all([this.api.get<any[]>('/org/units'), this.api.get<any[]>('/org/positions')]);
+          const [units, positions] = await Promise.all([
+            firstValueFrom(this.organizationProxy.getOrgUnits()),
+            firstValueFrom(this.organizationProxy.getOrgPositions()),
+          ]);
           await this.setRows({ units: units || [], positions: positions || [] });
           break;
         }
         case 'roles': {
           const [roles, assignments, limits, delegations, units] = await Promise.all([
-            this.api.get<any[]>('/roles'), this.api.get<any[]>('/roles/assignments'), this.api.get<any[]>('/approval-limits'),
-            this.api.get<any[]>('/delegations'), this.api.get<any[]>('/org/units').catch(() => []),
+            firstValueFrom(this.authorizationProxy.getRoles()),
+            firstValueFrom(this.authorizationProxy.getRolesAssignments()),
+            firstValueFrom(this.authorizationProxy.getApprovalLimits()),
+            firstValueFrom(this.authorizationProxy.getDelegations()),
+            firstValueFrom(this.organizationProxy.getOrgUnits()).catch(() => []),
           ]);
-          await this.setRows({ roles: roles || [], assignments: assignments || [], limits: limits || [], delegations: delegations || [], units: units || [] });
+          await this.setRows({
+            roles: roles || [],
+            assignments: assignments || [],
+            limits: limits || [],
+            delegations: delegations || [],
+            units: units || [],
+          });
           break;
         }
         case 'configuration': {
-          const [definitions, secrets] = await Promise.all([this.api.get<any[]>('/config/definitions'), this.api.get<any[]>('/secrets')]);
+          const [definitions, secrets] = await Promise.all([
+            firstValueFrom(this.configurationProxy.getConfigDefinitions()),
+            firstValueFrom(this.secretsProxy.getSecrets()),
+          ]);
           await this.setRows({ definitions: definitions || [], secrets: secrets || [] });
           break;
         }
         case 'email-queue': {
           const [queue, templates, secrets] = await Promise.all([
-            this.api.get<{ items: any[] }>('/email-queue?pageSize=50'), this.api.get<any[]>('/communications/templates'),
-            this.api.get<any[]>('/secrets').catch(() => []),
+            firstValueFrom(this.communicationProxy.getEmailQueue(undefined, 1, 50)),
+            firstValueFrom(this.communicationProxy.getCommunicationsTemplates()),
+            firstValueFrom(this.secretsProxy.getSecrets()).catch(() => []),
           ]);
-          await this.setRows({ queue: queue?.items ?? [], templates: templates || [], secrets: secrets || [] });
+          await this.setRows({
+            queue: queue?.items ?? [],
+            templates: templates || [],
+            secrets: secrets || [],
+          });
           break;
         }
         case 'localization': {
-          const resources = await this.api.get<any[]>('/localization/resources');
+          const resources = await firstValueFrom(this.localizationProxy.getLocalizationResources());
           await this.setRows({ resources: resources || [] });
           break;
         }
         case 'legal': {
           const [ruleSets, calendars, legalTemplates] = await Promise.all([
-            this.api.get<any[]>('/legal/rule-sets'), this.api.get<any[]>('/legal/calendars'), this.api.get<any[]>('/legal/templates'),
+            firstValueFrom(this.legalProxy.getLegalRuleSets()),
+            firstValueFrom(this.legalProxy.getLegalCalendars()),
+            firstValueFrom(this.legalProxy.getLegalTemplates()),
           ]);
-          await this.setRows({ ruleSets: ruleSets || [], calendars: calendars || [], legalTemplates: legalTemplates || [] });
+          await this.setRows({
+            ruleSets: ruleSets || [],
+            calendars: calendars || [],
+            legalTemplates: legalTemplates || [],
+          });
           break;
         }
         case 'workflows': {
-          const [wfDefinitions, wfInstances] = await Promise.all([this.api.get<any[]>('/workflow/definitions'), this.api.get<any[]>('/workflow/instances')]);
+          const [wfDefinitions, wfInstances] = await Promise.all([
+            firstValueFrom(this.workflowProxy.getWorkflowDefinitions()),
+            firstValueFrom(this.workflowProxy.getWorkflowInstances()),
+          ]);
           await this.setRows({ wfDefinitions: wfDefinitions || [], wfInstances: wfInstances || [] });
           break;
         }
         case 'documents': {
-          const documents = await this.api.get<any[]>('/documents');
+          const documents = await firstValueFrom(this.documentsProxy.getDocuments());
           await this.setRows({ documents: documents || [] });
           break;
         }
         case 'numbering': {
-          const sequences = await this.api.get<any[]>('/numbering/sequences');
+          const sequences = await firstValueFrom(this.numberingProxy.getNumberingSequences());
           await this.setRows({ sequences: sequences || [] });
           break;
         }
         case 'jobs': {
-          const jobs = await this.api.get<any[]>('/jobs');
+          const jobs = await firstValueFrom(this.jobsProxy.getJobs());
           await this.setRows({ jobs: jobs || [] });
           break;
         }
         case 'integrations': {
-          const [apiClients, webhooks] = await Promise.all([this.api.get<any[]>('/api-clients'), this.api.get<any[]>('/webhook-subscriptions')]);
+          const [apiClients, webhooks] = await Promise.all([
+            firstValueFrom(this.integrationsProxy.getApiClients()),
+            firstValueFrom(this.integrationsProxy.getWebhookSubscriptions()),
+          ]);
           await this.setRows({ apiClients: apiClients || [], webhooks: webhooks || [] });
           break;
         }
         case 'entitlements': {
-          const entitlements = await this.api.get<any[]>('/entitlements');
+          const entitlements = await firstValueFrom(this.integrationsProxy.getEntitlements());
           await this.setRows({ entitlements: entitlements || [] });
           break;
         }
         case 'audit': {
-          const [audit, retention] = await Promise.all([this.api.get<any[]>('/audit?limit=200'), this.api.get<any[]>('/retention-policies')]);
+          const [audit, retention] = await Promise.all([
+            firstValueFrom(this.auditProxy.getAudit(200)),
+            firstValueFrom(this.governanceProxy.getRetentionPolicies()),
+          ]);
           await this.setRows({ audit: audit || [], retention: retention || [] });
           break;
         }
         case 'support-access': {
-          const grants = await this.api.get<any[]>('/support-access/grants');
+          const grants = await firstValueFrom(this.supportAccessProxy.getSupportAccessGrants());
           await this.setRows({ grants: grants || [] });
           break;
         }
         case 'notifications': {
-          const notifications = await this.api.get<any[]>('/notifications');
+          const notifications = await firstValueFrom(this.integrationsProxy.getNotifications());
           await this.setRows({ notifications: notifications || [] });
           if (!this.notificationRecipient && this.api.user()?.id) this.notificationRecipient = this.api.user()!.id;
           break;
         }
         case 'modules': {
-          const modules = await this.api.get<any[]>('/modules');
+          const modules = await firstValueFrom(this.modulesProxy.getModules());
           await this.setRows({ modules: modules || [] });
           break;
         }
         case 'security': {
-          const sessions = await this.api.get<any[]>('/auth/sessions');
+          const sessions = await firstValueFrom(this.authProxy.getAuthSessions());
           await this.setRows({ sessions: sessions || [] });
           break;
         }
@@ -798,40 +875,445 @@ export class AdminSectionComponent implements OnInit {
   }
 
   inviteUser(): Promise<void> {
-    return this.run(() => this.api.post('/invitations', { email: this.inviteEmail || null, employeeId: this.inviteEmployeeId || null, roleId: this.inviteRoleId, dataScope: this.inviteDataScope, locale: this.inviteLocale }), 'Invitation queued');
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.usersProxy.postInvitations({
+            email: this.inviteEmail || null,
+            employeeId: this.inviteEmployeeId || null,
+            roleId: this.inviteRoleId,
+            dataScope: this.inviteDataScope,
+            locale: this.inviteLocale,
+          }),
+        ),
+      'Invitation queued',
+    );
   }
-  userAction(id: string, action: string): Promise<void> { return this.run(() => this.api.post(`/users/${id}/${action}`, { reason: 'UI action' }), `User ${action} done`); }
-  createUnit(): Promise<void> { return this.run(() => this.api.post('/org/units', { type: this.unitType, code: this.unitCode, name: this.unitName, parentId: this.unitParentId || null }), 'Organization unit created'); }
-  createPosition(): Promise<void> { return this.run(() => this.api.post('/org/positions', { code: this.posCode, title: this.posTitle, grade: this.posGrade || null, organizationUnitId: this.posUnitId || null }), 'Position created'); }
-  createTransfer(): Promise<void> { return this.run(() => this.api.post('/org/transfers', { employeeReference: this.transferEmpRef, employeeName: this.transferEmpName || null, targetOrgUnitId: this.transferUnitId, effectiveFrom: this.transferDate, reason: this.transferReason || null }), 'Transfer saved'); }
-  createReporting(): Promise<void> { return this.run(() => this.api.post('/org/reporting', { employeeReference: this.reportEmpRef, managerEmployeeReference: this.reportMgrRef, relationshipType: this.reportType, effectiveFrom: this.reportFrom, effectiveTo: this.reportTo || null, isActing: this.reportActing, isDelegated: this.reportDelegated }), 'Reporting line saved'); }
-  createRole(): Promise<void> { return this.run(() => this.api.post('/roles', { code: this.roleCode, name: this.roleName, permissionCodes: this.rolePermissions.split(',').map((x) => x.trim()).filter(Boolean) }), 'Role created'); }
-  assignRole(): Promise<void> { return this.run(() => this.api.post('/roles/assignments', { membershipId: this.assignMembershipId, roleId: this.assignRoleId, dataScope: this.assignDataScope, orgUnitId: this.assignOrgUnitId || null }), 'Role assigned'); }
-  createLimit(): Promise<void> { return this.run(() => this.api.post('/approval-limits', { roleId: this.limitRoleId || null, maxAmount: Number(this.limitMaxAmount), currency: this.limitCurrency }), 'Approval limit created'); }
-  createDelegation(): Promise<void> { return this.run(() => this.api.post('/delegations', { delegatorMembershipId: this.delegatorMembershipId, delegateMembershipId: this.delegateMembershipId, startsAtUtc: this.delegationStart, endsAtUtc: this.delegationEnd, scopeJson: '{}' }), 'Delegation created'); }
-  saveConfig(): Promise<void> { return this.run(() => this.api.put('/config/values', { key: this.configKey, scope: this.configScope, scopeReference: this.configScopeRef, value: this.configValue, effectiveFromUtc: this.configEffective || null }), 'Configuration saved'); }
-  saveSecret(): Promise<void> { return this.run(() => this.api.post('/secrets', { name: this.secretName, providerKey: this.secretProviderKey || this.secretName, value: this.secretValue }), 'Secret saved'); }
-  rotateSecret(): Promise<void> { return this.run(() => this.api.post(`/secrets/${this.rotateSecretId}/rotate`, { value: this.rotateValue }), 'Secret rotated'); }
-  sendTestEmail(): Promise<void> { return this.run(() => this.api.post('/email/test', { toAddress: this.testEmailTo, locale: this.testEmailLocale }), 'Test email queued'); }
-  saveProvider(): Promise<void> { return this.run(() => this.api.post('/email/providers', { host: this.providerHost, port: Number(this.providerPort), useTls: this.providerTls, username: this.providerUsername, fromAddress: this.providerFromAddress, fromName: this.providerFromName, replyTo: this.providerReplyTo, secretReferenceId: this.providerSecretId || null, maxPerCycle: 50 }), 'Provider saved'); }
-  enqueueCustom(): Promise<void> { return this.run(() => this.api.post('/communications/enqueue', { toAddress: this.enqueueTo, subject: this.enqueueSubject, htmlBody: this.enqueueHtml, textBody: this.enqueueText, locale: this.enqueueLocale, priority: Number(this.enqueuePriority) }), 'Email queued'); }
-  addSuppression(): Promise<void> { return this.run(() => this.api.post('/email-queue/suppressions', { email: this.suppressionEmail, reason: this.suppressionReason }), 'Suppression added'); }
-  cancelMail(id: string): Promise<void> { return this.run(() => this.api.post(`/email-queue/${id}/cancel`), 'Email cancelled'); }
-  retryMail(id: string): Promise<void> { return this.run(() => this.api.post(`/email-queue/${id}/retry`), 'Email retried'); }
-  saveTemplate(): Promise<void> { return this.run(() => this.api.post('/communications/templates', { module: 'Core', templateKey: this.templateKey, locale: this.templateLocale, subject: this.templateSubject, html: this.templateHtml, text: this.templateText }), 'Template saved'); }
-  publishTemplate(id: string): Promise<void> { return this.run(() => this.api.post(`/communications/templates/${id}/publish`), 'Template published'); }
-  saveResource(): Promise<void> { return this.run(() => this.api.post('/localization/resources', { module: this.resModule, key: this.resKey, locale: this.resLocale, text: this.resText }), 'Localization resource created'); }
-  publishResource(id: string): Promise<void> { return this.run(() => this.api.post(`/localization/resources/${id}/publish`), 'Resource published'); }
-  retireResource(id: string): Promise<void> { return this.run(() => this.api.post(`/localization/resources/${id}/retire`), 'Resource retired'); }
-  createRuleSet(): Promise<void> { return this.run(() => this.api.post('/legal/rule-sets', { code: this.legalCode, jurisdiction: this.legalJurisdiction, legalSourceTitle: this.legalSource, name: this.legalName }), 'Legal rule set created'); }
-  createCalendar(): Promise<void> { return this.run(() => this.api.post('/legal/calendars', { version: Number(this.calendarVersion), effectiveFrom: this.calendarEffectiveFrom, holidays: [{ date: this.calendarHolidayDate, nameBn: this.calendarNameBn, nameEn: this.calendarNameEn, type: this.calendarType, isRestDay: true }] }), 'Calendar created'); }
-  createWorkflowDefinition(): Promise<void> { return this.run(() => this.api.post('/workflow/definitions', { code: this.wfCode, name: this.wfName, version: Number(this.wfVersion), stepsJson: this.wfSteps, conditionsJson: this.wfConditions }), 'Workflow definition created'); }
-  async simulateWorkflow(): Promise<void> { await this.run(async () => { const r = await this.api.post<any>('/workflow/simulate', { code: this.simCode, amount: Number(this.simAmount) }); this.message.set(JSON.stringify(r)); }, 'Simulation complete'); }
-  submitWorkflow(): Promise<void> { return this.run(() => this.api.post('/workflow/instances', { code: this.submitCode, entityType: this.submitEntityType, entityId: this.submitEntityId, amount: Number(this.submitAmount), currency: this.submitCurrency }), 'Workflow submitted'); }
-  approveWorkflow(id: string): Promise<void> { return this.run(() => this.api.post(`/workflow/instances/${id}/approve`, { comment: 'UI approval' }), 'Workflow approved'); }
-  rejectWorkflow(id: string): Promise<void> { return this.run(() => this.api.post(`/workflow/instances/${id}/reject`, { comment: this.rejectComment }), 'Workflow rejected'); }
-  cancelWorkflow(id: string): Promise<void> { return this.run(() => this.api.post(`/workflow/instances/${id}/cancel`), 'Workflow cancelled'); }
-  onFileSelected(event: Event): void { const input = event.target as HTMLInputElement; this.selectedFile = input.files?.[0] ?? null; }
+
+  userAction(id: string, action: string): Promise<void> {
+    return this.run(() => {
+      const request = { reason: 'UI action' };
+      const call =
+        action === 'suspend'
+          ? this.usersProxy.postUsersByIdSuspend(id, request)
+          : action === 'disable'
+            ? this.usersProxy.postUsersByIdDisable(id, request)
+            : action === 'reactivate'
+              ? this.usersProxy.postUsersByIdReactivate(id, request)
+              : this.usersProxy.postUsersByIdTerminate(id, request);
+      return firstValueFrom(call);
+    }, `User ${action} done`);
+  }
+
+  createUnit(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.organizationProxy.postOrgUnits({
+            type: this.unitType,
+            code: this.unitCode,
+            name: this.unitName,
+            parentId: this.unitParentId || null,
+          }),
+        ),
+      'Organization unit created',
+    );
+  }
+
+  createPosition(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.organizationProxy.postOrgPositions({
+            code: this.posCode,
+            title: this.posTitle,
+            grade: this.posGrade || null,
+            organizationUnitId: this.posUnitId || null,
+          }),
+        ),
+      'Position created',
+    );
+  }
+
+  createTransfer(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.organizationProxy.postOrgTransfers({
+            employeeReference: this.transferEmpRef,
+            employeeName: this.transferEmpName || null,
+            targetOrgUnitId: this.transferUnitId,
+            effectiveFrom: this.transferDate,
+            reason: this.transferReason || null,
+          }),
+        ),
+      'Transfer saved',
+    );
+  }
+
+  createReporting(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.organizationProxy.postOrgReporting({
+            employeeReference: this.reportEmpRef,
+            managerEmployeeReference: this.reportMgrRef,
+            relationshipType: this.reportType,
+            effectiveFrom: this.reportFrom,
+            effectiveTo: this.reportTo || null,
+            isActing: this.reportActing,
+            isDelegated: this.reportDelegated,
+          }),
+        ),
+      'Reporting line saved',
+    );
+  }
+
+  createRole(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.authorizationProxy.postRoles({
+            code: this.roleCode,
+            name: this.roleName,
+            permissionCodes: this.rolePermissions
+              .split(',')
+              .map((x) => x.trim())
+              .filter(Boolean),
+          }),
+        ),
+      'Role created',
+    );
+  }
+
+  assignRole(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.authorizationProxy.postRolesAssignments({
+            membershipId: this.assignMembershipId,
+            roleId: this.assignRoleId,
+            dataScope: this.assignDataScope,
+            orgUnitId: this.assignOrgUnitId || null,
+          }),
+        ),
+      'Role assigned',
+    );
+  }
+
+  createLimit(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.authorizationProxy.postApprovalLimits({
+            roleId: this.limitRoleId || null,
+            maxAmount: Number(this.limitMaxAmount),
+            currency: this.limitCurrency,
+          }),
+        ),
+      'Approval limit created',
+    );
+  }
+
+  createDelegation(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.authorizationProxy.postDelegations({
+            delegatorMembershipId: this.delegatorMembershipId,
+            delegateMembershipId: this.delegateMembershipId,
+            startsAtUtc: this.delegationStart,
+            endsAtUtc: this.delegationEnd,
+            scopeJson: '{}',
+          }),
+        ),
+      'Delegation created',
+    );
+  }
+
+  saveConfig(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.configurationProxy.putConfigValues({
+            key: this.configKey,
+            scope: this.configScope,
+            scopeReference: this.configScopeRef,
+            value: this.configValue,
+            effectiveFromUtc: this.configEffective || null,
+          }),
+        ),
+      'Configuration saved',
+    );
+  }
+
+  saveSecret(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.secretsProxy.postSecrets({
+            name: this.secretName,
+            providerKey: this.secretProviderKey || this.secretName,
+            value: this.secretValue,
+          }),
+        ),
+      'Secret saved',
+    );
+  }
+
+  rotateSecret(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.secretsProxy.postSecretsByIdRotate(this.rotateSecretId, { value: this.rotateValue }),
+        ),
+      'Secret rotated',
+    );
+  }
+
+  sendTestEmail(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.communicationProxy.postEmailTest({
+            toAddress: this.testEmailTo,
+            locale: this.testEmailLocale,
+          }),
+        ),
+      'Test email queued',
+    );
+  }
+
+  saveProvider(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.communicationProxy.postEmailProviders({
+            host: this.providerHost,
+            port: Number(this.providerPort),
+            useTls: this.providerTls,
+            username: this.providerUsername,
+            fromAddress: this.providerFromAddress,
+            fromName: this.providerFromName,
+            replyTo: this.providerReplyTo,
+            secretReferenceId: this.providerSecretId || null,
+            maxPerCycle: 50,
+          }),
+        ),
+      'Provider saved',
+    );
+  }
+
+  enqueueCustom(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.communicationProxy.postCommunicationsEnqueue({
+            toAddress: this.enqueueTo,
+            subject: this.enqueueSubject,
+            htmlBody: this.enqueueHtml,
+            textBody: this.enqueueText,
+            locale: this.enqueueLocale,
+            priority: Number(this.enqueuePriority),
+          }),
+        ),
+      'Email queued',
+    );
+  }
+
+  addSuppression(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.communicationProxy.postEmailQueueSuppressions({
+            email: this.suppressionEmail,
+            reason: this.suppressionReason,
+          }),
+        ),
+      'Suppression added',
+    );
+  }
+
+  cancelMail(id: string): Promise<void> {
+    return this.run(
+      () => firstValueFrom(this.communicationProxy.postEmailQueueByIdCancel(id)),
+      'Email cancelled',
+    );
+  }
+
+  retryMail(id: string): Promise<void> {
+    return this.run(
+      () => firstValueFrom(this.communicationProxy.postEmailQueueByIdRetry(id)),
+      'Email retried',
+    );
+  }
+
+  saveTemplate(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.communicationProxy.postCommunicationsTemplates({
+            module: 'Core',
+            templateKey: this.templateKey,
+            locale: this.templateLocale,
+            subject: this.templateSubject,
+            html: this.templateHtml,
+            text: this.templateText,
+          }),
+        ),
+      'Template saved',
+    );
+  }
+
+  publishTemplate(id: string): Promise<void> {
+    return this.run(
+      () => firstValueFrom(this.communicationProxy.postCommunicationsTemplatesByIdPublish(id)),
+      'Template published',
+    );
+  }
+
+  saveResource(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.localizationProxy.postLocalizationResources({
+            module: this.resModule,
+            key: this.resKey,
+            locale: this.resLocale,
+            text: this.resText,
+          }),
+        ),
+      'Localization resource created',
+    );
+  }
+
+  publishResource(id: string): Promise<void> {
+    return this.run(
+      () => firstValueFrom(this.localizationProxy.postLocalizationResourcesByIdPublish(id)),
+      'Resource published',
+    );
+  }
+
+  retireResource(id: string): Promise<void> {
+    return this.run(
+      () => firstValueFrom(this.localizationProxy.postLocalizationResourcesByIdRetire(id)),
+      'Resource retired',
+    );
+  }
+
+  createRuleSet(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.legalProxy.postLegalRuleSets({
+            code: this.legalCode,
+            jurisdiction: this.legalJurisdiction,
+            legalSourceTitle: this.legalSource,
+            name: this.legalName,
+          }),
+        ),
+      'Legal rule set created',
+    );
+  }
+
+  createCalendar(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.legalProxy.postLegalCalendars({
+            version: Number(this.calendarVersion),
+            effectiveFrom: this.calendarEffectiveFrom,
+            holidays: [
+              {
+                date: this.calendarHolidayDate,
+                nameBn: this.calendarNameBn,
+                nameEn: this.calendarNameEn,
+                type: this.calendarType,
+                isRestDay: true,
+              },
+            ],
+          }),
+        ),
+      'Calendar created',
+    );
+  }
+
+  createWorkflowDefinition(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.workflowProxy.postWorkflowDefinitions({
+            code: this.wfCode,
+            name: this.wfName,
+            version: Number(this.wfVersion),
+            stepsJson: this.wfSteps,
+            conditionsJson: this.wfConditions,
+          }),
+        ),
+      'Workflow definition created',
+    );
+  }
+
+  async simulateWorkflow(): Promise<void> {
+    await this.run(async () => {
+      const r = await firstValueFrom(
+        this.workflowProxy.postWorkflowSimulate({
+          code: this.simCode,
+          amount: Number(this.simAmount),
+        }),
+      );
+      this.message.set(JSON.stringify(r));
+    }, 'Simulation complete');
+  }
+
+  submitWorkflow(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.workflowProxy.postWorkflowInstances({
+            code: this.submitCode,
+            entityType: this.submitEntityType,
+            entityId: this.submitEntityId,
+            amount: Number(this.submitAmount),
+            currency: this.submitCurrency,
+          }),
+        ),
+      'Workflow submitted',
+    );
+  }
+
+  approveWorkflow(id: string): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.workflowProxy.postWorkflowInstancesByIdApprove(id, { comment: 'UI approval' }),
+        ),
+      'Workflow approved',
+    );
+  }
+
+  rejectWorkflow(id: string): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.workflowProxy.postWorkflowInstancesByIdReject(id, { comment: this.rejectComment }),
+        ),
+      'Workflow rejected',
+    );
+  }
+
+  cancelWorkflow(id: string): Promise<void> {
+    return this.run(
+      () => firstValueFrom(this.workflowProxy.postWorkflowInstancesByIdCancel(id)),
+      'Workflow cancelled',
+    );
+  }
+
+  onFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.selectedFile = input.files?.[0] ?? null;
+  }
+
   uploadDocument(): Promise<void> {
     return this.run(async () => {
       if (!this.selectedFile) throw new Error('FILE_REQUIRED: Select a file first');
@@ -839,29 +1321,159 @@ export class AdminSectionComponent implements OnInit {
       form.append('file', this.selectedFile);
       form.append('category', this.category || 'General');
       if (this.previousVersionId) form.append('previousVersionId', this.previousVersionId);
-      await this.api.upload('/documents', form);
+      await firstValueFrom(this.documentsProxy.postDocuments(form));
     }, 'Document uploaded');
   }
+
   async downloadDocument(id: string, name: string): Promise<void> {
     try {
-      const blob = await this.api.download(`/documents/${id}/download`);
+      const blob = (await firstValueFrom(
+        this.documentsProxy.getDocumentsByIdDownload(id, {
+          responseType: 'blob' as any,
+        }),
+      )) as Blob;
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.click();
       URL.revokeObjectURL(url);
-    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
+    } catch (e) {
+      this.error.set(e instanceof Error ? e.message : String(e));
+    }
   }
-  toggleHold(id: string, hold: boolean): Promise<void> { return this.run(() => this.api.post(`/documents/${id}/legal-hold`, { hold }), 'Legal hold updated'); }
-  deleteDocument(id: string): Promise<void> { return this.run(() => this.api.delete(`/documents/${id}`), 'Document deleted'); }
-  createSequence(): Promise<void> { return this.run(() => this.api.post('/numbering/sequences', { module: this.seqModule, documentType: this.seqDocType, branchReference: this.seqBranch, financialYear: this.seqYear, prefix: this.seqPrefix, padding: Number(this.seqPadding), gapPolicy: this.seqGap, statutoryHookKey: this.seqHook || null }), 'Sequence created'); }
-  async allocateSequence(id: string): Promise<void> { await this.run(async () => { const r = await this.api.post<any>(`/numbering/sequences/${id}/allocate`); this.message.set(`Allocated: ${r?.number ?? ''}`); }, 'Allocation complete'); }
-  createJob(): Promise<void> { return this.run(() => this.api.post('/jobs', { name: this.jobName, jobType: this.jobType, cron: this.jobCron || null, nextRunUtc: this.jobNextRun || null, timeZone: this.jobTimeZone, recurring: this.jobRecurring, idempotencyKey: this.jobIdempotency || null }), 'Job created'); }
-  executeJob(id: string): Promise<void> { return this.run(() => this.api.post(`/jobs/${id}/execute?transientFailure=false`), 'Job executed'); }
-  cancelJob(id: string): Promise<void> { return this.run(() => this.api.post(`/jobs/${id}/cancel`), 'Job cancelled'); }
-  createApiClient(): Promise<void> { return this.run(async () => { const r = await this.api.post<any>('/api-clients', { name: this.apiClientName, scopes: this.apiClientScopes.split(',').map((x) => x.trim()).filter(Boolean) }); this.message.set(`API client created. One-time secret: ${r?.secret ?? ''}`); }, 'API client created'); }
-  rotateApiClient(id: string): Promise<void> { return this.run(async () => { const r = await this.api.post<any>(`/api-clients/${id}/rotate`); this.message.set(`New one-time secret: ${r?.secret ?? ''}`); }, 'API client rotated'); }
-  createWebhook(): Promise<void> { return this.run(() => this.api.post('/webhook-subscriptions', { eventTypes: this.webhookEvents.split(',').map((x) => x.trim()).filter(Boolean), targetUrl: this.webhookTarget }), 'Webhook created'); }
-  saveEntitlement(): Promise<void> { return this.run(() => this.api.put('/entitlements', { featureKey: this.entitlementFeature, isEnabled: this.entitlementEnabled, limit: this.entitlementLimit ? Number(this.entitlementLimit) : null, source: this.entitlementSource, expiresAtUtc: this.entitlementExpires || null }), 'Entitlement saved'); }
-  onImportFileSelected(event: Event): void { const input = event.target as HTMLInputElement; this.importFile = input.files?.[0] ?? null; }
+
+  toggleHold(id: string, hold: boolean): Promise<void> {
+    return this.run(
+      () => firstValueFrom(this.documentsProxy.postDocumentsByIdLegalHold(id, { hold })),
+      'Legal hold updated',
+    );
+  }
+
+  deleteDocument(id: string): Promise<void> {
+    return this.run(
+      () => firstValueFrom(this.documentsProxy.deleteDocumentsById(id)),
+      'Document deleted',
+    );
+  }
+
+  createSequence(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.numberingProxy.postNumberingSequences({
+            module: this.seqModule,
+            documentType: this.seqDocType,
+            branchReference: this.seqBranch,
+            financialYear: this.seqYear,
+            prefix: this.seqPrefix,
+            padding: Number(this.seqPadding),
+            gapPolicy: this.seqGap,
+            statutoryHookKey: this.seqHook || null,
+          }),
+        ),
+      'Sequence created',
+    );
+  }
+
+  async allocateSequence(id: string): Promise<void> {
+    await this.run(async () => {
+      const r = await firstValueFrom(this.numberingProxy.postNumberingSequencesByIdAllocate(id));
+      this.message.set(`Allocated: ${r?.number ?? ''}`);
+    }, 'Allocation complete');
+  }
+
+  createJob(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.jobsProxy.postJobs({
+            name: this.jobName,
+            jobType: this.jobType,
+            cron: this.jobCron || null,
+            nextRunUtc: this.jobNextRun || null,
+            timeZone: this.jobTimeZone,
+            recurring: this.jobRecurring,
+            idempotencyKey: this.jobIdempotency || null,
+          }),
+        ),
+      'Job created',
+    );
+  }
+
+  executeJob(id: string): Promise<void> {
+    return this.run(
+      () => firstValueFrom(this.jobsProxy.postJobsByIdExecute(id, false)),
+      'Job executed',
+    );
+  }
+
+  cancelJob(id: string): Promise<void> {
+    return this.run(
+      () => firstValueFrom(this.jobsProxy.postJobsByIdCancel(id)),
+      'Job cancelled',
+    );
+  }
+
+  createApiClient(): Promise<void> {
+    return this.run(async () => {
+      const r = await firstValueFrom(
+        this.integrationsProxy.postApiClients({
+          name: this.apiClientName,
+          scopes: this.apiClientScopes
+            .split(',')
+            .map((x) => x.trim())
+            .filter(Boolean),
+        }),
+      );
+      this.message.set(`API client created. One-time secret: ${r?.secret ?? ''}`);
+    }, 'API client created');
+  }
+
+  rotateApiClient(id: string): Promise<void> {
+    return this.run(async () => {
+      const r = await firstValueFrom(this.integrationsProxy.postApiClientsByIdRotate(id));
+      this.message.set(`New one-time secret: ${r?.secret ?? ''}`);
+    }, 'API client rotated');
+  }
+
+  createWebhook(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.integrationsProxy.postWebhookSubscriptions({
+            eventTypes: this.webhookEvents
+              .split(',')
+              .map((x) => x.trim())
+              .filter(Boolean),
+            targetUrl: this.webhookTarget,
+          }),
+        ),
+      'Webhook created',
+    );
+  }
+
+  saveEntitlement(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.integrationsProxy.putEntitlements({
+            featureKey: this.entitlementFeature,
+            isEnabled: this.entitlementEnabled,
+            limit: this.entitlementLimit ? Number(this.entitlementLimit) : null,
+            source: this.entitlementSource,
+            expiresAtUtc: this.entitlementExpires || null,
+          }),
+        ),
+      'Entitlement saved',
+    );
+  }
+
+  onImportFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.importFile = input.files?.[0] ?? null;
+  }
+
   submitImport(): Promise<void> {
     return this.run(async () => {
       if (!this.importFile) throw new Error('FILE_REQUIRED: Select an import file first');
@@ -872,37 +1484,157 @@ export class AdminSectionComponent implements OnInit {
       form.append('dryRun', String(this.importDryRun));
       form.append('locale', this.importLocale);
       const key = this.importIdempotency || `ui-${Date.now()}`;
-      const result = await this.api.upload<any>('/imports', form, { 'Idempotency-Key': key });
+      form.append('idempotencyKey', key);
+      const result = await firstValueFrom(this.bulkProxy.postImports(form));
       this.importResult = JSON.stringify(result);
     }, 'Import processed');
   }
+
   requestExport(): Promise<void> {
     return this.run(async () => {
-      const r = await this.api.post<any>('/exports', { exportType: 'TenantData', format: this.exportFormat });
-      const blob = await this.api.download(`/exports/${r.exportId}/download?token=${encodeURIComponent(r.downloadToken)}`);
+      const r = await firstValueFrom(
+        this.bulkProxy.postExports({ exportType: 'TenantData', format: this.exportFormat }),
+      );
+      const blob = (await firstValueFrom(
+        this.bulkProxy.getExportsByIdDownload(r.exportId, r.downloadToken, {
+          responseType: 'blob' as any,
+        }),
+      )) as Blob;
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href = url; a.download = `export-${r.exportId}.${this.exportFormat}`; a.click();
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `export-${r.exportId}.${this.exportFormat}`;
+      a.click();
       URL.revokeObjectURL(url);
       this.exportStatus = `Export requested and downloaded (expires ${r.expiresAtUtc}).`;
     }, 'Export ready');
   }
+
   async downloadTemplate(type: string, format: string): Promise<void> {
     try {
-      const blob = await this.api.download(`/imports/templates/${type}?format=${format}&locale=${this.i18n.locale()}`);
+      const blob = (await firstValueFrom(
+        this.bulkProxy.getImportsTemplatesByImportType(type, format, this.i18n.locale(), {
+          responseType: 'blob' as any,
+        }),
+      )) as Blob;
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href = url; a.download = `template-${type}.${format}`; a.click();
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `template-${type}.${format}`;
+      a.click();
       URL.revokeObjectURL(url);
-    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
+    } catch (e) {
+      this.error.set(e instanceof Error ? e.message : String(e));
+    }
   }
-  verifyAudit(): Promise<void> { return this.run(async () => { const r = await this.api.get<any>('/audit/verify'); this.message.set(JSON.stringify(r)); }, 'Audit verified'); }
-  saveRetention(): Promise<void> { return this.run(() => this.api.put('/retention-policies', { dataCategory: this.retentionCategory, retentionDays: Number(this.retentionDays) }), 'Retention policy saved'); }
-  approveGrant(id: string): Promise<void> { return this.run(() => this.api.post(`/support-access/grants/${id}/approve`, { approvedByUserId: this.api.user()?.id }), 'Grant approved'); }
-  revokeGrant(id: string): Promise<void> { return this.run(() => this.api.post(`/support-access/grants/${id}/revoke`, { reason: 'Revoked via UI' }), 'Grant revoked'); }
-  createNotification(): Promise<void> { return this.run(() => this.api.post('/notifications', { recipientUserId: this.notificationRecipient, templateKey: this.notificationTemplate, title: this.notificationTitle, body: this.notificationBody, locale: this.notificationLocale }), 'Notification created'); }
-  readNotification(id: string): Promise<void> { return this.run(() => this.api.post(`/notifications/${id}/read`), 'Notification marked read'); }
-  archiveNotification(id: string): Promise<void> { return this.run(() => this.api.post(`/notifications/${id}/archive`), 'Notification archived'); }
-  setModule(id: string, enable: boolean): Promise<void> { return this.run(() => this.api.post(`/modules/${id}/${enable ? 'enable' : 'disable'}`), `Module ${enable ? 'enabled' : 'disabled'}`); }
-  enrollMfa(): Promise<void> { return this.run(async () => { const r = await this.api.post<any>('/auth/mfa/enroll'); this.mfaEnrollment.set(JSON.stringify(r, null, 2)); }, 'MFA enrollment started'); }
-  verifyMfa(): Promise<void> { return this.run(() => this.api.post('/auth/mfa/verify', { code: this.mfaVerifyCode }), 'MFA verified'); }
-  revokeSession(id: string): Promise<void> { return this.run(() => this.api.delete(`/auth/sessions/${id}`), 'Session revoked'); }
+
+  verifyAudit(): Promise<void> {
+    return this.run(async () => {
+      const r = await firstValueFrom(this.auditProxy.getAuditVerify());
+      this.message.set(JSON.stringify(r));
+    }, 'Audit verified');
+  }
+
+  saveRetention(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.governanceProxy.putRetentionPolicies({
+            dataCategory: this.retentionCategory,
+            retentionDays: Number(this.retentionDays),
+          }),
+        ),
+      'Retention policy saved',
+    );
+  }
+
+  approveGrant(id: string): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.supportAccessProxy.postSupportAccessGrantsByIdApprove(id, {
+            approvedByUserId: this.api.user()?.id,
+          }),
+        ),
+      'Grant approved',
+    );
+  }
+
+  revokeGrant(id: string): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.supportAccessProxy.postSupportAccessGrantsByIdRevoke(id, {
+            reason: 'Revoked via UI',
+          }),
+        ),
+      'Grant revoked',
+    );
+  }
+
+  createNotification(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.integrationsProxy.postNotifications({
+            recipientUserId: this.notificationRecipient,
+            templateKey: this.notificationTemplate,
+            title: this.notificationTitle,
+            body: this.notificationBody,
+            locale: this.notificationLocale,
+          }),
+        ),
+      'Notification created',
+    );
+  }
+
+  readNotification(id: string): Promise<void> {
+    return this.run(
+      () => firstValueFrom(this.integrationsProxy.postNotificationsByIdRead(id)),
+      'Notification marked read',
+    );
+  }
+
+  archiveNotification(id: string): Promise<void> {
+    return this.run(
+      () => firstValueFrom(this.integrationsProxy.postNotificationsByIdArchive(id)),
+      'Notification archived',
+    );
+  }
+
+  setModule(id: string, enable: boolean): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          enable
+            ? this.modulesProxy.postModulesByModuleIdEnable(id)
+            : this.modulesProxy.postModulesByModuleIdDisable(id),
+        ),
+      `Module ${enable ? 'enabled' : 'disabled'}`,
+    );
+  }
+
+  enrollMfa(): Promise<void> {
+    return this.run(async () => {
+      const r = await firstValueFrom(this.authProxy.postAuthMfaEnroll());
+      this.mfaEnrollment.set(JSON.stringify(r, null, 2));
+    }, 'MFA enrollment started');
+  }
+
+  verifyMfa(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.authProxy.postAuthMfaVerify({ code: this.mfaVerifyCode }),
+        ),
+      'MFA verified',
+    );
+  }
+
+  revokeSession(id: string): Promise<void> {
+    return this.run(
+      () => firstValueFrom(this.authProxy.deleteAuthSessionsById(id)),
+      'Session revoked',
+    );
+  }
 }

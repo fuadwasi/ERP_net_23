@@ -1,8 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { ApiService } from './api.service';
+import { firstValueFrom } from 'rxjs';
 import { I18nService } from './i18n.service';
+import { AuthService as AbpAuthService } from './proxy/api/auth.service';
+import { UsersService } from './proxy/api/users.service';
 
 @Component({
   selector: 'app-recovery',
@@ -36,7 +38,7 @@ import { I18nService } from './i18n.service';
 })
 export class RecoveryComponent {
   readonly i18n = inject(I18nService);
-  private readonly api = inject(ApiService);
+  private readonly authProxy = inject(AbpAuthService);
   readonly error = signal('');
   readonly message = signal('');
   email = '';
@@ -46,7 +48,7 @@ export class RecoveryComponent {
   async requestRecovery(): Promise<void> {
     this.error.set(''); this.message.set('');
     try {
-      const r = await this.api.post<any>('/auth/recovery/request', { email: this.email });
+      const r = await firstValueFrom(this.authProxy.postAuthRecoveryRequest({ email: this.email }));
       this.message.set(r?.message ?? 'Recovery queued');
     } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
   }
@@ -54,7 +56,12 @@ export class RecoveryComponent {
   async confirmRecovery(): Promise<void> {
     this.error.set(''); this.message.set('');
     try {
-      await this.api.post('/auth/recovery/confirm', { token: this.token, newPassword: this.newPassword });
+      await firstValueFrom(
+        this.authProxy.postAuthRecoveryConfirm({
+          token: this.token,
+          newPassword: this.newPassword,
+        }),
+      );
       this.message.set('Password reset successfully');
     } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
   }
@@ -93,7 +100,7 @@ export class RecoveryComponent {
 })
 export class InvitationAcceptComponent {
   readonly i18n = inject(I18nService);
-  private readonly api = inject(ApiService);
+  private readonly usersProxy = inject(UsersService);
   private readonly router = inject(Router);
   readonly error = signal('');
   readonly message = signal('');
@@ -105,7 +112,14 @@ export class InvitationAcceptComponent {
   async accept(): Promise<void> {
     this.error.set(''); this.message.set('');
     try {
-      await this.api.post('/invitations/accept', { token: this.token, displayName: this.displayName, password: this.password, preferredLanguage: this.preferredLanguage });
+      await firstValueFrom(
+        this.usersProxy.postInvitationsAccept({
+          token: this.token,
+          displayName: this.displayName,
+          password: this.password,
+          preferredLanguage: this.preferredLanguage,
+        }),
+      );
       this.message.set('Invitation accepted. Please sign in.');
       await this.router.navigateByUrl('/login');
     } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }

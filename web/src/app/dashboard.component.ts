@@ -1,7 +1,15 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { ApiService, MembershipInfo } from './api.service';
 import { I18nService } from './i18n.service';
+import { AuthService as AbpAuthService } from './proxy/api/auth.service';
+import { CommunicationService } from './proxy/api/communication.service';
+import { LegalService } from './proxy/api/legal.service';
+import { LocalizationService } from './proxy/api/localization.service';
+import { OrganizationService } from './proxy/api/organization.service';
+import { TenantsService } from './proxy/api/tenants.service';
+import { UsersService } from './proxy/api/users.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -85,6 +93,13 @@ export class DashboardComponent implements OnInit {
   readonly i18n = inject(I18nService);
   readonly api = inject(ApiService);
   private readonly router = inject(Router);
+  private readonly authProxy = inject(AbpAuthService);
+  private readonly communicationProxy = inject(CommunicationService);
+  private readonly legalProxy = inject(LegalService);
+  private readonly localizationProxy = inject(LocalizationService);
+  private readonly organizationProxy = inject(OrganizationService);
+  private readonly tenantsProxy = inject(TenantsService);
+  private readonly usersProxy = inject(UsersService);
   readonly usage = signal<UsageInfo | null>(null);
   readonly users = signal<Array<{ id: string; displayName: string; email: string }>>([]);
   readonly orgUnits = signal<Array<{ id: string; name: string; code: string }>>([]);
@@ -104,42 +119,38 @@ export class DashboardComponent implements OnInit {
     this.error.set('');
     try {
       if (this.api.user()?.isPlatformAdmin && !this.api.tenantId()) {
-        const memberships = await this.api.memberships().catch(() => []);
+        const memberships = await firstValueFrom(this.authProxy.getAuthMemberships()).catch(
+          () => [],
+        );
         this.usage.set(null);
         this.users.set([]);
         this.orgUnits.set([]);
         this.queue.set([]);
         this.legalRules.set([]);
         this.localizationComplete.set(false);
-        this.memberships.set(memberships);
+        this.memberships.set(memberships as MembershipInfo[]);
         return;
       }
       const [usage, users, units, queue, legal, loc, memberships] = await Promise.all([
-        this.api.get<UsageInfo>('/tenants/current/usage').catch(() => null),
-        this.api
-          .get<Array<{ id: string; displayName: string; email: string }>>('/users')
-          .catch(() => []),
-        this.api
-          .get<Array<{ id: string; name: string; code: string }>>('/org/units')
-          .catch(() => []),
-        this.api
-          .get<{ items: Array<{ id: string; subject: string; status: string }> }>('/email-queue')
-          .catch(() => ({ items: [] })),
-        this.api
-          .get<Array<{ id: string; name: string; jurisdiction: string }>>('/legal/rule-sets')
-          .catch(() => []),
-        this.api
-          .get<{ complete: boolean }>('/localization/check')
-          .catch(() => ({ complete: false })),
-        this.api.memberships().catch(() => []),
+        firstValueFrom(this.tenantsProxy.getTenantsCurrentUsage()).catch(() => null),
+        firstValueFrom(this.usersProxy.getUsers()).catch(() => []),
+        firstValueFrom(this.organizationProxy.getOrgUnits()).catch(() => []),
+        firstValueFrom(this.communicationProxy.getEmailQueue(undefined, 1, 20)).catch(() => ({
+          items: [],
+        })),
+        firstValueFrom(this.legalProxy.getLegalRuleSets()).catch(() => []),
+        firstValueFrom(this.localizationProxy.getLocalizationCheck()).catch(() => ({
+          complete: false,
+        })),
+        firstValueFrom(this.authProxy.getAuthMemberships()).catch(() => []),
       ]);
-      this.usage.set(usage);
+      this.usage.set(usage as UsageInfo | null);
       this.users.set(Array.isArray(users) ? users : []);
       this.orgUnits.set(Array.isArray(units) ? units : []);
       this.queue.set(queue?.items ?? []);
       this.legalRules.set(Array.isArray(legal) ? legal : []);
       this.localizationComplete.set(!!loc?.complete);
-      this.memberships.set(memberships);
+      this.memberships.set(Array.isArray(memberships) ? (memberships as MembershipInfo[]) : []);
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : 'error');
     }

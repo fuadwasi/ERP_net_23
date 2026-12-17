@@ -1,16 +1,14 @@
-using Erp.Application;
-using Volo.Abp.Application;
+using Erp.Domain;
+using Volo.Abp.Domain;
 using Volo.Abp.Modularity;
 
 namespace Erp.Modules.Configuration;
 
 /// <summary>
 /// ABP module boundary for the Configuration capability: Configuration definitions, scoped values, versioning, minimums and secret references.
-/// Implementations currently live in the shared ERP layers and are migrated
-/// into this module incrementally while the /api/v1 compatibility facade
-/// remains active.
+/// Domain entities for this capability now live in this module project; application and infrastructure implementations are migrated incrementally while the /api/v1 compatibility facade remains active.
 /// </summary>
-[DependsOn(typeof(AbpDddApplicationModule), typeof(ErpApplicationModule))]
+[DependsOn(typeof(AbpDddDomainModule), typeof(ErpDomainModule))]
 public sealed class ErpConfigurationModule : AbpModule
 {
     public const string ModuleName = "Configuration";

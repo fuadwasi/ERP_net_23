@@ -1,8 +1,13 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
 import { I18nService } from './i18n.service';
+import { ConfigurationService } from './proxy/api/configuration.service';
+import { ModulesService } from './proxy/api/modules.service';
+import { SupportAccessService } from './proxy/api/support-access.service';
+import { TenantsService } from './proxy/api/tenants.service';
 
 @Component({
   selector: 'app-platform',
@@ -156,6 +161,10 @@ export class PlatformComponent implements OnInit {
   readonly i18n = inject(I18nService);
   readonly api = inject(ApiService);
   private readonly router = inject(Router);
+  private readonly configurationProxy = inject(ConfigurationService);
+  private readonly modulesProxy = inject(ModulesService);
+  private readonly supportAccessProxy = inject(SupportAccessService);
+  private readonly tenantsProxy = inject(TenantsService);
   readonly loading = signal(false);
   readonly error = signal('');
   readonly message = signal('');
@@ -181,9 +190,9 @@ export class PlatformComponent implements OnInit {
     this.loading.set(true); this.error.set('');
     try {
       const [tenants, audit, modules, health, metrics] = await Promise.all([
-        this.api.get<any[]>('/platform/tenants'),
-        this.api.get<any[]>('/platform/audit?limit=100').catch(() => []),
-        this.api.get<any[]>('/modules').catch(() => []),
+        firstValueFrom(this.tenantsProxy.getPlatformTenants()),
+        firstValueFrom(this.tenantsProxy.getPlatformAudit(100)).catch(() => []),
+        firstValueFrom(this.modulesProxy.getModules()).catch(() => []),
         this.api.getRoot<any>('/health/ready').catch(() => null),
         this.api.getRoot<any>('/metrics').catch(() => null),
       ]);
@@ -203,17 +212,98 @@ export class PlatformComponent implements OnInit {
     finally { this.loading.set(false); }
   }
 
-  registerTenant(): Promise<void> { return this.run(() => this.api.post('/tenants', { code: this.registerCode, name: this.registerName, legalName: this.registerLegalName || this.registerName, domain: this.registerDomain || null }), 'Tenant registered'); }
-  provisionTenant(): Promise<void> { return this.run(() => this.api.post(`/tenants/${this.selectedTenantId}/provision`, { planCode: this.provisionPlan, ownerEmail: this.provisionOwnerEmail, legalCategory: this.provisionLegalCategory || null }), 'Tenant provisioned'); }
-  addDomain(): Promise<void> { return this.run(() => this.api.post(`/tenants/${this.selectedTenantId}/domains`, { domain: this.domainName }), 'Domain added'); }
-  tenantAction(id: string, action: string): Promise<void> { return this.run(() => this.api.post(`/tenants/${id}/${action}`), `Tenant ${action} done`); }
+  registerTenant(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.tenantsProxy.postTenants({
+            code: this.registerCode,
+            name: this.registerName,
+            legalName: this.registerLegalName || this.registerName,
+            domain: this.registerDomain || null,
+          }),
+        ),
+      'Tenant registered',
+    );
+  }
+  provisionTenant(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.tenantsProxy.postTenantsByIdProvision(this.selectedTenantId, {
+            planCode: this.provisionPlan,
+            ownerEmail: this.provisionOwnerEmail,
+            legalCategory: this.provisionLegalCategory || null,
+          }),
+        ),
+      'Tenant provisioned',
+    );
+  }
+  addDomain(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.tenantsProxy.postTenantsByIdDomains(this.selectedTenantId, {
+            domain: this.domainName,
+          }),
+        ),
+      'Domain added',
+    );
+  }
+  tenantAction(id: string, action: string): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          action === 'suspend'
+            ? this.tenantsProxy.postTenantsByIdSuspend(id)
+            : action === 'reactivate'
+              ? this.tenantsProxy.postTenantsByIdReactivate(id)
+              : this.tenantsProxy.postTenantsByIdRetire(id),
+        ),
+      `Tenant ${action} done`,
+    );
+  }
   async selectTenant(id: string): Promise<void> {
     this.selectedTenantId = id;
-    try { this.usage.set(JSON.stringify(await this.api.get(`/platform/tenants/${id}/usage`), null, 2)); }
-    catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
+    try {
+      this.usage.set(
+        JSON.stringify(await firstValueFrom(this.tenantsProxy.getPlatformTenantsByIdUsage(id)), null, 2),
+      );
+    } catch (e) {
+      this.error.set(e instanceof Error ? e.message : String(e));
+    }
   }
-  savePlatformConfig(): Promise<void> { return this.run(() => this.api.put('/config/values', { key: this.platformConfigKey, scope: 'Platform', scopeReference: '', value: this.platformConfigValue }), 'Global configuration saved'); }
-  requestSupportGrant(): Promise<void> { return this.run(() => this.api.post('/platform/support-access/grants', { tenantId: this.grantTenantId || this.selectedTenantId, supportEngineerUserId: this.grantEngineerId || this.api.user()?.id, purpose: this.grantPurpose, scopePermissions: this.grantScopes.split(',').map((x) => x.trim()).filter(Boolean) }), 'Support access grant requested'); }
+  savePlatformConfig(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.configurationProxy.putConfigValues({
+            key: this.platformConfigKey,
+            scope: 'Platform',
+            scopeReference: '',
+            value: this.platformConfigValue,
+          }),
+        ),
+      'Global configuration saved',
+    );
+  }
+  requestSupportGrant(): Promise<void> {
+    return this.run(
+      () =>
+        firstValueFrom(
+          this.supportAccessProxy.postPlatformSupportAccessGrants({
+            tenantId: this.grantTenantId || this.selectedTenantId,
+            supportEngineerUserId: this.grantEngineerId || this.api.user()?.id,
+            purpose: this.grantPurpose,
+            scopePermissions: this.grantScopes
+              .split(',')
+              .map((x) => x.trim())
+              .filter(Boolean),
+          }),
+        ),
+      'Support access grant requested',
+    );
+  }
   async loadMonitoring(): Promise<void> {
     try { const [health, metrics] = await Promise.all([this.api.getRoot('/health/ready'), this.api.getRoot('/metrics')]); this.monitoring.set(JSON.stringify({ health, metrics }, null, 2)); }
     catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }

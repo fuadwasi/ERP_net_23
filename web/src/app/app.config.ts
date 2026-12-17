@@ -1,4 +1,5 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { HTTP_INTERCEPTORS } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import {
   NAVIGATE_TO_MANAGE_PROFILE,
@@ -11,6 +12,7 @@ import { provideThemeBasicConfig } from '@abp/ng.theme.basic';
 import { routes } from './app.routes';
 import { ERP_ROUTE_PROVIDER } from './erp-route.provider';
 import { ERP_NAV_ITEMS_PROVIDER } from './erp-header-controls.component';
+import { ErpAuthInterceptor } from './erp-auth.interceptor';
 import { environment } from '../environments/environment';
 
 export const appConfig: ApplicationConfig = {
@@ -31,6 +33,7 @@ export const appConfig: ApplicationConfig = {
     provideThemeBasicConfig(),
     ERP_ROUTE_PROVIDER,
     ERP_NAV_ITEMS_PROVIDER,
+    { provide: HTTP_INTERCEPTORS, useClass: ErpAuthInterceptor, multi: true },
     // ERP resolves tenants from JWT/header context rather than the ABP
     // tenant-not-found modal; avoid constructing the theme modal handler
     // during the async ABP core initializer.

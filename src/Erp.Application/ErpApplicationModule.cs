@@ -1,4 +1,10 @@
 using Erp.Domain;
+using Erp.Modules.Tenancy;
+using Erp.Modules.Identity;
+using Erp.Modules.Organization;
+using Erp.Modules.Communication;
+using Erp.Modules.Configuration;
+using Erp.Modules.Operations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Volo.Abp.Application;
@@ -15,7 +21,7 @@ namespace Erp.Application;
 /// ABP module graph. Existing application services stay framework-agnostic
 /// and continue to be validated by the architecture tests.
 /// </summary>
-[DependsOn(typeof(AbpDddApplicationModule), typeof(ErpDomainModule))]
+[DependsOn(typeof(AbpDddApplicationModule), typeof(ErpDomainModule), typeof(ErpTenancyModule), typeof(ErpIdentityModule), typeof(ErpOrganizationModule), typeof(ErpCommunicationModule), typeof(ErpConfigurationModule), typeof(ErpOperationsModule))]
 public sealed class ErpApplicationModule : AbpModule
 {
     public override void ConfigureServices(ServiceConfigurationContext context)

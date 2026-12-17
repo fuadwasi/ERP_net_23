@@ -51,5 +51,26 @@ public class AbpArchitectureTests
             Assert.DoesNotContain(refs, r => r.Contains("Infrastructure") || r.Contains("Erp.Api") || r.Contains("Modules"));
             Assert.Contains(referencedAssemblies, a => a == $"Erp.{name}");
         }
+
+        var migratedEntities = new Dictionary<string, string>
+        {
+            ["Tenancy"] = "TenancyEntities.cs",
+            ["Identity"] = "IdentityEntities.cs",
+            ["Organization"] = "OrganizationEntities.cs",
+            ["Communication"] = "CommunicationEntities.cs",
+            ["Configuration"] = "ConfigurationEntities.cs",
+            ["Operations"] = "OperationsEntities.cs"
+        };
+        foreach (var (name, file) in migratedEntities)
+        {
+            var moduleFile = Path.Combine(RepoRoot(), "src", "Modules", $"Erp.{name}", "Entities", file);
+            var legacyFile = Path.Combine(RepoRoot(), "src", "Erp.Domain", "Entities", file);
+            Assert.True(File.Exists(moduleFile), $"Expected {file} to live in Erp.{name}");
+            Assert.False(File.Exists(legacyFile), $"{file} should no longer live in Erp.Domain");
+            var projectPath = Path.Combine(RepoRoot(), "src", "Modules", $"Erp.{name}", $"Erp.{name}.csproj");
+            var refs = XDocument.Load(projectPath).Descendants("ProjectReference")
+                .Select(x => x.Attribute("Include")?.Value ?? string.Empty).ToList();
+            Assert.DoesNotContain(refs, r => r.Contains("Erp.Application"));
+        }
     }
 }

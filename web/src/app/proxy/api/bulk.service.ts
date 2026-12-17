@@ -8,11 +8,12 @@ export class BulkService {
   private restService = inject(RestService);
   apiName = 'default';
 
-  getExportsByIdDownload = (id: string, config?: Partial<Rest.Config>) =>
+  getExportsByIdDownload = (id: string, token: string, config?: Partial<Rest.Config>) =>
     this.restService.request<any, any>(
       {
         method: 'GET',
         url: `/api/v1/exports/${id}/download`,
+        params: { token },
       },
       { apiName: this.apiName, ...config },
     );
@@ -66,11 +67,12 @@ export class BulkService {
       { apiName: this.apiName, ...config },
     );
 
-  postImports = (config?: Partial<Rest.Config>) =>
+  postImports = (form: FormData, config?: Partial<Rest.Config>) =>
     this.restService.request<any, any>(
       {
         method: 'POST',
         url: '/api/v1/imports',
+        body: form,
       },
       { apiName: this.apiName, ...config },
     );

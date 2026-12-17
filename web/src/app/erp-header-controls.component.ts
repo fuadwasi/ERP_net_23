@@ -2,8 +2,10 @@ import { Component, OnInit, inject, provideAppInitializer, signal } from '@angul
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { NavItemsService } from '@abp/ng.theme.shared';
+import { firstValueFrom } from 'rxjs';
 import { ApiService, MembershipInfo } from './api.service';
 import { I18nService } from './i18n.service';
+import { AuthService as AbpAuthService } from './proxy/api/auth.service';
 
 @Component({
   selector: 'app-erp-header-controls',
@@ -73,11 +75,13 @@ export class ErpHeaderControlsComponent implements OnInit {
   readonly i18n = inject(I18nService);
   readonly api = inject(ApiService);
   private readonly router = inject(Router);
+  private readonly authProxy = inject(AbpAuthService);
   readonly memberships = signal<MembershipInfo[]>([]);
 
   async ngOnInit(): Promise<void> {
     try {
-      this.memberships.set(await this.api.memberships());
+      const memberships = await firstValueFrom(this.authProxy.getAuthMemberships());
+      this.memberships.set(Array.isArray(memberships) ? (memberships as MembershipInfo[]) : []);
     } catch {
       this.memberships.set([]);
     }

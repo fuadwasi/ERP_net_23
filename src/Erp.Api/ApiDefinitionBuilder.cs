@@ -135,6 +135,59 @@ public static partial class ApiDefinitionBuilder
             });
         }
 
+        var normalizedPath = "/" + NormalizeRoute(raw).TrimEnd('/');
+        if (method == "GET"
+            && normalizedPath.Equals("/api/v1/exports/{id}/download", StringComparison.OrdinalIgnoreCase))
+        {
+            parametersOnMethod.Add(new
+            {
+                name = "token",
+                typeAsString = "System.String",
+                type = "System.String",
+                typeSimple = "string",
+                isOptional = false,
+                defaultValue = (object?)null
+            });
+            parameters.Add(new
+            {
+                nameOnMethod = "token",
+                name = "token",
+                jsonName = "token",
+                type = "System.String",
+                typeSimple = "string",
+                isOptional = false,
+                defaultValue = (object?)null,
+                constraintTypes = Array.Empty<string>(),
+                bindingSourceId = "Query"
+            });
+        }
+        if (method == "POST"
+            && (normalizedPath.Equals("/api/v1/documents", StringComparison.OrdinalIgnoreCase)
+                || normalizedPath.Equals("/api/v1/imports", StringComparison.OrdinalIgnoreCase)))
+        {
+            parametersOnMethod.Add(new
+            {
+                name = "form",
+                typeAsString = "Microsoft.AspNetCore.Http.IFormCollection",
+                type = "Microsoft.AspNetCore.Http.IFormCollection",
+                typeSimple = "FormData",
+                isOptional = false,
+                defaultValue = (object?)null
+            });
+            parameters.Add(new
+            {
+                nameOnMethod = "form",
+                name = "form",
+                jsonName = "form",
+                type = "Microsoft.AspNetCore.Http.IFormCollection",
+                typeSimple = "FormData",
+                isOptional = false,
+                defaultValue = (object?)null,
+                constraintTypes = Array.Empty<string>(),
+                bindingSourceId = "FormFile"
+            });
+        }
+
         var allowAnonymous = endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null;
         return new
         {

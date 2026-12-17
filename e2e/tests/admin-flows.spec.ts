@@ -92,3 +92,32 @@ test("invalid credentials show localized sign-in error", async ({ page }) => {
   await page.getByRole("button", { name: "সাইন ইন" }).click();
   await expect(page.getByRole("alert")).toContainText("প্রমাণীকরণ প্রয়োজন।");
 });
+
+test("generated ABP proxies load tenant admin section data with ERP auth", async ({
+  page,
+}) => {
+  await signIn(page);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  const proxiedResponses: string[] = [];
+  page.on("response", (response) => {
+    const pathname = new URL(response.url()).pathname;
+    if (pathname === "/api/v1/users" || pathname === "/api/v1/roles") {
+      proxiedResponses.push(`${response.status()} ${pathname}`);
+    }
+  });
+  await page.goto("/users");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Users & Invitations" }),
+  ).toBeVisible();
+  await expect
+    .poll(() =>
+      proxiedResponses.some((r) => r.startsWith("200 /api/v1/users")),
+    )
+    .toBeTruthy();
+  await expect
+    .poll(() =>
+      proxiedResponses.some((r) => r.startsWith("200 /api/v1/roles")),
+    )
+    .toBeTruthy();
+  await expect(page.locator("table").first()).toContainText(DEMO_EMAIL);
+});

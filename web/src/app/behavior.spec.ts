@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { ComponentFixture } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
 import { ApiError, ApiService, ApiUser, LoginResponse } from './api.service';
 import { I18nService } from './i18n.service';
 import { LoginComponent } from './login.component';
@@ -8,6 +9,16 @@ import { DashboardComponent } from './dashboard.component';
 import { PlatformComponent } from './platform.component';
 import { authGuard, platformGuard } from './auth.guard';
 import { routes } from './app.routes';
+import { AuthService as AbpAuthService } from './proxy/api/auth.service';
+import { CommunicationService } from './proxy/api/communication.service';
+import { LegalService } from './proxy/api/legal.service';
+import { LocalizationService } from './proxy/api/localization.service';
+import { OrganizationService } from './proxy/api/organization.service';
+import { ConfigurationService } from './proxy/api/configuration.service';
+import { ModulesService } from './proxy/api/modules.service';
+import { SupportAccessService } from './proxy/api/support-access.service';
+import { TenantsService } from './proxy/api/tenants.service';
+import { UsersService } from './proxy/api/users.service';
 import { vi } from 'vitest';
 
 const demoUser: ApiUser = {
@@ -227,52 +238,72 @@ describe('DashboardComponent', () => {
   let fixture: ComponentFixture<DashboardComponent>;
   let component: DashboardComponent;
   let api: ApiService;
+  let tenantsProxy: { getTenantsCurrentUsage: ReturnType<typeof vi.fn> };
+  let usersProxy: { getUsers: ReturnType<typeof vi.fn> };
+  let organizationProxy: { getOrgUnits: ReturnType<typeof vi.fn> };
+  let communicationProxy: { getEmailQueue: ReturnType<typeof vi.fn> };
+  let legalProxy: { getLegalRuleSets: ReturnType<typeof vi.fn> };
+  let localizationProxy: { getLocalizationCheck: ReturnType<typeof vi.fn> };
+  let authProxy: { getAuthMemberships: ReturnType<typeof vi.fn> };
   beforeEach(async () => {
     localStorage.clear();
-    await TestBed.configureTestingModule({
-      imports: [DashboardComponent],
-      providers: [provideRouter(routes)],
-    }).compileComponents();
-    api = TestBed.inject(ApiService);
-    api.token.set('token');
-    api.user.set(demoUser);
-    api.tenantId.set(loginPayload.tenantId!);
-    vi.spyOn(api, 'memberships').mockResolvedValue([
-      {
-        tenantId: loginPayload.tenantId!,
-        tenantCode: 'DEMO',
-        tenantName: 'Demo',
-        membershipId: 'm1',
-        status: 'Active',
-      },
-    ]);
-    vi.spyOn(api, 'get').mockImplementation((path: string) => {
-      if (path === '/tenants/current/usage')
-        return Promise.resolve({
+    tenantsProxy = {
+      getTenantsCurrentUsage: vi.fn(() =>
+        of({
           tenantCode: 'DEMO',
           plan: 'Standard',
           currency: 'BDT',
           timeZone: 'Asia/Dhaka',
           defaultLanguage: 'bn-BD',
           supportedLanguages: 'bn-BD,en',
-        } as never);
-      if (path === '/users')
-        return Promise.resolve([
-          { id: 'u1', displayName: 'Demo', email: 'demo@erp.local' },
-        ] as never);
-      if (path === '/org/units')
-        return Promise.resolve([{ id: 'o1', name: 'Dhaka Head Office', code: 'DHK' }] as never);
-      if (path === '/email-queue')
-        return Promise.resolve({
-          items: [{ id: 'q1', subject: 'Welcome', status: 'Sent' }],
-        } as never);
-      if (path === '/legal/rule-sets')
-        return Promise.resolve([
-          { id: 'l1', name: 'Annual Leave Minimum', jurisdiction: 'BD' },
-        ] as never);
-      if (path === '/localization/check') return Promise.resolve({ complete: true } as never);
-      return Promise.resolve(null as never);
-    });
+        }),
+      ),
+    };
+    usersProxy = {
+      getUsers: vi.fn(() => of([{ id: 'u1', displayName: 'Demo', email: 'demo@erp.local' }])),
+    };
+    organizationProxy = {
+      getOrgUnits: vi.fn(() => of([{ id: 'o1', name: 'Dhaka Head Office', code: 'DHK' }])),
+    };
+    communicationProxy = {
+      getEmailQueue: vi.fn(() => of({ items: [{ id: 'q1', subject: 'Welcome', status: 'Sent' }] })),
+    };
+    legalProxy = {
+      getLegalRuleSets: vi.fn(() =>
+        of([{ id: 'l1', name: 'Annual Leave Minimum', jurisdiction: 'BD' }]),
+      ),
+    };
+    localizationProxy = { getLocalizationCheck: vi.fn(() => of({ complete: true })) };
+    authProxy = {
+      getAuthMemberships: vi.fn(() =>
+        of([
+          {
+            tenantId: loginPayload.tenantId!,
+            tenantCode: 'DEMO',
+            tenantName: 'Demo',
+            membershipId: 'm1',
+            status: 'Active',
+          },
+        ]),
+      ),
+    };
+    await TestBed.configureTestingModule({
+      imports: [DashboardComponent],
+      providers: [
+        provideRouter(routes),
+        { provide: TenantsService, useValue: tenantsProxy },
+        { provide: UsersService, useValue: usersProxy },
+        { provide: OrganizationService, useValue: organizationProxy },
+        { provide: CommunicationService, useValue: communicationProxy },
+        { provide: LegalService, useValue: legalProxy },
+        { provide: LocalizationService, useValue: localizationProxy },
+        { provide: AbpAuthService, useValue: authProxy },
+      ],
+    }).compileComponents();
+    api = TestBed.inject(ApiService);
+    api.token.set('token');
+    api.user.set(demoUser);
+    api.tenantId.set(loginPayload.tenantId!);
     fixture = TestBed.createComponent(DashboardComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -299,8 +330,13 @@ describe('DashboardComponent', () => {
   });
 
   it('handles API failures with defaults', async () => {
-    vi.spyOn(api, 'get').mockRejectedValue(new Error('network'));
-    vi.spyOn(api, 'memberships').mockRejectedValue(new Error('network'));
+    tenantsProxy.getTenantsCurrentUsage.mockReturnValue(throwError(() => new Error('network')));
+    usersProxy.getUsers.mockReturnValue(throwError(() => new Error('network')));
+    organizationProxy.getOrgUnits.mockReturnValue(throwError(() => new Error('network')));
+    communicationProxy.getEmailQueue.mockReturnValue(throwError(() => new Error('network')));
+    legalProxy.getLegalRuleSets.mockReturnValue(throwError(() => new Error('network')));
+    localizationProxy.getLocalizationCheck.mockReturnValue(throwError(() => new Error('network')));
+    authProxy.getAuthMemberships.mockReturnValue(throwError(() => new Error('network')));
     await component.refresh();
     expect(component.users()).toEqual([]);
     expect(component.orgUnits()).toEqual([]);
@@ -318,7 +354,35 @@ describe('PlatformComponent and guards', () => {
   it('renders platform administration page', async () => {
     await TestBed.configureTestingModule({
       imports: [PlatformComponent],
-      providers: [provideRouter(routes)],
+      providers: [
+        provideRouter(routes),
+        {
+          provide: TenantsService,
+          useValue: {
+            getPlatformTenants: vi.fn(() => of([])),
+            getPlatformAudit: vi.fn(() => of([])),
+            getPlatformTenantsByIdUsage: vi.fn(() => of({})),
+            postTenants: vi.fn(() => of({})),
+            postTenantsByIdProvision: vi.fn(() => of({})),
+            postTenantsByIdDomains: vi.fn(() => of({})),
+            postTenantsByIdSuspend: vi.fn(() => of({})),
+            postTenantsByIdReactivate: vi.fn(() => of({})),
+            postTenantsByIdRetire: vi.fn(() => of({})),
+          },
+        },
+        {
+          provide: ModulesService,
+          useValue: { getModules: vi.fn(() => of([])) },
+        },
+        {
+          provide: ConfigurationService,
+          useValue: { putConfigValues: vi.fn(() => of({})) },
+        },
+        {
+          provide: SupportAccessService,
+          useValue: { postPlatformSupportAccessGrants: vi.fn(() => of({})) },
+        },
+      ],
     }).compileComponents();
     const fixture = TestBed.createComponent(PlatformComponent);
     fixture.detectChanges();

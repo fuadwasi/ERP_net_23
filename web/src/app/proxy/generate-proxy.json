@@ -4457,8 +4457,29 @@
               "httpMethod": "POST",
               "url": "api/v1/documents/",
               "supportedVersions": [],
-              "parametersOnMethod": [],
-              "parameters": [],
+              "parametersOnMethod": [
+                {
+                  "name": "form",
+                  "typeAsString": "Microsoft.AspNetCore.Http.IFormCollection",
+                  "type": "Microsoft.AspNetCore.Http.IFormCollection",
+                  "typeSimple": "FormData",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "form",
+                  "name": "form",
+                  "jsonName": "form",
+                  "type": "Microsoft.AspNetCore.Http.IFormCollection",
+                  "typeSimple": "FormData",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "FormFile"
+                }
+              ],
               "returnValue": {
                 "type": "System.Object",
                 "typeSimple": "any"
@@ -5756,8 +5777,29 @@
               "httpMethod": "POST",
               "url": "api/v1/imports",
               "supportedVersions": [],
-              "parametersOnMethod": [],
-              "parameters": [],
+              "parametersOnMethod": [
+                {
+                  "name": "form",
+                  "typeAsString": "Microsoft.AspNetCore.Http.IFormCollection",
+                  "type": "Microsoft.AspNetCore.Http.IFormCollection",
+                  "typeSimple": "FormData",
+                  "isOptional": false,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "form",
+                  "name": "form",
+                  "jsonName": "form",
+                  "type": "Microsoft.AspNetCore.Http.IFormCollection",
+                  "typeSimple": "FormData",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "FormFile"
+                }
+              ],
               "returnValue": {
                 "type": "System.Object",
                 "typeSimple": "any"
@@ -5956,6 +5998,14 @@
                   "typeSimple": "string",
                   "isOptional": false,
                   "defaultValue": null
+                },
+                {
+                  "name": "token",
+                  "typeAsString": "System.String",
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null
                 }
               ],
               "parameters": [
@@ -5969,6 +6019,17 @@
                   "defaultValue": null,
                   "constraintTypes": [],
                   "bindingSourceId": "Path"
+                },
+                {
+                  "nameOnMethod": "token",
+                  "name": "token",
+                  "jsonName": "token",
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": false,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Query"
                 }
               ],
               "returnValue": {
