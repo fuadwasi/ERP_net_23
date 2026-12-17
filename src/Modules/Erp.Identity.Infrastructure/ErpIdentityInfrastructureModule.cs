@@ -1,5 +1,7 @@
 using Erp.Application;
+using Erp.Infrastructure;
 using Erp.Modules.Identity;
+using Erp.Modules.Identity.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using OpenIddict.Abstractions;
@@ -14,13 +16,25 @@ namespace Erp.Modules.Identity.Infrastructure;
 /// authoritative while credential verification flows through ABP Identity
 /// UserManager and no duplicate user/role tables are created.
 /// </summary>
-[DependsOn(typeof(ErpApplicationContractsModule), typeof(ErpIdentityModule))]
+[DependsOn(typeof(ErpApplicationContractsModule), typeof(ErpIdentityModule), typeof(ErpInfrastructureModule))]
 public sealed class ErpIdentityInfrastructureModule : AbpModule
 {
     public const string ModuleName = "Identity.Infrastructure";
 
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
+        context.Services.AddScoped<IUserRepository, UserRepository>();
+        context.Services.AddScoped<IPasswordRecoveryTokenRepository, PasswordRecoveryTokenRepository>();
+        context.Services.AddScoped<IUserSessionRepository, UserSessionRepository>();
+        context.Services.AddScoped<ITenantMembershipRepository, TenantMembershipRepository>();
+        context.Services.AddScoped<IInvitationRepository, InvitationRepository>();
+        context.Services.AddScoped<IRoleRepository, RoleRepository>();
+        context.Services.AddScoped<IPermissionRepository, PermissionRepository>();
+        context.Services.AddScoped<IRoleAssignmentRepository, RoleAssignmentRepository>();
+        context.Services.AddScoped<IDataAccessPolicyRepository, DataAccessPolicyRepository>();
+        context.Services.AddScoped<IApprovalLimitRepository, ApprovalLimitRepository>();
+        context.Services.AddScoped<IDelegationRepository, DelegationRepository>();
+
         context.Services.AddScoped<ErpIdentityStoreAdapter>();
         context.Services.AddScoped<IIdentityUserRepository, ErpIdentityUserRepository>();
         context.Services.AddScoped<IIdentityRoleRepository, ErpIdentityRoleRepository>();

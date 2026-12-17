@@ -195,4 +195,47 @@ public class AbpArchitectureTests
         Assert.DoesNotContain("AddSingleton<IDocumentStorage, LocalDocumentStorage>", registration);
         Assert.DoesNotContain("AddSingleton<IPdfRenderer, QuestPdfRenderer>", registration);
     }
+
+    [Fact]
+    public void Abp_WhenPersistenceRepositoriesInspected_LiveInCapabilityInfrastructureModules()
+    {
+        var repositoryFiles = new Dictionary<string, string>
+        {
+            ["Tenancy.Infrastructure"] = "TenancyRepositories.cs",
+            ["Identity.Infrastructure"] = "IdentityRepositories.cs",
+            ["Organization.Infrastructure"] = "OrganizationRepositories.cs",
+            ["Configuration.Infrastructure"] = "ConfigurationRepositories.cs",
+            ["Communication.Infrastructure"] = "CommunicationRepositories.cs",
+            ["Localization.Infrastructure"] = "LocalizationRepositories.cs",
+            ["Audit.Infrastructure"] = "AuditRepositories.cs",
+            ["Workflow.Infrastructure"] = "WorkflowRepositories.cs",
+            ["Documents.Infrastructure"] = "DocumentRepositories.cs",
+            ["Operations.Infrastructure"] = "OperationsRepositories.cs",
+            ["Integrations.Infrastructure"] = "IntegrationRepositories.cs",
+            ["Legal.Infrastructure"] = "LegalRepositories.cs"
+        };
+        foreach (var (module, file) in repositoryFiles)
+        {
+            var path = Path.Combine(RepoRoot(), "src", "Modules", $"Erp.{module}", "Persistence", file);
+            Assert.True(File.Exists(path), $"Missing repository persistence file {path}");
+            var project = Path.Combine(RepoRoot(), "src", "Modules", $"Erp.{module}", $"Erp.{module}.csproj");
+            var refs = XDocument.Load(project).Descendants("ProjectReference")
+                .Select(x => x.Attribute("Include")?.Value ?? string.Empty).ToList();
+            Assert.Contains(refs, r => r.Contains("Erp.Infrastructure"));
+        }
+
+        var sharedRepositories = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Erp.Infrastructure", "Persistence", "Repositories.cs"));
+        Assert.Contains("RepositoryBase", sharedRepositories);
+        Assert.DoesNotContain("public sealed class UserRepository", sharedRepositories);
+        Assert.DoesNotContain("public sealed class TenantRepository", sharedRepositories);
+        Assert.DoesNotContain("public sealed class LegalRepository", sharedRepositories);
+
+        var registration = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Erp.Infrastructure", "ServiceCollectionExtensions.cs"));
+        Assert.DoesNotContain("AddScoped<IUserRepository", registration);
+        Assert.DoesNotContain("AddScoped<ITenantRepository", registration);
+        Assert.DoesNotContain("AddScoped<ILegalRepository", registration);
+        var apiModule = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Erp.Api", "ErpApiModule.cs"));
+        foreach (var module in new[] { "Tenancy", "Organization", "Configuration", "Workflow", "Legal", "Integrations" })
+            Assert.Contains($"Erp{module}InfrastructureModule", apiModule);
+    }
 }

@@ -1,6 +1,7 @@
 using Erp.Application;
 using Erp.Infrastructure;
 using Erp.Modules.Communication.Application;
+using Erp.Modules.Communication.Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection;
 using Volo.Abp;
 using Volo.Abp.BackgroundWorkers;
@@ -22,6 +23,13 @@ public sealed class ErpCommunicationInfrastructureModule : AbpModule
 
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
+        context.Services.AddScoped<IEmailProviderConfigurationRepository, EmailProviderConfigurationRepository>();
+        context.Services.AddScoped<IEmailQueueRepository, EmailQueueRepository>();
+        context.Services.AddScoped<IEmailDeliveryAttemptRepository, EmailDeliveryAttemptRepository>();
+        context.Services.AddScoped<IEmailSuppressionRepository, EmailSuppressionRepository>();
+        context.Services.AddScoped<INotificationTemplateRepository, NotificationTemplateRepository>();
+        context.Services.AddScoped<INotificationMessageRepository, NotificationMessageRepository>();
+
         context.Services.AddSingleton<Erp.Infrastructure.Services.CaptureEmailStore>();
         context.Services.AddSingleton<IEmailQueueOptions, Erp.Infrastructure.Services.EmailQueueOptions>();
         context.Services.AddSingleton<IEmailQueueMetrics, Erp.Infrastructure.Services.EmailQueueMetrics>();

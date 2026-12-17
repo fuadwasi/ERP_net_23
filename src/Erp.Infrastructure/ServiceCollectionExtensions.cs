@@ -26,52 +26,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IDatabaseHealthService, DatabaseHealthService>();
 
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
-        services.AddScoped<ITenantRepository, TenantRepository>();
-        services.AddScoped<IPlanRepository, PlanRepository>();
-        services.AddScoped<ITenantDomainRepository, TenantDomainRepository>();
-        services.AddScoped<ITenantSubscriptionRepository, TenantSubscriptionRepository>();
-        services.AddScoped<ITenantLegalDocumentRequirementRepository, TenantLegalDocumentRequirementRepository>();
-        services.AddScoped<IUserRepository, UserRepository>();
-        services.AddScoped<IPasswordRecoveryTokenRepository, PasswordRecoveryTokenRepository>();
-        services.AddScoped<IUserSessionRepository, UserSessionRepository>();
-        services.AddScoped<ITenantMembershipRepository, TenantMembershipRepository>();
-        services.AddScoped<IInvitationRepository, InvitationRepository>();
-        services.AddScoped<IRoleRepository, RoleRepository>();
-        services.AddScoped<IPermissionRepository, PermissionRepository>();
-        services.AddScoped<IRoleAssignmentRepository, RoleAssignmentRepository>();
-        services.AddScoped<IDataAccessPolicyRepository, DataAccessPolicyRepository>();
-        services.AddScoped<IApprovalLimitRepository, ApprovalLimitRepository>();
-        services.AddScoped<IDelegationRepository, DelegationRepository>();
-        services.AddScoped<IOrganizationUnitRepository, OrganizationUnitRepository>();
-        services.AddScoped<IPositionRepository, PositionRepository>();
-        services.AddScoped<IEmployeeAssignmentRepository, EmployeeAssignmentRepository>();
-        services.AddScoped<IReportingRelationshipRepository, ReportingRelationshipRepository>();
-        services.AddScoped<IConfigurationRepository, ConfigurationRepository>();
-        services.AddScoped<ISecretReferenceRepository, SecretReferenceRepository>();
-        services.AddScoped<IEmailProviderConfigurationRepository, EmailProviderConfigurationRepository>();
-        services.AddScoped<IEmailQueueRepository, EmailQueueRepository>();
-        services.AddScoped<IEmailDeliveryAttemptRepository, EmailDeliveryAttemptRepository>();
-        services.AddScoped<IEmailSuppressionRepository, EmailSuppressionRepository>();
-        services.AddScoped<INotificationTemplateRepository, NotificationTemplateRepository>();
-        services.AddScoped<INotificationMessageRepository, NotificationMessageRepository>();
-        services.AddScoped<ILocalizationResourceRepository, LocalizationResourceRepository>();
-        services.AddScoped<IAuditRepository, AuditRepository>();
-        services.AddScoped<IWorkflowRepository, WorkflowRepository>();
-        services.AddScoped<IDocumentRepository, DocumentRepository>();
-        services.AddScoped<INumberSequenceRepository, NumberSequenceRepository>();
-        services.AddScoped<IJobRepository, JobRepository>();
-        services.AddScoped<IApiClientRepository, ApiClientRepository>();
-        services.AddScoped<IWebhookRepository, WebhookRepository>();
-        services.AddScoped<IEntitlementRepository, EntitlementRepository>();
-        services.AddScoped<IModuleRepository, ModuleRepository>();
-        services.AddScoped<IImportRepository, ImportRepository>();
-        services.AddScoped<IExportRepository, ExportRepository>();
-        services.AddScoped<ILegalRepository, LegalRepository>();
-        services.AddScoped<ISupportAccessGrantRepository, SupportAccessGrantRepository>();
-        services.AddScoped<IRetentionPolicyRepository, RetentionPolicyRepository>();
-        services.AddScoped<ICacheVersionRepository, CacheVersionRepository>();
-        services.AddScoped<IIdempotencyRepository, IdempotencyRepository>();
-        services.AddScoped<ISearchRepository, SearchRepository>();
+        // Repository implementations live in their capability infrastructure modules
+        // (Erp.<Capability>.Infrastructure) and are registered by each ABP module.
 
         services.AddScoped<IAuditService, AuditService>();
         services.AddScoped<TenantService>();

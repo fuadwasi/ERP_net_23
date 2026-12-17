@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Erp.Application.Contracts\Erp.Application.Contracts.csproj" />
+    <ProjectReference Include="..\..\Erp.Infrastructure\Erp.Infrastructure.csproj" />
     <ProjectReference Include="..\Erp.Localization\Erp.Localization.csproj" />
   </ItemGroup>
 
@@ -9,6 +10,7 @@
     <EmbeddedResource Include="Fonts/*.ttf" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
     <PackageReference Include="QuestPDF" Version="2026.9.2" />
   </ItemGroup>
 
