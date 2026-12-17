@@ -321,6 +321,34 @@ public class AbpArchitectureTests
     }
 
     [Fact]
+    public void Abp_WhenLegacyConfigurationInspected_AppUsesOnlyCurrentConfigurationKeys()
+    {
+        var infra = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Erp.Infrastructure", "ServiceCollectionExtensions.cs"));
+        var apiSupport = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Erp.Api", "ApiSupport.cs"));
+        var coreSecurity = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Modules", "Erp.Core.Infrastructure", "SecurityAndCacheServices.cs"));
+        foreach (var legacy in new[] { "ERPNET_DB_CONNECTION", "ERPNET_JWT_SIGNING_KEY", "ERPNET_DATA_PROTECTION_KEY", "Database:ConnectionString" })
+        {
+            Assert.DoesNotContain(legacy, infra);
+            Assert.DoesNotContain(legacy, apiSupport);
+            Assert.DoesNotContain(legacy, coreSecurity);
+        }
+        Assert.Contains("ConnectionStrings:Default must be configured", infra);
+        Assert.Contains("Jwt:SigningKey must be configured", apiSupport);
+
+        var envExample = File.ReadAllText(Path.Combine(RepoRoot(), ".env.example"));
+        Assert.DoesNotContain("ERPNET_DB_CONNECTION", envExample);
+        Assert.DoesNotContain("ERPNET_JWT_SIGNING_KEY", envExample);
+        Assert.DoesNotContain("ERPNET_DATA_PROTECTION_KEY_PATH", envExample);
+        Assert.Contains("ConnectionStrings__Default", envExample);
+        Assert.Contains("Jwt__SigningKey", envExample);
+        Assert.Contains("DataProtection__Key", envExample);
+
+        var compose = File.ReadAllText(Path.Combine(RepoRoot(), "docker-compose.yml"));
+        Assert.DoesNotContain("ERPNET_JWT_SIGNING_KEY", compose);
+        Assert.Contains("Jwt__SigningKey", compose);
+    }
+
+    [Fact]
     public void Abp_WhenPersistenceRepositoriesInspected_LiveInCapabilityInfrastructureModules()
     {
         var repositoryFiles = new Dictionary<string, string>

@@ -10,10 +10,9 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddErpInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString("Default")
-            ?? configuration["ERPNET_DB_CONNECTION"]
-            ?? configuration["Database:ConnectionString"]
-            ?? "Server=localhost,1433;Database=ErpNet;User Id=sa;Password=CHANGE_ME;TrustServerCertificate=True;Encrypt=False";
+        var connectionString = configuration.GetConnectionString("Default");
+        if (string.IsNullOrWhiteSpace(connectionString))
+            throw new InvalidOperationException("ConnectionStrings:Default must be configured. Legacy connection-string keys are not supported.");
         services.AddScoped<TenantContext>();
         services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantContext>());
         services.AddDbContext<ErpDbContext>((sp, options) =>

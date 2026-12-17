@@ -59,8 +59,10 @@ public sealed class AesSecretProtector : ISecretProtector
 
     public AesSecretProtector(IConfiguration configuration)
     {
-        var raw = configuration["DataProtection:Key"] ?? configuration["Jwt:SigningKey"] ?? configuration["ERPNET_JWT_SIGNING_KEY"] ?? Environment.GetEnvironmentVariable("ERPNET_DATA_PROTECTION_KEY");
-        _key = string.IsNullOrWhiteSpace(raw) ? RandomNumberGenerator.GetBytes(32) : SHA256.HashData(Encoding.UTF8.GetBytes(raw));
+        var raw = configuration["DataProtection:Key"] ?? configuration["Jwt:SigningKey"];
+        if (string.IsNullOrWhiteSpace(raw))
+            throw new InvalidOperationException("DataProtection:Key or Jwt:SigningKey must be configured.");
+        _key = SHA256.HashData(Encoding.UTF8.GetBytes(raw));
     }
 
     public string Protect(string plainText)

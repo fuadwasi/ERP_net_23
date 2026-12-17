@@ -14,11 +14,11 @@ namespace Erp.Api;
 
 public static class JwtKeyProvider
 {
-    private static readonly byte[] FallbackKey = RandomNumberGenerator.GetBytes(32);
     public static SymmetricSecurityKey GetKey(IConfiguration configuration)
     {
-        var raw = configuration["Jwt:SigningKey"] ?? configuration["ERPNET_JWT_SIGNING_KEY"] ?? Environment.GetEnvironmentVariable("ERPNET_JWT_SIGNING_KEY");
-        if (string.IsNullOrWhiteSpace(raw)) return new SymmetricSecurityKey(FallbackKey);
+        var raw = configuration["Jwt:SigningKey"];
+        if (string.IsNullOrWhiteSpace(raw))
+            throw new InvalidOperationException("Jwt:SigningKey must be configured. Legacy signing-key keys are not supported.");
         var bytes = Encoding.UTF8.GetBytes(raw);
         if (bytes.Length < 32) bytes = SHA256.HashData(bytes);
         return new SymmetricSecurityKey(bytes);
