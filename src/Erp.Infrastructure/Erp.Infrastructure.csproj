@@ -2,6 +2,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Erp.Application\Erp.Application.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Authorization.Application\Erp.Authorization.Application.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Audit.Application\Erp.Audit.Application.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Workflow.Application\Erp.Workflow.Application.csproj" />
     <ProjectReference Include="..\Modules\Erp.Configuration.Application\Erp.Configuration.Application.csproj" />
     <ProjectReference Include="..\Modules\Erp.Tenancy.Application\Erp.Tenancy.Application.csproj" />
     <ProjectReference Include="..\Modules\Erp.Identity.Application\Erp.Identity.Application.csproj" />

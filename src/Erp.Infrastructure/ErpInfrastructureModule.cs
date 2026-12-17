@@ -1,5 +1,8 @@
 using Erp.Modules.Core;
 using Erp.Modules.Configuration.Application;
+using Erp.Modules.Authorization.Application;
+using Erp.Modules.Audit.Application;
+using Erp.Modules.Workflow.Application;
 using Erp.Modules.Tenancy;
 using Erp.Modules.Tenancy.Application;
 using Erp.Modules.Identity.Application;
@@ -40,6 +43,9 @@ namespace Erp.Infrastructure;
     typeof(AbpBackgroundWorkersModule),
     typeof(ErpApplicationModule),
     typeof(ErpConfigurationApplicationModule),
+    typeof(ErpAuthorizationApplicationModule),
+    typeof(ErpAuditApplicationModule),
+    typeof(ErpWorkflowApplicationModule),
     typeof(ErpTenancyApplicationModule),
     typeof(ErpIdentityApplicationModule),
     typeof(ErpOrganizationApplicationModule),

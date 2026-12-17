@@ -92,7 +92,10 @@ public class AbpArchitectureTests
             ["Organization"] = ["OrganizationService.cs"],
             ["Communication"] = ["CommunicationService.cs"],
             ["Operations"] = ["OperationsService.cs"],
-            ["Configuration"] = ["ConfigurationAndSecretsService.cs", "ErpSettings.cs"]
+            ["Configuration"] = ["ConfigurationAndSecretsService.cs", "ErpSettings.cs"],
+            ["Authorization"] = ["AuthorizationService.cs"],
+            ["Audit"] = ["AuditService.cs"],
+            ["Workflow"] = ["WorkflowService.cs"]
         };
         foreach (var (name, files) in migratedServices)
         {

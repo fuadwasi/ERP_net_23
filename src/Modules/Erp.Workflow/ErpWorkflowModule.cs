@@ -10,7 +10,7 @@ namespace Erp.Modules.Workflow;
 /// into this module incrementally while the /api/v1 compatibility facade
 /// remains active.
 /// </summary>
-[DependsOn(typeof(AbpDddApplicationModule), typeof(ErpApplicationModule))]
+[DependsOn(typeof(AbpDddApplicationModule), typeof(ErpApplicationContractsModule))]
 public sealed class ErpWorkflowModule : AbpModule
 {
     public const string ModuleName = "Workflow";
