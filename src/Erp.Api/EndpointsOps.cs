@@ -330,7 +330,7 @@ public static class EndpointsOps
         });
 
         // Documents
-        var docs = app.MapGroup("/api/v1/documents");
+        var docs = app.MapGroup("/api/app/documents");
         docs.MapGet("", async (HttpContext ctx, DocumentService svc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.DocumentsRead, resourceType: "Document");
@@ -345,7 +345,7 @@ public static class EndpointsOps
             using var ms = new MemoryStream(); await file.CopyToAsync(ms, ct);
             Guid? previous = Guid.TryParse(form["previousVersionId"].FirstOrDefault(), out var pg) ? pg : null;
             var doc = await svc.UploadAsync(ctx.RequireTenant(), file.FileName, file.ContentType, ms.ToArray(), form["category"].FirstOrDefault() ?? "General", previous, form["relatedResourceType"].FirstOrDefault(), form["relatedResourceId"].FirstOrDefault(), tc.UserId, ct);
-            return Results.Created($"/api/v1/documents/{doc.Id}", doc);
+            return Results.Created($"/api/app/documents/{doc.Id}", doc);
         });
         docs.MapGet("/{id:guid}/download", async (Guid id, HttpContext ctx, DocumentService svc, ITenantContext tc, CancellationToken ct) =>
         {
@@ -427,7 +427,7 @@ public static class EndpointsOps
         });
 
         // Integrations / entitlements / search / notifications
-        var intg = app.MapGroup("/api/v1");
+        var intg = app.MapGroup("/api/app");
         intg.MapGet("/api-clients", async (HttpContext ctx, IntegrationService svc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.IntegrationsManage);
@@ -549,7 +549,7 @@ public static class EndpointsOps
         });
 
         // Bulk import/export
-        var bulk = app.MapGroup("/api/v1");
+        var bulk = app.MapGroup("/api/app");
         bulk.MapGet("/imports/templates/{importType}", async (string importType, string? format, string? locale, HttpContext ctx, IBulkImportFramework framework, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.ImportsManage);

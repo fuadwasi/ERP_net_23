@@ -139,7 +139,7 @@ public static partial class ApiDefinitionBuilder
 
         var normalizedPath = "/" + NormalizeRoute(raw).TrimEnd('/');
         if (method == "GET"
-            && normalizedPath.Equals("/api/v1/exports/{id}/download", StringComparison.OrdinalIgnoreCase))
+            && normalizedPath.Equals("/api/app/exports/{id}/download", StringComparison.OrdinalIgnoreCase))
         {
             parametersOnMethod.Add(new
             {
@@ -164,8 +164,8 @@ public static partial class ApiDefinitionBuilder
             });
         }
         if (method == "POST"
-            && (normalizedPath.Equals("/api/v1/documents", StringComparison.OrdinalIgnoreCase)
-                || normalizedPath.Equals("/api/v1/imports", StringComparison.OrdinalIgnoreCase)))
+            && (normalizedPath.Equals("/api/app/documents", StringComparison.OrdinalIgnoreCase)
+                || normalizedPath.Equals("/api/app/imports", StringComparison.OrdinalIgnoreCase)))
         {
             parametersOnMethod.Add(new
             {
@@ -269,7 +269,8 @@ public static partial class ApiDefinitionBuilder
             || path.StartsWith("/api/app/audit", StringComparison.Ordinal)) return "Audit";
         if (path.StartsWith("/api/v1/workflow", StringComparison.Ordinal)
             || path.StartsWith("/api/app/workflow", StringComparison.Ordinal)) return "Workflow";
-        if (path.StartsWith("/api/v1/documents", StringComparison.Ordinal)) return "Documents";
+        if (path.StartsWith("/api/v1/documents", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/documents", StringComparison.Ordinal)) return "Documents";
         if (path.StartsWith("/api/v1/numbering", StringComparison.Ordinal)
             || path.StartsWith("/api/app/numbering", StringComparison.Ordinal)) return "Numbering";
         if (path.StartsWith("/api/v1/jobs", StringComparison.Ordinal)
@@ -278,11 +279,18 @@ public static partial class ApiDefinitionBuilder
             || path.StartsWith("/api/v1/webhook-subscriptions", StringComparison.Ordinal)
             || path.StartsWith("/api/v1/entitlements", StringComparison.Ordinal)
             || path.StartsWith("/api/v1/search", StringComparison.Ordinal)
-            || path.StartsWith("/api/v1/notifications", StringComparison.Ordinal)) return "Integrations";
+            || path.StartsWith("/api/v1/notifications", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/api-clients", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/webhook-subscriptions", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/entitlements", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/search", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/notifications", StringComparison.Ordinal)) return "Integrations";
         if (path.StartsWith("/api/v1/modules", StringComparison.Ordinal)
             || path.StartsWith("/api/app/modules", StringComparison.Ordinal)) return "Modules";
         if (path.StartsWith("/api/v1/imports", StringComparison.Ordinal)
-            || path.StartsWith("/api/v1/exports", StringComparison.Ordinal)) return "Bulk";
+            || path.StartsWith("/api/v1/exports", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/imports", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/exports", StringComparison.Ordinal)) return "Bulk";
         if (path.StartsWith("/api/v1/retention", StringComparison.Ordinal)
             || path.StartsWith("/api/app/retention", StringComparison.Ordinal)) return "Governance";
         return "Core";

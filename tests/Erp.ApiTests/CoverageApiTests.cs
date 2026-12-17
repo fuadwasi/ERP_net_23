@@ -201,9 +201,9 @@ public class CoverageApiTests
         Assert.Contains(jobs.EnumerateArray(), j => j.GetProperty("id").GetString() == job.GetProperty("id").GetString());
         var modules = await _fx.GetJsonAsync("/api/app/modules", demo);
         Assert.True(modules.GetArrayLength() >= 10);
-        var clients = await _fx.GetJsonAsync("/api/v1/api-clients", demo);
+        var clients = await _fx.GetJsonAsync("/api/app/api-clients", demo);
         Assert.True(clients.GetArrayLength() >= 0);
-        var hooks = await _fx.GetJsonAsync("/api/v1/webhook-subscriptions", demo);
+        var hooks = await _fx.GetJsonAsync("/api/app/webhook-subscriptions", demo);
         Assert.True(hooks.GetArrayLength() >= 0);
         var retention = await _fx.GetJsonAsync("/api/app/retention-policies", demo);
         Assert.True(retention.GetArrayLength() >= 1);
@@ -213,9 +213,9 @@ public class CoverageApiTests
     public async Task Document_WhenNotHeld_CanBeDeletedAndTenantDomainAddedAndRetired()
     {
         var demo = await _fx.GetDemoTokenAsync();
-        var upload = await _fx.UploadMultipartAsync("/api/v1/documents", new Dictionary<string, string> { ["category"] = "General" }, "delete-me.txt", "text/plain", Encoding.UTF8.GetBytes("plain text"), demo);
+        var upload = await _fx.UploadMultipartAsync("/api/app/documents", new Dictionary<string, string> { ["category"] = "General" }, "delete-me.txt", "text/plain", Encoding.UTF8.GetBytes("plain text"), demo);
         var id = JsonSerializer.Deserialize<JsonElement>(await upload.Content.ReadAsStringAsync()).GetProperty("id").GetString()!;
-        var delete = await _fx.SendAsync(HttpMethod.Delete, $"/api/v1/documents/{id}", null, demo);
+        var delete = await _fx.SendAsync(HttpMethod.Delete, $"/api/app/documents/{id}", null, demo);
         Assert.Equal(HttpStatusCode.OK, delete.StatusCode);
         // tenant domain and retire via platform admin
         var platform = await _fx.GetPlatformTokenAsync();
@@ -248,7 +248,7 @@ public class CoverageApiTests
         var demo = await _fx.GetDemoTokenAsync();
         var suffix = Guid.NewGuid().ToString("N")[..5].ToUpperInvariant();
         var csv = "type,code,name,parentCode\nBranch,BR" + suffix + ",Imported Branch,\nDepartment,DP" + suffix + ",Imported Department,BR" + suffix + "\n";
-        var upload = await _fx.UploadMultipartAsync("/api/v1/imports", new Dictionary<string, string> { ["importType"] = "organization-units", ["mode"] = "AllOrNothing", ["dryRun"] = "false", ["locale"] = "en" }, "orgs.csv", "text/csv", Encoding.UTF8.GetBytes(csv), demo, "org-" + suffix);
+        var upload = await _fx.UploadMultipartAsync("/api/app/imports", new Dictionary<string, string> { ["importType"] = "organization-units", ["mode"] = "AllOrNothing", ["dryRun"] = "false", ["locale"] = "en" }, "orgs.csv", "text/csv", Encoding.UTF8.GetBytes(csv), demo, "org-" + suffix);
         Assert.Equal(HttpStatusCode.OK, upload.StatusCode);
         var result = JsonSerializer.Deserialize<JsonElement>(await upload.Content.ReadAsStringAsync());
         Assert.Equal(2, result.GetProperty("committedRows").GetInt32());
@@ -272,9 +272,9 @@ public class CoverageApiTests
             db.ImportBatches.Add(batch);
             await db.SaveChangesAsync();
         }
-        var cancel = await _fx.PostJsonAsync($"/api/v1/imports/{batchId}/cancel", new { }, demo);
+        var cancel = await _fx.PostJsonAsync($"/api/app/imports/{batchId}/cancel", new { }, demo);
         Assert.True(cancel.GetProperty("cancelled").GetBoolean());
-        var status = await _fx.GetJsonAsync($"/api/v1/imports/{batchId}", demo);
+        var status = await _fx.GetJsonAsync($"/api/app/imports/{batchId}", demo);
         Assert.Equal("Cancelled", status.GetProperty("status").GetString());
     }
 

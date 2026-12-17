@@ -12,7 +12,7 @@ export class IntegrationsService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/api-clients',
+        url: '/api/app/api-clients',
       },
       { apiName: this.apiName, ...config },
     );
@@ -21,7 +21,7 @@ export class IntegrationsService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/entitlements',
+        url: '/api/app/entitlements',
       },
       { apiName: this.apiName, ...config },
     );
@@ -30,7 +30,7 @@ export class IntegrationsService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/notifications',
+        url: '/api/app/notifications',
       },
       { apiName: this.apiName, ...config },
     );
@@ -39,7 +39,7 @@ export class IntegrationsService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/search',
+        url: '/api/app/search',
         params: { q, limit },
       },
       { apiName: this.apiName, ...config },
@@ -49,7 +49,7 @@ export class IntegrationsService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/webhook-subscriptions',
+        url: '/api/app/webhook-subscriptions',
       },
       { apiName: this.apiName, ...config },
     );
@@ -58,7 +58,7 @@ export class IntegrationsService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: `/api/v1/webhook-subscriptions/${id}/deliveries`,
+        url: `/api/app/webhook-subscriptions/${id}/deliveries`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -67,7 +67,7 @@ export class IntegrationsService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/api-clients',
+        url: '/api/app/api-clients',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -77,7 +77,7 @@ export class IntegrationsService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/api-clients/authenticate',
+        url: '/api/app/api-clients/authenticate',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -87,7 +87,7 @@ export class IntegrationsService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/api-clients/${id}/rotate`,
+        url: `/api/app/api-clients/${id}/rotate`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -96,7 +96,7 @@ export class IntegrationsService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/notifications',
+        url: '/api/app/notifications',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -106,7 +106,7 @@ export class IntegrationsService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/notifications/${id}/archive`,
+        url: `/api/app/notifications/${id}/archive`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -115,7 +115,7 @@ export class IntegrationsService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/notifications/${id}/read`,
+        url: `/api/app/notifications/${id}/read`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -124,7 +124,7 @@ export class IntegrationsService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/webhook-subscriptions',
+        url: '/api/app/webhook-subscriptions',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -134,7 +134,7 @@ export class IntegrationsService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/webhook-subscriptions/${id}/deliveries`,
+        url: `/api/app/webhook-subscriptions/${id}/deliveries`,
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -144,7 +144,7 @@ export class IntegrationsService {
     this.restService.request<any, any>(
       {
         method: 'PUT',
-        url: '/api/v1/entitlements',
+        url: '/api/app/entitlements',
         body: req,
       },
       { apiName: this.apiName, ...config },

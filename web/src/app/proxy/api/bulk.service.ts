@@ -12,7 +12,7 @@ export class BulkService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: `/api/v1/exports/${id}/download`,
+        url: `/api/app/exports/${id}/download`,
         params: { token },
       },
       { apiName: this.apiName, ...config },
@@ -22,7 +22,7 @@ export class BulkService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: `/api/v1/imports/${id}`,
+        url: `/api/app/imports/${id}`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -36,7 +36,7 @@ export class BulkService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: `/api/v1/imports/${id}/errors`,
+        url: `/api/app/imports/${id}/errors`,
         params: { format, locale },
       },
       { apiName: this.apiName, ...config },
@@ -51,7 +51,7 @@ export class BulkService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: `/api/v1/imports/templates/${importType}`,
+        url: `/api/app/imports/templates/${importType}`,
         params: { format, locale },
       },
       { apiName: this.apiName, ...config },
@@ -61,7 +61,7 @@ export class BulkService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/exports',
+        url: '/api/app/exports',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -71,7 +71,7 @@ export class BulkService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/imports',
+        url: '/api/app/imports',
         body: form,
       },
       { apiName: this.apiName, ...config },
@@ -81,7 +81,7 @@ export class BulkService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/imports/${id}/cancel`,
+        url: `/api/app/imports/${id}/cancel`,
       },
       { apiName: this.apiName, ...config },
     );

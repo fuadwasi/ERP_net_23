@@ -22,10 +22,10 @@ public class TenantAuthApiTests
     {
         var demo = await _fx.GetDemoTokenAsync();
         var (_, _, otherToken) = await _fx.ProvisionTenantAsync("ISO");
-        var upload = await _fx.UploadMultipartAsync("/api/v1/documents", new Dictionary<string, string> { ["category"] = "General" }, "secret.pdf", "application/pdf", Encoding.UTF8.GetBytes("%PDF-1.4 demo secret document"), demo);
+        var upload = await _fx.UploadMultipartAsync("/api/app/documents", new Dictionary<string, string> { ["category"] = "General" }, "secret.pdf", "application/pdf", Encoding.UTF8.GetBytes("%PDF-1.4 demo secret document"), demo);
         Assert.Equal(HttpStatusCode.Created, upload.StatusCode);
         var docId = JsonSerializer.Deserialize<JsonElement>(await upload.Content.ReadAsStringAsync()).GetProperty("id").GetString()!;
-        var other = await _fx.SendAsync(HttpMethod.Get, $"/api/v1/documents/{docId}/download", null, otherToken);
+        var other = await _fx.SendAsync(HttpMethod.Get, $"/api/app/documents/{docId}/download", null, otherToken);
         Assert.Equal(HttpStatusCode.NotFound, other.StatusCode);
     }
 

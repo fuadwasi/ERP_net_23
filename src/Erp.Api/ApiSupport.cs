@@ -206,7 +206,7 @@ public sealed class TenantContextMiddleware
         tc.CorrelationId = context.Items["CorrelationId"]?.ToString() ?? Guid.NewGuid().ToString("N");
         var path = (context.Request.Path.Value ?? string.Empty).ToLowerInvariant();
         var isAuthenticated = context.User.Identity?.IsAuthenticated == true;
-        var publicAuthPath = path is "/connect/token" or "/connect/revocation" or "/connect/recovery/request" or "/connect/recovery/confirm" or "/api/v1/invitations/accept" or "/api/v1/api-clients/authenticate";
+        var publicAuthPath = path is "/connect/token" or "/connect/revocation" or "/connect/recovery/request" or "/connect/recovery/confirm" or "/api/v1/invitations/accept" or "/api/app/api-clients/authenticate";
         if (!isAuthenticated && publicAuthPath)
         {
             // Anonymous credential/token resolution is explicitly bounded to these public flows and
@@ -285,7 +285,7 @@ public sealed class EntitlementGateMiddleware
     private readonly RequestDelegate _next;
     private static readonly (string Prefix, string FeatureKey)[] GateMap =
     {
-        ("/api/v1/documents", "module:core.documents"),
+        ("/api/app/documents", "module:core.documents"),
         ("/api/v1/legal", "module:core.legal"),
         ("/api/app/org", "module:core.organization"),
         ("/api/app/audit", "module:core.audit"),

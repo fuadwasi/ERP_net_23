@@ -12,7 +12,7 @@ export class DocumentsService {
     this.restService.request<any, any>(
       {
         method: 'DELETE',
-        url: `/api/v1/documents/${id}`,
+        url: `/api/app/documents/${id}`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -21,7 +21,7 @@ export class DocumentsService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/documents/',
+        url: '/api/app/documents/',
       },
       { apiName: this.apiName, ...config },
     );
@@ -30,7 +30,7 @@ export class DocumentsService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: `/api/v1/documents/${id}/download`,
+        url: `/api/app/documents/${id}/download`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -39,7 +39,7 @@ export class DocumentsService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: `/api/v1/documents/${id}/versions`,
+        url: `/api/app/documents/${id}/versions`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -48,7 +48,7 @@ export class DocumentsService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/documents/',
+        url: '/api/app/documents/',
         body: form,
       },
       { apiName: this.apiName, ...config },
@@ -58,7 +58,7 @@ export class DocumentsService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/documents/${id}/legal-hold`,
+        url: `/api/app/documents/${id}/legal-hold`,
         body: req,
       },
       { apiName: this.apiName, ...config },
