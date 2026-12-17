@@ -90,7 +90,7 @@ public class AbpIntegrationTests
         Assert.True(controllers.EnumerateObject().Count() >= 15, "ERP controllers should be exposed through the ABP API definition.");
         var authAction = controllers.GetProperty("Auth").GetProperty("actions").GetProperty("PostAuthLogin");
         Assert.Equal("POST", authAction.GetProperty("httpMethod").GetString());
-        Assert.Equal("api/v1/auth/login", authAction.GetProperty("url").GetString());
+        Assert.Equal("connect/token", authAction.GetProperty("url").GetString());
         Assert.Contains(authAction.GetProperty("parameters").EnumerateArray(), p =>
             p.GetProperty("name").GetString() == "req" && p.GetProperty("bindingSourceId").GetString() == "Body");
         Assert.True(controllers.GetProperty("Organization").GetProperty("actions").TryGetProperty("GetOrgUnits", out _));

@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Erp.Application;
@@ -38,14 +38,14 @@ public class CoreSmokeTests
     public async Task Localization_WhenErrorRequested_ReturnsStableCodeAndLocalizedMessage()
     {
         var client = _fx.Anonymous();
-        var enReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/login") { Content = JsonContent.Create(new { identifier = "missing@example.test", password = "WrongPass123" }) };
+        var enReq = new HttpRequestMessage(HttpMethod.Post, "/connect/token") { Content = JsonContent.Create(new { identifier = "missing@example.test", password = "WrongPass123" }) };
         enReq.Headers.Add("Accept-Language", "en");
         var en = await client.SendAsync(enReq);
-        Assert.Equal(HttpStatusCode.Unauthorized, en.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, en.StatusCode);
         var enBody = JsonSerializer.Deserialize<JsonElement>(await en.Content.ReadAsStringAsync());
         Assert.Equal(ErrorCodes.Unauthenticated, enBody.GetProperty("code").GetString());
         var enMessage = enBody.GetProperty("message").GetString();
-        var bnReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/login") { Content = JsonContent.Create(new { identifier = "missing@example.test", password = "WrongPass123" }) };
+        var bnReq = new HttpRequestMessage(HttpMethod.Post, "/connect/token") { Content = JsonContent.Create(new { identifier = "missing@example.test", password = "WrongPass123" }) };
         bnReq.Headers.Add("Accept-Language", "bn-BD");
         var bn = await client.SendAsync(bnReq);
         var bnBody = JsonSerializer.Deserialize<JsonElement>(await bn.Content.ReadAsStringAsync());
@@ -94,8 +94,8 @@ public class CoreSmokeTests
         Assert.Equal(HttpStatusCode.OK, accept.StatusCode);
         var login = await _fx.LoginAsync(email, "OwnerPass!2026");
         var userToken = login.GetProperty("accessToken").GetString()!;
-        var memberships = await _fx.GetJsonAsync("/api/v1/auth/memberships", userToken);
-        var selected = await _fx.PostJsonAsync("/api/v1/auth/session/tenant", new { tenantId }, userToken);
+        var memberships = await _fx.GetJsonAsync("/connect/memberships", userToken);
+        var selected = await _fx.PostJsonAsync("/connect/session/tenant", new { tenantId }, userToken);
         var tenantToken = selected.GetProperty("accessToken").GetString()!;
         var users = await _fx.SendAsync(HttpMethod.Get, "/api/v1/users", null, tenantToken);
         Assert.Equal(HttpStatusCode.Forbidden, users.StatusCode);

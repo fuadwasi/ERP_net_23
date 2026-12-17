@@ -79,6 +79,8 @@ public sealed class UserSessionRepository : RepositoryBase<UserSession>, IUserSe
     public async Task<UserSession?> GetByRefreshHashAsync(string hash, CancellationToken ct = default) => await Set.FirstOrDefaultAsync(s => s.RefreshTokenHash == hash, ct);
     public async Task<IReadOnlyList<UserSession>> ListByUserAsync(Guid userId, CancellationToken ct = default) => await Set.Where(s => s.UserId == userId).OrderByDescending(s => s.CreatedAtUtc).ToListAsync(ct);
     public async Task<IReadOnlyList<UserSession>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default) => await Set.IgnoreQueryFilters().Where(s => s.TenantId == tenantId).ToListAsync(ct);
+    public async Task<IReadOnlyList<UserSession>> ListAllAsync(CancellationToken ct = default) => await Set.IgnoreQueryFilters().OrderByDescending(s => s.CreatedAtUtc).ToListAsync(ct);
+    public async Task DeleteAsync(UserSession session, CancellationToken ct = default) => Set.Remove(session);
     public async Task RevokeAllForUserAsync(Guid userId, CancellationToken ct = default)
     {
         var sessions = await Set.IgnoreQueryFilters().Where(s => s.UserId == userId && s.RevokedAtUtc == null).ToListAsync(ct);

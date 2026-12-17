@@ -2,6 +2,7 @@ using Erp.Application;
 using Erp.Modules.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using OpenIddict.Abstractions;
 using Volo.Abp.Identity;
 using Volo.Abp.Modularity;
 
@@ -32,5 +33,7 @@ public sealed class ErpIdentityInfrastructureModule : AbpModule
         context.Services.AddScoped<IUserStore<IdentityUser>>(sp => sp.GetRequiredService<IdentityUserStore>());
         context.Services.AddScoped<UserManager<IdentityUser>>();
         context.Services.AddScoped<IIdentityCredentialVerifier, AbpIdentityCredentialVerifier>();
+        context.Services.AddScoped<IOpenIddictTokenStore<ErpOpenIddictToken>, ErpOpenIddictTokenStore>();
+        context.Services.AddSingleton<IOpenIddictApplicationStore<ErpOpenIddictApplication>, ErpOpenIddictApplicationStore>();
     }
 }

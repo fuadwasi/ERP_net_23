@@ -36,19 +36,19 @@ public class CoverageApiTests
         Assert.Equal(HttpStatusCode.OK, accept.StatusCode);
         var acceptBody = JsonSerializer.Deserialize<JsonElement>(await accept.Content.ReadAsStringAsync());
         var userId = acceptBody.GetProperty("user").GetProperty("id").GetString()!;
-        var login = await _fx.PostJsonAsync("/api/v1/auth/login", new { identifier = email, password = "ManagedPass!2026" });
+        var login = await _fx.PostJsonAsync("/connect/token", new { identifier = email, password = "ManagedPass!2026" });
         var userToken = login.GetProperty("accessToken").GetString()!;
         var sessionId = login.GetProperty("sessionId").GetString()!;
-        var sessions = await _fx.GetJsonAsync("/api/v1/auth/sessions", userToken);
+        var sessions = await _fx.GetJsonAsync("/connect/sessions", userToken);
         Assert.True(sessions.GetArrayLength() >= 1);
-        var deleteSession = await _fx.SendAsync(HttpMethod.Delete, $"/api/v1/auth/sessions/{sessionId}", null, userToken);
+        var deleteSession = await _fx.SendAsync(HttpMethod.Delete, $"/connect/sessions/{sessionId}", null, userToken);
         Assert.Equal(HttpStatusCode.OK, deleteSession.StatusCode);
-        var login2 = await _fx.PostJsonAsync("/api/v1/auth/login", new { identifier = email, password = "ManagedPass!2026" });
+        var login2 = await _fx.PostJsonAsync("/connect/token", new { identifier = email, password = "ManagedPass!2026" });
         var userToken2 = login2.GetProperty("accessToken").GetString()!;
-        var logout = await _fx.PostJsonAsync("/api/v1/auth/logout", new { }, userToken2);
+        var logout = await _fx.PostJsonAsync("/connect/logout", new { }, userToken2);
         Assert.True(logout.GetProperty("loggedOut").GetBoolean());
         // preferences self-service
-        var login3 = await _fx.PostJsonAsync("/api/v1/auth/login", new { identifier = email, password = "ManagedPass!2026" });
+        var login3 = await _fx.PostJsonAsync("/connect/token", new { identifier = email, password = "ManagedPass!2026" });
         var userToken3 = login3.GetProperty("accessToken").GetString()!;
         var prefs = await _fx.PutJsonAsync("/api/v1/users/me/preferences", new { language = "bn-BD" }, userToken3);
         Assert.Equal("bn-BD", prefs.GetProperty("preferredLanguage").GetString());
@@ -96,7 +96,7 @@ public class CoverageApiTests
         Assert.Contains(roles.EnumerateArray(), r => r.GetProperty("code").GetString() == "CUSTOM" + suffix);
         var permissions = await _fx.GetJsonAsync("/api/v1/permissions", demo);
         Assert.True(permissions.GetArrayLength() > 10);
-        var memberships = await _fx.GetJsonAsync("/api/v1/auth/memberships", demo);
+        var memberships = await _fx.GetJsonAsync("/connect/memberships", demo);
         var membershipId = memberships.EnumerateArray().First().GetProperty("membershipId").GetString()!;
         var assignment = await _fx.PostJsonAsync("/api/v1/roles/assignments", new { membershipId, roleId, dataScope = "AllTenant" }, demo);
         Assert.Equal("AllTenant", assignment.GetProperty("dataScope").GetString());
@@ -231,7 +231,7 @@ public class CoverageApiTests
     public async Task UserPreferences_WhenUpdated_PersistsLanguagePreference()
     {
         var demo = await _fx.GetDemoTokenAsync();
-        var login = await _fx.PostJsonAsync("/api/v1/auth/login", new { identifier = "demo@erp.local", password = ApiTestFixture.DemoPassword });
+        var login = await _fx.PostJsonAsync("/connect/token", new { identifier = "demo@erp.local", password = ApiTestFixture.DemoPassword });
         var userId = login.GetProperty("user").GetProperty("id").GetString()!;
         var updated = await _fx.PutJsonAsync("/api/v1/users/me/preferences", new { language = "bn-BD" }, demo);
         Assert.Equal("bn-BD", updated.GetProperty("preferredLanguage").GetString());

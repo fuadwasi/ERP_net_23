@@ -12,7 +12,7 @@ export class AuthService {
     this.restService.request<any, any>(
       {
         method: 'DELETE',
-        url: `/api/v1/auth/sessions/${id}`,
+        url: `/connect/sessions/${id}`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -21,7 +21,7 @@ export class AuthService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/auth/memberships',
+        url: '/connect/memberships',
       },
       { apiName: this.apiName, ...config },
     );
@@ -30,7 +30,7 @@ export class AuthService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/auth/sessions',
+        url: '/connect/sessions',
       },
       { apiName: this.apiName, ...config },
     );
@@ -39,7 +39,7 @@ export class AuthService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/auth/login',
+        url: '/connect/token',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -49,7 +49,7 @@ export class AuthService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/auth/logout',
+        url: '/connect/logout',
       },
       { apiName: this.apiName, ...config },
     );
@@ -58,7 +58,7 @@ export class AuthService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/auth/mfa/enroll',
+        url: '/connect/mfa/enroll',
       },
       { apiName: this.apiName, ...config },
     );
@@ -67,7 +67,7 @@ export class AuthService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/auth/mfa/verify',
+        url: '/connect/mfa/verify',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -77,7 +77,7 @@ export class AuthService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/auth/recovery/confirm',
+        url: '/connect/recovery/confirm',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -87,7 +87,7 @@ export class AuthService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/auth/recovery/request',
+        url: '/connect/recovery/request',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -97,7 +97,7 @@ export class AuthService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/auth/refresh',
+        url: '/connect/token',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -107,7 +107,7 @@ export class AuthService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/auth/session/tenant',
+        url: '/connect/session/tenant',
         body: req,
       },
       { apiName: this.apiName, ...config },

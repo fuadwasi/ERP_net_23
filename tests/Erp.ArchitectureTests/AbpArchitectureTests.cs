@@ -75,6 +75,36 @@ public class AbpArchitectureTests
     }
 
     [Fact]
+    public void Abp_WhenOpenIddictStoresInspected_UseExistingSessionsAndRetireLegacyAuthRoutes()
+    {
+        var core = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Erp.Api", "EndpointsCore.cs"));
+        Assert.DoesNotContain("/api/v1/auth", core);
+
+        var openIddict = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Erp.Api", "EndpointsOpenIddict.cs"));
+        Assert.Contains("/connect/token", openIddict);
+        Assert.Contains("/connect/session/tenant", openIddict);
+        Assert.Contains("/connect/memberships", openIddict);
+        Assert.Contains("/connect/logout", openIddict);
+        Assert.Contains("/connect/mfa/enroll", openIddict);
+        Assert.Contains("/connect/recovery/request", openIddict);
+        Assert.Contains("/connect/sessions", openIddict);
+
+        var storeFile = Path.Combine(RepoRoot(), "src", "Modules", "Erp.Identity.Infrastructure", "OpenIddictStoreAdapters.cs");
+        Assert.True(File.Exists(storeFile));
+        var stores = File.ReadAllText(storeFile);
+        Assert.Contains("IOpenIddictTokenStore<ErpOpenIddictToken>", stores);
+        Assert.Contains("IOpenIddictApplicationStore<ErpOpenIddictApplication>", stores);
+        Assert.Contains("UserSession", stores);
+
+        var proxy = File.ReadAllText(Path.Combine(RepoRoot(), "web", "src", "app", "proxy", "api", "auth.service.ts"));
+        Assert.DoesNotContain("/api/v1/auth", proxy);
+        Assert.Contains("/connect/token", proxy);
+        var apiService = File.ReadAllText(Path.Combine(RepoRoot(), "web", "src", "app", "api.service.ts"));
+        Assert.DoesNotContain("/api/v1/auth", apiService);
+        Assert.Contains("/connect/token", apiService);
+    }
+
+    [Fact]
     public void Abp_WhenIdentityStoreBridgeInspected_UsesExistingIdentityTablesForCredentials()
     {
         var authService = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Modules", "Erp.Identity.Application", "AuthService.cs"));

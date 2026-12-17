@@ -19,18 +19,6 @@ public static class EndpointsCore
         user.IsPlatformAdmin
     };
 
-    private static object SafeTokens(AuthTokens t) => new
-    {
-        accessToken = t.AccessToken,
-        refreshToken = t.RefreshToken,
-        accessExpiresAtUtc = t.AccessExpiresAtUtc,
-        refreshExpiresAtUtc = t.RefreshExpiresAtUtc,
-        user = SafeUser(t.User),
-        tenantId = t.TenantId,
-        membershipId = t.MembershipId,
-        sessionId = t.SessionId
-    };
-
     public static void MapCore(this WebApplication app)
     {
         app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "ERP_net_23" }));
@@ -57,67 +45,6 @@ public static class EndpointsCore
                 cache = cache.GetMetrics(),
                 api = apiMetrics.Snapshot()
             });
-        });
-
-        var auth = app.MapGroup("/api/v1/auth");
-        auth.MapPost("/login", async (LoginRequest req, AuthService svc, HttpContext ctx, CancellationToken ct) =>
-        {
-            var result = await svc.LoginAsync(req.Identifier, req.Password, req.MfaCode, req.TenantId, ct);
-            return Results.Ok(SafeTokens(result));
-        });
-        auth.MapPost("/refresh", async (RefreshRequest req, AuthService svc, CancellationToken ct) =>
-        {
-            var result = await svc.RefreshAsync(req.RefreshToken, ct);
-            return Results.Ok(SafeTokens(result));
-        });
-        auth.MapPost("/logout", async (HttpContext ctx, AuthService svc, ITenantContext tc, CancellationToken ct) =>
-        {
-            await ctx.RequireAuthAsync();
-            await svc.LogoutAsync(tc.UserId!.Value, tc.SessionId, ct);
-            return Results.Ok(new { loggedOut = true });
-        });
-        auth.MapGet("/memberships", async (HttpContext ctx, AuthService svc, ITenantContext tc, CancellationToken ct) =>
-        {
-            await ctx.RequireAuthAsync();
-            return Results.Ok(await svc.ListMembershipsAsync(tc.UserId!.Value, ct));
-        });
-        auth.MapPost("/session/tenant", async (SelectTenantRequest req, HttpContext ctx, AuthService svc, ITenantContext tc, CancellationToken ct) =>
-        {
-            await ctx.RequireAuthAsync();
-            var result = await svc.SelectTenantAsync(tc.UserId!.Value, tc.SessionId, req.TenantId, ct);
-            return Results.Ok(SafeTokens(result));
-        });
-        auth.MapPost("/mfa/enroll", async (HttpContext ctx, AuthService svc, ITenantContext tc, CancellationToken ct) =>
-        {
-            await ctx.RequireAuthAsync();
-            return Results.Ok(await svc.EnrollMfaAsync(tc.UserId!.Value, ct));
-        });
-        auth.MapPost("/mfa/verify", async (MfaVerifyRequest req, HttpContext ctx, AuthService svc, ITenantContext tc, CancellationToken ct) =>
-        {
-            await ctx.RequireAuthAsync();
-            return Results.Ok(new { verified = await svc.VerifyMfaAsync(tc.UserId!.Value, req.Code, ct) });
-        });
-        auth.MapPost("/recovery/request", async (RecoveryRequestDto req, AuthService svc, HttpContext ctx, CancellationToken ct) =>
-        {
-            await svc.RecoveryRequestAsync(req.Email, ct);
-            var locale = await ctx.ResolveLocaleAsync(null, null, ct);
-            var localization = ctx.RequestServices.GetRequiredService<ILocalizationService>();
-            var message = await localization.GetMessageAsync(null, "RECOVERY_QUEUED", locale, null, null, ct);
-            return Results.Ok(new { message });
-        });
-        auth.MapPost("/recovery/confirm", async (RecoveryConfirmRequest req, AuthService svc, CancellationToken ct) =>
-            Results.Ok(new { confirmed = await svc.RecoveryConfirmAsync(req.Token, req.NewPassword, ct) }));
-        auth.MapGet("/sessions", async (HttpContext ctx, AuthService svc, ITenantContext tc, CancellationToken ct) =>
-        {
-            await ctx.RequireAuthAsync();
-            var sessions = await svc.ListSessionsAsync(tc.UserId!.Value, ct);
-            return Results.Ok(sessions.Select(s => new { s.Id, s.TenantId, s.CreatedAtUtc, s.ExpiresAtUtc, s.RevokedAtUtc }));
-        });
-        auth.MapDelete("/sessions/{id:guid}", async (Guid id, HttpContext ctx, AuthService svc, ITenantContext tc, CancellationToken ct) =>
-        {
-            await ctx.RequireAuthAsync();
-            await svc.RevokeSessionAsync(tc.UserId!.Value, id, ct);
-            return Results.Ok(new { revoked = true });
         });
 
         var tenants = app.MapGroup("/api/v1");

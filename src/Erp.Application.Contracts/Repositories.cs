@@ -75,8 +75,10 @@ public interface IUserSessionRepository
     Task<UserSession?> GetByIdAsync(Guid id, CancellationToken ct = default);
     Task<IReadOnlyList<UserSession>> ListByUserAsync(Guid userId, CancellationToken ct = default);
     Task<IReadOnlyList<UserSession>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default);
+    Task<IReadOnlyList<UserSession>> ListAllAsync(CancellationToken ct = default);
     Task AddAsync(UserSession session, CancellationToken ct = default);
     Task UpdateAsync(UserSession session, CancellationToken ct = default);
+    Task DeleteAsync(UserSession session, CancellationToken ct = default);
     Task RevokeAllForUserAsync(Guid userId, CancellationToken ct = default);
 }
 

@@ -206,7 +206,7 @@ public sealed class TenantContextMiddleware
         tc.CorrelationId = context.Items["CorrelationId"]?.ToString() ?? Guid.NewGuid().ToString("N");
         var path = (context.Request.Path.Value ?? string.Empty).ToLowerInvariant();
         var isAuthenticated = context.User.Identity?.IsAuthenticated == true;
-        var publicAuthPath = path is "/api/v1/auth/login" or "/api/v1/auth/refresh" or "/api/v1/auth/recovery/request" or "/api/v1/auth/recovery/confirm" or "/api/v1/invitations/accept" or "/api/v1/api-clients/authenticate" or "/connect/token" or "/connect/revocation";
+        var publicAuthPath = path is "/connect/token" or "/connect/revocation" or "/connect/recovery/request" or "/connect/recovery/confirm" or "/api/v1/invitations/accept" or "/api/v1/api-clients/authenticate";
         if (!isAuthenticated && publicAuthPath)
         {
             // Anonymous credential/token resolution is explicitly bounded to these public flows and
@@ -252,7 +252,7 @@ public sealed class TenantContextMiddleware
                         return;
                     }
                 }
-                if (!tc.TenantId.HasValue && (path is "/api/v1/auth/memberships" or "/api/v1/auth/session/tenant" or "/api/v1/auth/logout" or "/api/v1/users/me/preferences" || path.StartsWith("/api/v1/auth/sessions") || path.StartsWith("/api/v1/auth/mfa")))
+                if (!tc.TenantId.HasValue && (path is "/connect/memberships" or "/connect/session/tenant" or "/connect/logout" or "/connect/userinfo" or "/api/v1/users/me/preferences" || path.StartsWith("/connect/sessions") || path.StartsWith("/connect/mfa")))
                 {
                     // Pre-tenant self-service auth/profile endpoints operate on the authenticated user's own account only.
                     tc.IsGlobalAccess = true;

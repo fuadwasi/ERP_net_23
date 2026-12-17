@@ -71,17 +71,37 @@ export class ApiService {
     else localStorage.removeItem('erp.tenantId');
   }
 
+  private normalizeTokens(raw: Record<string, unknown>): LoginResponse {
+    const result = {
+      accessToken: (raw['accessToken'] ?? raw['access_token']) as string,
+      refreshToken: (raw['refreshToken'] ?? raw['refresh_token']) as string | undefined,
+      user: raw['user'] as ApiUser,
+      tenantId: (raw['tenantId'] ?? raw['tenant_id']) as string | null | undefined,
+      membershipId: (raw['membershipId'] ?? raw['membership_id']) as string | null | undefined,
+      sessionId: (raw['sessionId'] ?? raw['session_id']) as string | undefined,
+    };
+    if (!result.accessToken || !result.user) {
+      throw new ApiError('INVALID_TOKEN_RESPONSE', 500, 'Token response is incomplete.');
+    }
+    return result;
+  }
+
   async login(email: string, password: string, mfaCode?: string): Promise<LoginResponse> {
-    const payload: Record<string, string> = { identifier: email, password };
-    if (mfaCode) payload['mfaCode'] = mfaCode;
-    const result = await this.request<LoginResponse>(
-      '/auth/login',
+    const form = new URLSearchParams();
+    form.set('grant_type', 'password');
+    form.set('username', email);
+    form.set('password', password);
+    if (mfaCode) form.set('mfa_code', mfaCode);
+    const raw = await this.requestRoot<Record<string, unknown>>(
+      '/connect/token',
       {
         method: 'POST',
-        body: JSON.stringify(payload),
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: form.toString(),
       },
       false,
     );
+    const result = this.normalizeTokens(raw);
     this.token.set(result.accessToken);
     this.user.set(result.user);
     this.tenantId.set(result.tenantId ?? null);
@@ -90,10 +110,11 @@ export class ApiService {
   }
 
   async selectTenant(tenantId: string): Promise<LoginResponse> {
-    const result = await this.request<LoginResponse>('/auth/session/tenant', {
+    const raw = await this.requestRoot<Record<string, unknown>>('/connect/session/tenant', {
       method: 'POST',
       body: JSON.stringify({ tenantId }),
     });
+    const result = this.normalizeTokens(raw);
     this.token.set(result.accessToken);
     this.user.set(result.user);
     this.tenantId.set(result.tenantId ?? tenantId);
@@ -102,7 +123,7 @@ export class ApiService {
   }
 
   async memberships(): Promise<MembershipInfo[]> {
-    return this.request<MembershipInfo[]>('/auth/memberships');
+    return this.requestRoot<MembershipInfo[]>('/connect/memberships');
   }
 
   async loginAndSelectFirstTenant(
@@ -130,7 +151,7 @@ export class ApiService {
     this.clearSession();
     if (!currentToken) return;
     try {
-      await fetch('/api/v1/auth/logout', {
+      await fetch('/connect/logout', {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${currentToken}`,
@@ -189,13 +210,23 @@ export class ApiService {
   }
 
   async request<T>(path: string, init: RequestInit = {}, authenticated = true): Promise<T> {
+    return this.fetchJson<T>(`/api/v1${path}`, init, authenticated);
+  }
+
+  private async requestRoot<T>(path: string, init: RequestInit = {}, authenticated = true): Promise<T> {
+    return this.fetchJson<T>(path, init, authenticated);
+  }
+
+  private async fetchJson<T>(url: string, init: RequestInit = {}, authenticated = true): Promise<T> {
     const headers: Record<string, string> = {
       Accept: 'application/json',
       'Accept-Language': this.i18n.locale(),
     };
-    if (typeof init.body === 'string') headers['Content-Type'] = 'application/json';
+    if (typeof init.body === 'string' && !(init.headers as Record<string, string> | undefined)?.['Content-Type']) {
+      headers['Content-Type'] = 'application/json';
+    }
     if (authenticated && this.token()) headers['Authorization'] = `Bearer ${this.token()}`;
-    const response = await fetch(`/api/v1${path}`, {
+    const response = await fetch(url, {
       ...init,
       headers: { ...headers, ...(init.headers as Record<string, string> | undefined) },
     });
@@ -204,8 +235,8 @@ export class ApiService {
       let code = 'HTTP_ERROR';
       try {
         const body = await response.json();
-        code = body.code ?? code;
-        message = body.message ?? message;
+        code = body.code ?? body.error ?? code;
+        message = body.message ?? body.error_description ?? message;
       } catch {
         /* ignore parse */
       }

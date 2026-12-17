@@ -80,6 +80,85 @@ public static class EndpointsAbp
                 controllers[controller.Key] = controller.Value;
             }
 
+            var bodyParametersOnMethod = new object[]
+            {
+                new
+                {
+                    name = "req",
+                    typeAsString = "System.Object",
+                    type = "System.Object",
+                    typeSimple = "any",
+                    isOptional = false,
+                    defaultValue = (object?)null
+                }
+            };
+            var bodyParameters = new object[]
+            {
+                new
+                {
+                    nameOnMethod = "req",
+                    name = "req",
+                    jsonName = "req",
+                    type = "System.Object",
+                    typeSimple = "any",
+                    isOptional = false,
+                    defaultValue = (object?)null,
+                    constraintTypes = Array.Empty<string>(),
+                    bindingSourceId = "Body"
+                }
+            };
+            var sessionIdParametersOnMethod = new object[]
+            {
+                new
+                {
+                    name = "id",
+                    typeAsString = "System.Guid",
+                    type = "System.Guid",
+                    typeSimple = "string",
+                    isOptional = false,
+                    defaultValue = (object?)null
+                }
+            };
+            var sessionIdParameters = new object[]
+            {
+                new
+                {
+                    nameOnMethod = "id",
+                    name = "id",
+                    jsonName = "id",
+                    type = "System.Guid",
+                    typeSimple = "string",
+                    isOptional = false,
+                    defaultValue = (object?)null,
+                    constraintTypes = Array.Empty<string>(),
+                    bindingSourceId = "Path"
+                }
+            };
+            controllers["Auth"] = new
+            {
+                controllerName = "Auth",
+                controllerGroupName = "Auth",
+                isRemoteService = true,
+                isIntegrationService = false,
+                apiVersion = "1.0",
+                type = "Erp.Api.EndpointsOpenIddict",
+                interfaces = Array.Empty<object>(),
+                actions = new Dictionary<string, object>
+                {
+                    ["PostAuthLogin"] = Action("PostAuthLogin", "POST", "connect/token", bodyParameters, bodyParametersOnMethod),
+                    ["PostAuthRefresh"] = Action("PostAuthRefresh", "POST", "connect/token", bodyParameters, bodyParametersOnMethod),
+                    ["PostAuthLogout"] = Action("PostAuthLogout", "POST", "connect/logout"),
+                    ["GetAuthMemberships"] = Action("GetAuthMemberships", "GET", "connect/memberships"),
+                    ["PostAuthSessionTenant"] = Action("PostAuthSessionTenant", "POST", "connect/session/tenant", bodyParameters, bodyParametersOnMethod),
+                    ["PostAuthMfaEnroll"] = Action("PostAuthMfaEnroll", "POST", "connect/mfa/enroll"),
+                    ["PostAuthMfaVerify"] = Action("PostAuthMfaVerify", "POST", "connect/mfa/verify", bodyParameters, bodyParametersOnMethod),
+                    ["PostAuthRecoveryRequest"] = Action("PostAuthRecoveryRequest", "POST", "connect/recovery/request", bodyParameters, bodyParametersOnMethod),
+                    ["PostAuthRecoveryConfirm"] = Action("PostAuthRecoveryConfirm", "POST", "connect/recovery/confirm", bodyParameters, bodyParametersOnMethod),
+                    ["GetAuthSessions"] = Action("GetAuthSessions", "GET", "connect/sessions"),
+                    ["DeleteAuthSessionsById"] = Action("DeleteAuthSessionsById", "DELETE", "connect/sessions/{id}", sessionIdParameters, sessionIdParametersOnMethod)
+                }
+            };
+
             return Results.Ok(new
             {
                 modules = new Dictionary<string, object>

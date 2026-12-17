@@ -102,7 +102,7 @@ public class OpenIddictContractTests
         var accessToken = tokenResult.Body.GetProperty("access_token").GetString()!;
         var refreshToken = tokenResult.Body.GetProperty("refresh_token").GetString()!;
 
-        var before = await _fx.SendAsync(HttpMethod.Get, "/api/v1/auth/memberships", null, accessToken);
+        var before = await _fx.SendAsync(HttpMethod.Get, "/connect/memberships", null, accessToken);
         Assert.Equal(HttpStatusCode.OK, before.StatusCode);
 
         var revoke = await PostFormAsync("/connect/revocation",
@@ -110,7 +110,7 @@ public class OpenIddictContractTests
             ("token_type_hint", "refresh_token"));
         Assert.Equal(HttpStatusCode.OK, revoke.Status);
 
-        var afterRevoke = await _fx.SendAsync(HttpMethod.Get, "/api/v1/auth/memberships", null, accessToken);
+        var afterRevoke = await _fx.SendAsync(HttpMethod.Get, "/connect/memberships", null, accessToken);
         Assert.Equal(HttpStatusCode.Unauthorized, afterRevoke.StatusCode);
         var refresh = await PostFormAsync("/connect/token",
             ("grant_type", "refresh_token"),
@@ -124,16 +124,14 @@ public class OpenIddictContractTests
     {
         var email = $"oidc-mfa-{Guid.NewGuid():N}@example.test";
         var tenantToken = await _fx.CreateDemoTenantUserTokenAsync(email);
-        var enroll = await _fx.PostJsonAsync("/api/v1/auth/mfa/enroll", new { }, tenantToken);
+        var enroll = await _fx.PostJsonAsync("/connect/mfa/enroll", new { }, tenantToken);
         var secret = enroll.GetProperty("secret").GetString()!;
         var verifyCode = TotpHelper.ComputeCode(secret, DateTime.UtcNow);
-        await _fx.PostJsonAsync("/api/v1/auth/mfa/verify", new { code = verifyCode }, tenantToken);
+        await _fx.PostJsonAsync("/connect/mfa/verify", new { code = verifyCode }, tenantToken);
 
-        // Existing two-step /api/v1 login contract is preserved.
-        var legacy = await _fx.Anonymous().PostAsJsonAsync("/api/v1/auth/login", new { identifier = email, password = "UserPass!2026" });
-        Assert.Equal(HttpStatusCode.Forbidden, legacy.StatusCode);
-        var legacyBody = JsonSerializer.Deserialize<JsonElement>(await legacy.Content.ReadAsStringAsync());
-        Assert.Equal(ErrorCodes.MfaRequired, legacyBody.GetProperty("code").GetString());
+        // The legacy /api/v1/auth compatibility route is retired.
+        var retired = await _fx.Anonymous().PostAsJsonAsync("/api/v1/auth/login", new { identifier = email, password = "UserPass!2026" });
+        Assert.Equal(HttpStatusCode.NotFound, retired.StatusCode);
 
         // OpenIddict token endpoint exposes the same MFA challenge and no token.
         var missingMfa = await PostFormAsync("/connect/token",
@@ -171,11 +169,11 @@ public class OpenIddictContractTests
         var email = $"oidc-recovery-{Guid.NewGuid():N}@example.test";
         await _fx.CreateDemoTenantUserTokenAsync(email);
         var since = DateTime.UtcNow.AddSeconds(-2);
-        var request = await _fx.PostJsonAsync("/api/v1/auth/recovery/request", new { email });
+        var request = await _fx.PostJsonAsync("/connect/recovery/request", new { email });
         Assert.False(string.IsNullOrWhiteSpace(request.GetProperty("message").GetString()));
         var captured = await _fx.WaitForCapturedAfterAsync(email, since, "Password recovery token");
         var token = ApiTestFixture.ExtractToken(captured.Text);
-        var confirm = await _fx.PostJsonAsync("/api/v1/auth/recovery/confirm", new { token, newPassword = "OidcRecovered!2026" });
+        var confirm = await _fx.PostJsonAsync("/connect/recovery/confirm", new { token, newPassword = "OidcRecovered!2026" });
         Assert.True(confirm.GetProperty("confirmed").GetBoolean());
         var login = await PostFormAsync("/connect/token",
             ("grant_type", "password"),

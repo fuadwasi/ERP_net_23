@@ -75,13 +75,13 @@ public sealed class ApiTestFixture : WebApplicationFactory<Program>
         var login = await LoginAsync("admin@erp.local", AdminPassword);
         var token = login.GetProperty("accessToken").GetString()!;
         // Enroll and verify MFA for platform admin if not already enabled
-        var enroll = await SendAsync(HttpMethod.Post, "/api/v1/auth/mfa/enroll", null, token);
+        var enroll = await SendAsync(HttpMethod.Post, "/connect/mfa/enroll", null, token);
         if (enroll.IsSuccessStatusCode)
         {
             var enrollment = await enroll.Content.ReadFromJsonAsync<JsonElement>();
             var secret = enrollment.GetProperty("secret").GetString()!;
             var code = TotpHelper.ComputeCode(secret, DateTime.UtcNow);
-            var verify = await SendAsync(HttpMethod.Post, "/api/v1/auth/mfa/verify", new { code }, token);
+            var verify = await SendAsync(HttpMethod.Post, "/connect/mfa/verify", new { code }, token);
             verify.EnsureSuccessStatusCode();
             // Verifying MFA rotates the security stamp, so obtain a fresh token.
             var relogin = await LoginAsync("admin@erp.local", AdminPassword);
@@ -96,9 +96,9 @@ public sealed class ApiTestFixture : WebApplicationFactory<Program>
         if (_demoToken is not null) return _demoToken;
         var login = await LoginAsync("demo@erp.local", DemoPassword);
         var token = login.GetProperty("accessToken").GetString()!;
-        var memberships = await GetJsonAsync("/api/v1/auth/memberships", token);
+        var memberships = await GetJsonAsync("/connect/memberships", token);
         var tenantId = memberships.EnumerateArray().First().GetProperty("tenantId").GetString()!;
-        var selected = await SendAsync(HttpMethod.Post, "/api/v1/auth/session/tenant", new { tenantId }, token);
+        var selected = await SendAsync(HttpMethod.Post, "/connect/session/tenant", new { tenantId }, token);
         selected.EnsureSuccessStatusCode();
         var body = await selected.Content.ReadFromJsonAsync<JsonElement>();
         _demoToken = body.GetProperty("accessToken").GetString()!;
@@ -108,9 +108,9 @@ public sealed class ApiTestFixture : WebApplicationFactory<Program>
     public async Task<JsonElement> LoginAsync(string email, string password)
     {
         var client = Anonymous();
-        var response = await client.PostAsJsonAsync("/api/v1/auth/login", new { identifier = email, password });
+        var response = await client.PostAsJsonAsync("/connect/token", new { identifier = email, password });
         var text = await response.Content.ReadAsStringAsync();
-        if (response.StatusCode == System.Net.HttpStatusCode.Forbidden && text.Contains("MFA_REQUIRED"))
+        if (response.StatusCode == System.Net.HttpStatusCode.BadRequest && text.Contains("MFA_REQUIRED"))
         {
             using var scope = CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
@@ -120,7 +120,7 @@ public sealed class ApiTestFixture : WebApplicationFactory<Program>
                 var protector = scope.ServiceProvider.GetRequiredService<ISecretProtector>();
                 var secret = protector.Unprotect(user.MfaSecretProtected);
                 var code = TotpHelper.ComputeCode(secret, DateTime.UtcNow);
-                response = await client.PostAsJsonAsync("/api/v1/auth/login", new { identifier = email, password, mfaCode = code });
+                response = await client.PostAsJsonAsync("/connect/token", new { identifier = email, password, mfaCode = code });
                 text = await response.Content.ReadAsStringAsync();
             }
         }
@@ -217,16 +217,16 @@ public sealed class ApiTestFixture : WebApplicationFactory<Program>
         if (!accept.IsSuccessStatusCode) throw new InvalidOperationException("Accept failed: " + await accept.Content.ReadAsStringAsync());
         var login = await LoginAsync(email, "OwnerPass!2026");
         var userToken = login.GetProperty("accessToken").GetString()!;
-        var selected = await PostJsonAsync("/api/v1/auth/session/tenant", new { tenantId }, userToken);
+        var selected = await PostJsonAsync("/connect/session/tenant", new { tenantId }, userToken);
         var tenantToken = selected.GetProperty("accessToken").GetString()!;
-        var enroll = await PostJsonAsync("/api/v1/auth/mfa/enroll", new { }, tenantToken);
+        var enroll = await PostJsonAsync("/connect/mfa/enroll", new { }, tenantToken);
         var secret = enroll.GetProperty("secret").GetString()!;
         var codeValue = TotpHelper.ComputeCode(secret, DateTime.UtcNow);
-        await PostJsonAsync("/api/v1/auth/mfa/verify", new { code = codeValue }, tenantToken);
+        await PostJsonAsync("/connect/mfa/verify", new { code = codeValue }, tenantToken);
         // Verifying MFA rotates the security stamp; obtain a fresh tenant-scoped token.
         var refreshedLogin = await LoginAsync(email, "OwnerPass!2026");
         var refreshedUserToken = refreshedLogin.GetProperty("accessToken").GetString()!;
-        var refreshedSelected = await PostJsonAsync("/api/v1/auth/session/tenant", new { tenantId }, refreshedUserToken);
+        var refreshedSelected = await PostJsonAsync("/connect/session/tenant", new { tenantId }, refreshedUserToken);
         tenantToken = refreshedSelected.GetProperty("accessToken").GetString()!;
         return (tenantId, email, tenantToken);
     }
@@ -243,10 +243,10 @@ public sealed class ApiTestFixture : WebApplicationFactory<Program>
         if (!accept.IsSuccessStatusCode) throw new InvalidOperationException("Accept failed: " + await accept.Content.ReadAsStringAsync());
         var login = await LoginAsync(email, password);
         var userToken = login.GetProperty("accessToken").GetString()!;
-        var memberships = await GetJsonAsync("/api/v1/auth/memberships", userToken);
+        var memberships = await GetJsonAsync("/connect/memberships", userToken);
         var demoMembership = memberships.EnumerateArray().First();
         var tenantId = demoMembership.GetProperty("tenantId").GetString()!;
-        var selected = await PostJsonAsync("/api/v1/auth/session/tenant", new { tenantId }, userToken);
+        var selected = await PostJsonAsync("/connect/session/tenant", new { tenantId }, userToken);
         return selected.GetProperty("accessToken").GetString()!;
     }
 

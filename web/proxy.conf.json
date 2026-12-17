@@ -3,6 +3,14 @@
     "target": "http://localhost:5080",
     "secure": false
   },
+  "/connect": {
+    "target": "http://localhost:5080",
+    "secure": false
+  },
+  "/.well-known": {
+    "target": "http://localhost:5080",
+    "secure": false
+  },
   "/health": {
     "target": "http://localhost:5080",
     "secure": false
