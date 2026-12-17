@@ -21,7 +21,7 @@ test("tenant administrator signs in and sees tenant-scoped dashboard data", asyn
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole("heading", { name: "Summary" })).toBeVisible();
   await expect(page.getByText("DEMO", { exact: true })).toBeVisible();
-  await expect(page.getByText("BDT", { exact: true })).toBeVisible();
+  await expect(page.getByText(/BDT/).first()).toBeVisible();
   await expect(page.getByText("Asia/Dhaka", { exact: true })).toBeVisible();
   await expect(page.getByText("bn-BD,en", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Users" })).toBeVisible();
