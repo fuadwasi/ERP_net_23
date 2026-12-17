@@ -1,22 +1,23 @@
 {
   "/api": {
-    "target": "http://localhost:5080",
+    "target": "http://127.0.0.1:5080",
     "secure": false
   },
   "/connect": {
-    "target": "http://localhost:5080",
+    "target": "http://127.0.0.1:5080",
     "secure": false
   },
   "/.well-known": {
-    "target": "http://localhost:5080",
+    "target": "http://127.0.0.1:5080",
     "secure": false
   },
   "/health": {
-    "target": "http://localhost:5080",
+    "target": "http://127.0.0.1:5080",
     "secure": false
   },
   "/metrics": {
-    "target": "http://localhost:5080",
+    "target": "http://127.0.0.1:5080",
     "secure": false
   }
 }
+
