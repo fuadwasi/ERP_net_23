@@ -87,6 +87,7 @@ public sealed class TenantService
         if (tenant.Status != Statuses.TenantPending)
             throw new ErpException(409, ErrorCodes.InvalidTenantTransition, "Only pending tenants can be provisioned.");
         var plan = await _plans.GetByCodeAsync(planCode, ct) ?? throw new ErpException(422, ErrorCodes.ValidationFailed, "Plan code is invalid.");
+        if (!plan.IsActive) throw new ErpException(409, ErrorCodes.Conflict, "Plan is inactive.", preserveMessage: true);
         if (string.IsNullOrWhiteSpace(ownerEmail))
             throw new ErpException(422, ErrorCodes.ValidationFailed, "Owner email is required.");
         var normalizedEmail = _tokens.NormalizeEmail(ownerEmail);
@@ -162,6 +163,49 @@ public sealed class TenantService
         await _cacheInvalidation.InvalidatePlatformAsync("Tenants", ct);
         return new TenantProvisionResult(tenant, owner.Id, invitation, rawToken);
     }
+
+    public async Task<IReadOnlyList<Plan>> ListPlansAsync(CancellationToken ct = default) => await _plans.ListAsync(ct);
+
+    public async Task<Plan> CreatePlanAsync(string code, string name, int maxUsers, string? featuresJson, bool isActive, Guid? actorUserId, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(name)) throw new ErpException(422, ErrorCodes.ValidationFailed, "Plan code and name are required.");
+        if (maxUsers <= 0) throw new ErpException(422, ErrorCodes.ValidationFailed, "Max users must be greater than zero.");
+        var normalized = code.Trim();
+        if (await _plans.GetByCodeAsync(normalized, ct) is not null) throw new ErpException(409, ErrorCodes.Conflict, "Plan code already exists.");
+        var plan = new Plan { Code = normalized, Name = name.Trim(), MaxUsers = maxUsers, FeaturesJson = string.IsNullOrWhiteSpace(featuresJson) ? "[]" : featuresJson, IsActive = isActive, CreatedAtUtc = _clock.UtcNow };
+        await _plans.AddAsync(plan, ct);
+        await _uow.SaveChangesAsync(ct);
+        await _audit.AppendAsync(null, "plan.create", "Plan", plan.Id.ToString(), actorUserId: actorUserId, details: new { plan.Code, plan.Name, plan.MaxUsers, plan.IsActive }, ct: ct);
+        return plan;
+    }
+
+    public async Task<Plan> UpdatePlanAsync(Guid id, string name, int maxUsers, string? featuresJson, bool isActive, Guid? actorUserId, CancellationToken ct = default)
+    {
+        var plan = await _plans.GetByIdAsync(id, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "Plan not found.");
+        if (string.IsNullOrWhiteSpace(name)) throw new ErpException(422, ErrorCodes.ValidationFailed, "Plan name is required.");
+        if (maxUsers <= 0) throw new ErpException(422, ErrorCodes.ValidationFailed, "Max users must be greater than zero.");
+        plan.Name = name.Trim();
+        plan.MaxUsers = maxUsers;
+        plan.FeaturesJson = string.IsNullOrWhiteSpace(featuresJson) ? "[]" : featuresJson;
+        plan.IsActive = isActive;
+        await _plans.UpdateAsync(plan, ct);
+        await _uow.SaveChangesAsync(ct);
+        await _audit.AppendAsync(null, "plan.update", "Plan", plan.Id.ToString(), actorUserId: actorUserId, details: new { plan.Code, plan.Name, plan.MaxUsers, plan.IsActive }, ct: ct);
+        return plan;
+    }
+
+    public async Task<Plan> SetPlanActiveAsync(Guid id, bool isActive, Guid? actorUserId, CancellationToken ct = default)
+    {
+        var plan = await _plans.GetByIdAsync(id, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "Plan not found.");
+        plan.IsActive = isActive;
+        await _plans.UpdateAsync(plan, ct);
+        await _uow.SaveChangesAsync(ct);
+        await _audit.AppendAsync(null, isActive ? "plan.activate" : "plan.deactivate", "Plan", plan.Id.ToString(), actorUserId: actorUserId, details: new { plan.Code, plan.IsActive }, ct: ct);
+        return plan;
+    }
+
+    public async Task<int> CountUsersAsync(Guid tenantId, CancellationToken ct = default) => (await _memberships.ListByTenantAsync(tenantId, ct)).Count;
+    public async Task<IReadOnlyList<TenantDomain>> ListDomainsAsync(Guid tenantId, CancellationToken ct = default) => await _domains.ListByTenantAsync(tenantId, ct);
 
     public async Task<IReadOnlyList<Tenant>> ListAsync(CancellationToken ct = default) => await _cache.GetOrCreateAsync("platform", "Tenants", "all", _ => _tenants.ListAsync(ct), new CachePolicy(300), ct);
     public async Task<PagedResult<Tenant>> ListPagedAsync(int page, int pageSize, string? search = null, string? status = null, CancellationToken ct = default) => await _tenants.ListPagedAsync(page, pageSize, search, status, ct);

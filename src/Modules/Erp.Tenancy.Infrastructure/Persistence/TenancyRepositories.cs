@@ -38,8 +38,10 @@ public sealed class TenantRepository : RepositoryBase<Tenant>, ITenantRepository
 public sealed class PlanRepository : RepositoryBase<Plan>, IPlanRepository
 {
     public PlanRepository(ErpDbContext db) : base(db) { }
+    public override async Task<Plan?> GetByIdAsync(Guid id, CancellationToken ct = default) => await Set.FirstOrDefaultAsync(p => p.Id == id, ct);
     public async Task<Plan?> GetByCodeAsync(string code, CancellationToken ct = default) => await Set.FirstOrDefaultAsync(p => p.Code == code, ct);
     public async Task<IReadOnlyList<Plan>> ListAsync(CancellationToken ct = default) => await Set.OrderBy(p => p.Code).ToListAsync(ct);
+    public override Task UpdateAsync(Plan plan, CancellationToken ct = default) { Set.Update(plan); return Task.CompletedTask; }
 }
 public sealed class TenantDomainRepository : RepositoryBase<TenantDomain>, ITenantDomainRepository
 {

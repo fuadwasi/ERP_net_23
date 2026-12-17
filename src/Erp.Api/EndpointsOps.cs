@@ -551,6 +551,18 @@ public static class EndpointsOps
             await registry.SetTenantModuleAsync(ctx.RequireTenant(), moduleId, false, ct);
             return Results.Ok(new { moduleId, enabled = false });
         });
+        modules.MapPost("/{moduleId}/global-enable", async (string moduleId, HttpContext ctx, IModuleRegistry registry, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync("platform.modules.manage");
+            var reg = await registry.SetGlobalModuleEnabledAsync(moduleId, true, ct);
+            return Results.Ok(new { moduleId = reg.ModuleId, enabled = true });
+        });
+        modules.MapPost("/{moduleId}/global-disable", async (string moduleId, HttpContext ctx, IModuleRegistry registry, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync("platform.modules.manage");
+            var reg = await registry.SetGlobalModuleEnabledAsync(moduleId, false, ct);
+            return Results.Ok(new { moduleId = reg.ModuleId, enabled = false });
+        });
         modules.MapGet("/{moduleId}/enabled", async (string moduleId, HttpContext ctx, IModuleRegistry registry, CancellationToken ct) =>
         {
             await ctx.RequireAuthAsync();

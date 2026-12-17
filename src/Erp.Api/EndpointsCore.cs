@@ -19,10 +19,15 @@ public static class EndpointsCore
         user.IsPlatformAdmin
     };
 
-    private static object SafeTenant(Tenant t) => new
+    private static object SafeTenant(Tenant t, int userCount = 0) => new
     {
         t.Id, t.Code, t.Name, t.LegalName, t.Status, t.Country, t.Currency, t.TimeZone,
-        t.DefaultLanguage, t.SupportedLanguages, t.PlanCode, t.MaxUsers, t.CreatedAtUtc
+        t.DefaultLanguage, t.SupportedLanguages, t.PlanCode, t.MaxUsers, t.CreatedAtUtc, userCount
+    };
+
+    private static object SafePlan(Plan p) => new
+    {
+        p.Id, p.Code, p.Name, p.MaxUsers, p.FeaturesJson, p.IsActive, p.CreatedAtUtc
     };
 
     public static void MapCore(this WebApplication app)
@@ -66,11 +71,54 @@ public static class EndpointsCore
             if (PagingQuery.WantsPaging(ctx))
             {
                 var paged = await svc.ListPagedAsync(page, pageSize, search, status, ct);
-                var items = paged.Items.Select(SafeTenant).ToList();
+                var items = new List<object>();
+                foreach (var tenant in paged.Items) items.Add(SafeTenant(tenant, await svc.CountUsersAsync(tenant.Id, ct)));
                 return Results.Ok(new PagedResult<object>(items, paged.Page, paged.PageSize, paged.TotalCount));
             }
             var list = await svc.ListAsync(ct);
-            return Results.Ok(list.Select(SafeTenant));
+            var all = new List<object>();
+            foreach (var tenant in list) all.Add(SafeTenant(tenant, await svc.CountUsersAsync(tenant.Id, ct)));
+            return Results.Ok(all);
+        });
+        tenants.MapGet("/platform/tenants/{id:guid}/domains", async (Guid id, HttpContext ctx, TenantService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.TenantsManage);
+            var domains = await svc.ListDomainsAsync(id, ct);
+            return Results.Ok(domains.Select(d => new { d.Id, d.TenantId, d.Domain, d.CreatedAtUtc }));
+        });
+        tenants.MapGet("/platform/tenants/{id:guid}/users", async (Guid id, HttpContext ctx, AccountService accounts, int page = 1, int pageSize = 20, string? search = null, CancellationToken ct = default) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.TenantsManage);
+            return Results.Ok(await accounts.ListUsersPagedAsync(id, page, pageSize, search, ct));
+        });
+        tenants.MapGet("/platform/plans", async (HttpContext ctx, TenantService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.TenantsManage);
+            return Results.Ok((await svc.ListPlansAsync(ct)).Select(SafePlan));
+        });
+        tenants.MapPost("/platform/plans", async (PlanRequest req, HttpContext ctx, TenantService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.TenantsManage);
+            var plan = await svc.CreatePlanAsync(req.Code, req.Name, req.MaxUsers, req.FeaturesJson, req.IsActive, tc.UserId, ct);
+            return Results.Created($"/api/app/platform/plans/{plan.Id}", SafePlan(plan));
+        });
+        tenants.MapPut("/platform/plans/{id:guid}", async (Guid id, PlanUpdateRequest req, HttpContext ctx, TenantService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.TenantsManage);
+            var plan = await svc.UpdatePlanAsync(id, req.Name, req.MaxUsers, req.FeaturesJson, req.IsActive, tc.UserId, ct);
+            return Results.Ok(SafePlan(plan));
+        });
+        tenants.MapPost("/platform/plans/{id:guid}/activate", async (Guid id, HttpContext ctx, TenantService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.TenantsManage);
+            var plan = await svc.SetPlanActiveAsync(id, true, tc.UserId, ct);
+            return Results.Ok(SafePlan(plan));
+        });
+        tenants.MapPost("/platform/plans/{id:guid}/deactivate", async (Guid id, HttpContext ctx, TenantService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.TenantsManage);
+            var plan = await svc.SetPlanActiveAsync(id, false, tc.UserId, ct);
+            return Results.Ok(SafePlan(plan));
         });
         tenants.MapGet("/platform/tenants/{id:guid}/usage", async (Guid id, HttpContext ctx, TenantService svc, CancellationToken ct) =>
         {

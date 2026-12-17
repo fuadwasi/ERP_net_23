@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ApiError, ApiService } from './api.service';
 import { I18nService } from './i18n.service';
+import { ThemeService } from './theme.service';
 
 @Component({
   selector: 'app-login',
@@ -83,6 +84,7 @@ export class LoginComponent {
   readonly i18n = inject(I18nService);
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
+  private readonly theme = inject(ThemeService);
   email = '';
   password = '';
   mfaCode = '';
@@ -140,6 +142,7 @@ export class LoginComponent {
   private async finishLogin(): Promise<void> {
     this.i18n.applyUserPreference(this.api.user()?.preferredLanguage);
     await this.i18n.loadRemoteResources();
+    await this.theme.loadRemote();
     const target =
       this.api.user()?.isPlatformAdmin && !this.api.tenantId() ? '/platform' : '/dashboard';
     await this.router.navigateByUrl(target);

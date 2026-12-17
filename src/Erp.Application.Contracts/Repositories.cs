@@ -24,9 +24,11 @@ public interface ITenantRepository
 
 public interface IPlanRepository
 {
+    Task<Plan?> GetByIdAsync(Guid id, CancellationToken ct = default);
     Task<Plan?> GetByCodeAsync(string code, CancellationToken ct = default);
     Task<IReadOnlyList<Plan>> ListAsync(CancellationToken ct = default);
     Task AddAsync(Plan plan, CancellationToken ct = default);
+    Task UpdateAsync(Plan plan, CancellationToken ct = default);
 }
 
 public interface ITenantDomainRepository

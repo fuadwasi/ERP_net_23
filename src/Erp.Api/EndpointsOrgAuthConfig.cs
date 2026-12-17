@@ -167,6 +167,52 @@ public static class EndpointsOrgAuthConfig
             await ctx.RequirePermissionAsync(Permissions.ConfigRead);
             return Results.Ok(await svc.GetHistoryAsync(tc.TenantId, key, ct));
         });
+        cfg.MapGet("/platform-values", async (HttpContext ctx, ConfigurationService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePlatformAdminAsync();
+            var definitions = await svc.ListDefinitionsAsync(ct);
+            var result = new List<object>();
+            foreach (var def in definitions.OrderBy(d => d.Key))
+            {
+                var resolved = await svc.ResolveAsync(null, def.Key, null, null, null, ct);
+                result.Add(new
+                {
+                    def.Key, def.DisplayNameKey, def.DescriptionKey, def.DataType, def.DefaultValue,
+                    def.AllowedScopesCsv, def.IsOverridable, def.IsMandatoryMinimum, def.ValidationPattern,
+                    def.Sensitivity, resolved.Value, resolved.SourceScope, resolved.Version
+                });
+            }
+            return Results.Ok(result);
+        });
+
+        var ui = app.MapGroup("/api/app");
+        ui.MapGet("/ui/theme", async (HttpContext ctx, ConfigurationService svc, CancellationToken ct) =>
+        {
+            await ctx.RequireAuthAsync();
+            var definitions = await svc.ListDefinitionsAsync(ct);
+            if (!definitions.Any(d => d.Key == "UI:Theme")) return Results.Ok(new { theme = "warm" });
+            var resolved = await svc.ResolveAsync(null, "UI:Theme", null, null, null, ct);
+            return Results.Ok(new { theme = string.IsNullOrWhiteSpace(resolved.Value) ? "warm" : resolved.Value });
+        });
+        ui.MapPut("/platform/ui/theme", async (UiThemeRequest req, HttpContext ctx, ConfigurationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePlatformAdminAsync();
+            var allowed = new[] { "warm", "indigo", "ocean", "crimson", "mustard", "teal" };
+            var theme = (req.Theme ?? string.Empty).Trim().ToLowerInvariant();
+            if (!allowed.Contains(theme)) throw new ErpException(422, ErrorCodes.ValidationFailed, "Unknown UI theme.");
+            var definitions = await svc.ListDefinitionsAsync(ct);
+            if (!definitions.Any(d => d.Key == "UI:Theme"))
+            {
+                await svc.CreateDefinitionAsync(new ConfigurationDefinition
+                {
+                    Key = "UI:Theme", DisplayNameKey = "config.ui.theme", DescriptionKey = "config.ui.theme",
+                    DataType = "string", DefaultValue = "warm", AllowedScopesCsv = "Platform", IsOverridable = false,
+                    IsMandatoryMinimum = false, Sensitivity = "Public"
+                }, tc.UserId, ct);
+            }
+            await svc.SetValueAsync(null, "UI:Theme", "Platform", string.Empty, theme, null, tc.UserId, ct);
+            return Results.Ok(new { theme });
+        });
 
         var secrets = app.MapGroup("/api/app/secrets");
         secrets.MapGet("", async (HttpContext ctx, SecretService svc, CancellationToken ct) =>

@@ -45,6 +45,10 @@ public sealed class ModuleRegistry : IModuleRegistry
 
     public async Task<bool> IsModuleEnabledAsync(Guid tenantId, string moduleId, CancellationToken ct = default)
     {
+        var registrations = await ListAsync(ct);
+        var global = registrations.FirstOrDefault(m => string.Equals(m.ModuleId, moduleId, StringComparison.OrdinalIgnoreCase));
+        if (global is null) throw new ErpException(404, ErrorCodes.NotFound, "Module not found.");
+        if (!global.IsEnabledByDefault) return false;
         var enabled = await _cache.GetOrCreateAsync(tenantId.ToString("D"), "Modules", $"enabled:{moduleId}", async token =>
         {
             var reg = await _modules.GetByModuleIdAsync(moduleId, token) ?? throw new ErpException(404, ErrorCodes.NotFound, "Module not found.");
@@ -54,6 +58,17 @@ public sealed class ModuleRegistry : IModuleRegistry
             return tenantModule?.IsEnabled ?? reg.IsEnabledByDefault;
         }, new CachePolicy(600), ct);
         return enabled;
+    }
+
+    public async Task<ModuleRegistration> SetGlobalModuleEnabledAsync(string moduleId, bool enabled, CancellationToken ct = default)
+    {
+        var registration = await _modules.GetByModuleIdAsync(moduleId, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "Module not found.");
+        registration.IsEnabledByDefault = enabled;
+        await _modules.UpdateAsync(registration, ct);
+        await _uow.SaveChangesAsync(ct);
+        await _invalidation.InvalidatePlatformAsync("Modules", ct);
+        await _audit.AppendAsync(null, "module.global.set", "ModuleRegistration", registration.Id.ToString(), details: new { registration.ModuleId, enabled }, ct: ct);
+        return registration;
     }
 
     public async Task SetTenantModuleAsync(Guid tenantId, string moduleId, bool enabled, CancellationToken ct = default)

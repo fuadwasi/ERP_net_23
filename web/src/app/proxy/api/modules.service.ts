@@ -45,6 +45,24 @@ export class ModulesService {
       { apiName: this.apiName, ...config },
     );
 
+  postModulesByModuleIdGlobalEnable = (moduleId: string, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>(
+      {
+        method: 'POST',
+        url: `/api/app/modules/${moduleId}/global-enable`,
+      },
+      { apiName: this.apiName, ...config },
+    );
+
+  postModulesByModuleIdGlobalDisable = (moduleId: string, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>(
+      {
+        method: 'POST',
+        url: `/api/app/modules/${moduleId}/global-disable`,
+      },
+      { apiName: this.apiName, ...config },
+    );
+
   postModulesRegister = (req: any, config?: Partial<Rest.Config>) =>
     this.restService.request<any, any>(
       {

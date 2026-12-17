@@ -6,6 +6,7 @@
 .env
 .env.*
 !.env.example
+CREDENTIALS.md
 secrets.json
 appsettings.Development.local.json
 appsettings.*.local.json

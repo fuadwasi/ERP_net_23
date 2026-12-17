@@ -52,6 +52,78 @@ export class TenantsService {
       { apiName: this.apiName, ...config },
     );
 
+  getPlatformTenantsByIdDomains = (id: string, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>(
+      {
+        method: 'GET',
+        url: `/api/app/platform/tenants/${id}/domains`,
+      },
+      { apiName: this.apiName, ...config },
+    );
+
+  getPlatformTenantsByIdUsers = (
+    id: string,
+    page: number = 1,
+    pageSize: number = 20,
+    search?: string,
+    config?: Partial<Rest.Config>,
+  ) =>
+    this.restService.request<any, any>(
+      {
+        method: 'GET',
+        url: `/api/app/platform/tenants/${id}/users`,
+        params: { page, pageSize, search },
+      },
+      { apiName: this.apiName, ...config },
+    );
+
+  getPlatformPlans = (config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>(
+      {
+        method: 'GET',
+        url: '/api/app/platform/plans',
+      },
+      { apiName: this.apiName, ...config },
+    );
+
+  postPlatformPlans = (req: any, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>(
+      {
+        method: 'POST',
+        url: '/api/app/platform/plans',
+        body: req,
+      },
+      { apiName: this.apiName, ...config },
+    );
+
+  putPlatformPlansById = (id: string, req: any, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>(
+      {
+        method: 'PUT',
+        url: `/api/app/platform/plans/${id}`,
+        body: req,
+      },
+      { apiName: this.apiName, ...config },
+    );
+
+  postPlatformPlansByIdActivate = (id: string, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>(
+      {
+        method: 'POST',
+        url: `/api/app/platform/plans/${id}/activate`,
+      },
+      { apiName: this.apiName, ...config },
+    );
+
+  postPlatformPlansByIdDeactivate = (id: string, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>(
+      {
+        method: 'POST',
+        url: `/api/app/platform/plans/${id}/deactivate`,
+      },
+      { apiName: this.apiName, ...config },
+    );
+
   getTenantsCurrentLegalDocumentRequirements = (config?: Partial<Rest.Config>) =>
     this.restService.request<any, any>(
       {

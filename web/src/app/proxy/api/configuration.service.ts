@@ -8,6 +8,15 @@ export class ConfigurationService {
   private restService = inject(RestService);
   apiName = 'default';
 
+  getConfigPlatformValues = (config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>(
+      {
+        method: 'GET',
+        url: '/api/app/config/platform-values',
+      },
+      { apiName: this.apiName, ...config },
+    );
+
   getConfigDefinitions = (config?: Partial<Rest.Config>) =>
     this.restService.request<any, any>(
       {
@@ -57,6 +66,16 @@ export class ConfigurationService {
       {
         method: 'PUT',
         url: '/api/app/config/values',
+        body: req,
+      },
+      { apiName: this.apiName, ...config },
+    );
+
+  putPlatformUiTheme = (req: any, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>(
+      {
+        method: 'PUT',
+        url: '/api/app/platform/ui/theme',
         body: req,
       },
       { apiName: this.apiName, ...config },

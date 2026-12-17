@@ -191,6 +191,7 @@ public interface IModuleRegistry
     Task<ModuleRegistration> RegisterAsync(ModuleManifest manifest, CancellationToken ct = default);
     Task<bool> IsModuleEnabledAsync(Guid tenantId, string moduleId, CancellationToken ct = default);
     Task SetTenantModuleAsync(Guid tenantId, string moduleId, bool enabled, CancellationToken ct = default);
+    Task<ModuleRegistration> SetGlobalModuleEnabledAsync(string moduleId, bool enabled, CancellationToken ct = default);
 }
 
 public sealed class ModuleManifest

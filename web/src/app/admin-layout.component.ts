@@ -3,6 +3,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ApiService } from './api.service';
 import { ErpHeaderControlsComponent } from './erp-header-controls.component';
 import { I18nService } from './i18n.service';
+import { ThemeService } from './theme.service';
 
 interface NavItem {
   key: string;
@@ -109,7 +110,7 @@ const NAV_ITEMS: NavItem[] = [
         display: grid;
         grid-template-columns: 264px minmax(0, 1fr);
         min-height: 100vh;
-        background: #f3f6f4;
+        background: var(--erp-bg);
       }
       .erp-sidebar {
         position: sticky;
@@ -118,8 +119,8 @@ const NAV_ITEMS: NavItem[] = [
         height: 100vh;
         display: flex;
         flex-direction: column;
-        background: #143c2a;
-        color: #e7f3ec;
+        background: var(--erp-sidebar);
+        color: var(--erp-sidebar-text);
         z-index: 100;
         overflow-y: auto;
         overscroll-behavior: contain;
@@ -130,7 +131,7 @@ const NAV_ITEMS: NavItem[] = [
         justify-content: space-between;
         gap: 0.5rem;
         padding: 1rem 0.9rem 0.85rem;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        border-bottom: 1px solid color-mix(in srgb, var(--erp-sidebar-text) 18%, transparent);
       }
       .erp-brand {
         display: flex;
@@ -147,8 +148,8 @@ const NAV_ITEMS: NavItem[] = [
         height: 2.15rem;
         flex: 0 0 auto;
         border-radius: 10px;
-        background: #2b8a5f;
-        color: #fff;
+        background: var(--erp-accent);
+        color: var(--erp-sidebar);
         font-size: 0.78rem;
         font-weight: 800;
         letter-spacing: 0.04em;
@@ -161,8 +162,8 @@ const NAV_ITEMS: NavItem[] = [
       }
       .erp-sidebar-close {
         display: none;
-        background: rgba(255, 255, 255, 0.1);
-        color: #fff;
+        background: color-mix(in srgb, var(--erp-sidebar-text) 14%, transparent);
+        color: var(--erp-primary-contrast);
         padding: 0.25rem 0.55rem;
         font-size: 1.25rem;
         line-height: 1;
@@ -177,7 +178,7 @@ const NAV_ITEMS: NavItem[] = [
         display: flex;
         align-items: center;
         gap: 0.65rem;
-        color: #d7e8dd;
+        color: var(--erp-sidebar-text);
         text-decoration: none;
         padding: 0.62rem 0.7rem;
         border-radius: 8px;
@@ -187,15 +188,15 @@ const NAV_ITEMS: NavItem[] = [
       }
       .erp-nav a:hover,
       .erp-nav a.active {
-        background: rgba(255, 255, 255, 0.14);
-        color: #fff;
+        background: var(--erp-sidebar-active);
+        color: var(--erp-primary-contrast);
       }
       .erp-nav a.active {
         font-weight: 700;
-        box-shadow: inset 3px 0 0 #6fd39f;
+        box-shadow: inset 3px 0 0 var(--erp-accent);
       }
       .erp-nav a:focus-visible {
-        outline: 2px solid #9de7be;
+        outline: 2px solid var(--erp-accent);
         outline-offset: 2px;
       }
       .erp-nav-dot {
@@ -203,7 +204,7 @@ const NAV_ITEMS: NavItem[] = [
         height: 0.4rem;
         flex: 0 0 auto;
         border-radius: 999px;
-        background: #6fd39f;
+        background: var(--erp-accent);
         opacity: 0.65;
       }
       .erp-nav a.active .erp-nav-dot {
@@ -227,9 +228,9 @@ const NAV_ITEMS: NavItem[] = [
         gap: 0.75rem;
         min-height: 4rem;
         padding: 0.55rem 1.2rem;
-        background: #143c2a;
-        color: #fff;
-        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+        background: var(--erp-sidebar);
+        color: var(--erp-primary-contrast);
+        box-shadow: 0 1px 4px var(--erp-shadow);
       }
       .erp-menu-toggle {
         display: none;
@@ -240,18 +241,18 @@ const NAV_ITEMS: NavItem[] = [
         width: 2.6rem;
         height: 2.6rem;
         padding: 0.55rem;
-        background: rgba(255, 255, 255, 0.12);
+        background: color-mix(in srgb, var(--erp-sidebar-text) 16%, transparent);
       }
       .erp-menu-toggle span {
         display: block;
         width: 100%;
         height: 2px;
         border-radius: 999px;
-        background: #fff;
+        background: var(--erp-sidebar-text);
       }
       .erp-mobile-brand {
         display: none;
-        color: #fff;
+        color: var(--erp-primary-contrast);
         text-decoration: none;
         font-weight: 700;
         min-width: 0;
@@ -302,7 +303,7 @@ const NAV_ITEMS: NavItem[] = [
           position: fixed;
           inset: 0;
           z-index: 90;
-          background: rgba(9, 24, 17, 0.5);
+          background: rgba(10, 8, 6, 0.55);
         }
         .erp-menu-toggle {
           display: inline-flex;
@@ -336,6 +337,7 @@ const NAV_ITEMS: NavItem[] = [
 })
 export class AdminLayoutComponent implements OnInit {
   readonly i18n = inject(I18nService);
+  private readonly theme = inject(ThemeService);
   private readonly api = inject(ApiService);
   readonly menuOpen = signal(false);
   readonly visibleNavItems = computed(() =>
@@ -345,6 +347,7 @@ export class AdminLayoutComponent implements OnInit {
   ngOnInit(): void {
     this.i18n.applyUserPreference(this.api.user()?.preferredLanguage);
     void this.i18n.loadRemoteResources();
+    void this.theme.loadRemote();
   }
 
   toggleMenu(): void {
