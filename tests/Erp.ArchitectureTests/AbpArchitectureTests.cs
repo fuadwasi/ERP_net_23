@@ -75,6 +75,26 @@ public class AbpArchitectureTests
     }
 
     [Fact]
+    public void Abp_WhenIdentityStoreBridgeInspected_UsesExistingIdentityTablesForCredentials()
+    {
+        var authService = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Modules", "Erp.Identity.Application", "AuthService.cs"));
+        Assert.Contains("_identityCredentials.VerifyPasswordAsync(user, password, ct)", authService);
+        Assert.DoesNotContain("_hasher.Verify(user.PasswordHash, password)", authService);
+
+        var identityInfraDir = Path.Combine(RepoRoot(), "src", "Modules", "Erp.Identity.Infrastructure");
+        Assert.True(File.Exists(Path.Combine(identityInfraDir, "ErpIdentityRepositories.cs")));
+        var repositories = File.ReadAllText(Path.Combine(identityInfraDir, "ErpIdentityRepositories.cs"));
+        Assert.Contains("IIdentityUserRepository", repositories);
+        Assert.Contains("IIdentityRoleRepository", repositories);
+        Assert.Contains("ErpIdentityPasswordHasher", repositories);
+        Assert.Contains("AbpIdentityCredentialVerifier", repositories);
+        var module = File.ReadAllText(Path.Combine(identityInfraDir, "ErpIdentityInfrastructureModule.cs"));
+        Assert.Contains("IIdentityUserRepository", module);
+        Assert.Contains("IIdentityRoleRepository", module);
+        Assert.Contains("IIdentityCredentialVerifier", module);
+    }
+
+    [Fact]
     public void Abp_WhenApplicationContractsAndModulesInspected_CapabilityServicesLiveInModuleProjects()
     {
         var contractsProject = Path.Combine(RepoRoot(), "src", "Erp.Application.Contracts", "Erp.Application.Contracts.csproj");

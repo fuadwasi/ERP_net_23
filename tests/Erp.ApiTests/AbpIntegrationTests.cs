@@ -8,6 +8,7 @@ using Erp.Infrastructure.Persistence;
 using Erp.Infrastructure.Services;
 using Erp.Modules.Audit.Infrastructure;
 using Erp.Modules.Identity.Infrastructure;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -16,6 +17,8 @@ using Microsoft.Extensions.Options;
 using Volo.Abp.Auditing;
 using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.Features;
+using Volo.Abp.Identity;
+using AbpIdentityUser = Volo.Abp.Identity.IdentityUser;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Settings;
 using Xunit;
@@ -265,6 +268,56 @@ public class AbpIntegrationTests
         Assert.Contains(roles, r => r.ExtraProperties["ErpRoleCode"] as string == "DemoAdministrator");
         var afterUsers = await db.Users.IgnoreQueryFilters().CountAsync();
         Assert.Equal(beforeUsers, afterUsers);
+    }
+
+    [Fact]
+    public async Task Abp_WhenIdentityRepositoriesResolved_UseExistingErpIdentityTables()
+    {
+        using var scope = _fx.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+        var userRepository = scope.ServiceProvider.GetRequiredService<IIdentityUserRepository>();
+        var roleRepository = scope.ServiceProvider.GetRequiredService<IIdentityRoleRepository>();
+        Assert.IsType<ErpIdentityUserRepository>(userRepository);
+        Assert.IsType<ErpIdentityRoleRepository>(roleRepository);
+
+        var identityUser = await userRepository.FindByNormalizedEmailAsync("DEMO@ERP.LOCAL");
+        Assert.NotNull(identityUser);
+        var persistedUser = await db.Users.IgnoreQueryFilters().SingleAsync(u => u.Id == identityUser!.Id);
+        Assert.Equal(persistedUser.Email, identityUser!.Email);
+        Assert.Equal(persistedUser.DisplayName, identityUser.Name);
+        Assert.Equal(persistedUser.PasswordHash, identityUser.PasswordHash);
+
+        var roleNames = await userRepository.GetRoleNamesAsync(identityUser.Id);
+        Assert.Contains("DemoAdministrator", roleNames);
+        var roles = await userRepository.GetRolesAsync(identityUser.Id);
+        Assert.Contains(roles, r => r.Name == "DemoAdministrator");
+
+        var role = await roleRepository.FindByNormalizedNameAsync("DemoAdministrator");
+        Assert.NotNull(role);
+        Assert.Equal("DemoAdministrator", role!.ExtraProperties["ErpRoleCode"] as string);
+        var filteredRoles = await roleRepository.GetListAsync(filter: "Demo");
+        Assert.Contains(filteredRoles, r => r.Name == "DemoAdministrator");
+
+        Assert.Equal(await db.Users.IgnoreQueryFilters().CountAsync(), await userRepository.GetCountAsync());
+        Assert.Equal(await db.Roles.IgnoreQueryFilters().CountAsync(), await roleRepository.GetCountAsync());
+    }
+
+    [Fact]
+    public async Task Abp_WhenCredentialVerified_UsesAbpIdentityUserManagerOverExistingUsersTable()
+    {
+        using var scope = _fx.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AbpIdentityUser>>();
+        var identityUser = await userManager.FindByEmailAsync("demo@erp.local");
+        Assert.NotNull(identityUser);
+        Assert.True(await userManager.CheckPasswordAsync(identityUser!, ApiTestFixture.DemoPassword));
+        Assert.False(await userManager.CheckPasswordAsync(identityUser!, "WrongPass!2026"));
+
+        var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+        var erpUser = await db.Users.IgnoreQueryFilters().SingleAsync(u => u.Id == identityUser!.Id);
+        var verifier = scope.ServiceProvider.GetRequiredService<IIdentityCredentialVerifier>();
+        Assert.IsType<AbpIdentityCredentialVerifier>(verifier);
+        Assert.True(await verifier.VerifyPasswordAsync(erpUser, ApiTestFixture.DemoPassword));
+        Assert.False(await verifier.VerifyPasswordAsync(erpUser, "WrongPass!2026"));
     }
 
     [Fact]

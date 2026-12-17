@@ -25,17 +25,18 @@ public sealed class AuthService
     private readonly IUnitOfWork _uow;
     private readonly ILocalizationService _localization;
     private readonly IMfaTestCodePolicy _mfaTestCode;
+    private readonly IIdentityCredentialVerifier _identityCredentials;
 
     public AuthService(IUserRepository users, IUserSessionRepository sessions, IPasswordRecoveryTokenRepository recoveryTokens,
         ITenantMembershipRepository memberships, IRoleAssignmentRepository assignments, ITenantRepository tenants,
         IPasswordHasher hasher, ITokenService tokens, ISecretProtector protector, IClock clock,
         ICommunicationService communication, IAuditService audit, ICacheInvalidationService cacheInvalidation, IUnitOfWork uow,
-        ILocalizationService localization, IMfaTestCodePolicy mfaTestCode)
+        ILocalizationService localization, IMfaTestCodePolicy mfaTestCode, IIdentityCredentialVerifier identityCredentials)
     {
         _users = users; _sessions = sessions; _recoveryTokens = recoveryTokens; _memberships = memberships;
         _assignments = assignments; _tenants = tenants; _hasher = hasher; _tokens = tokens; _protector = protector;
         _clock = clock; _communication = communication; _audit = audit; _cacheInvalidation = cacheInvalidation; _uow = uow;
-        _localization = localization; _mfaTestCode = mfaTestCode;
+        _localization = localization; _mfaTestCode = mfaTestCode; _identityCredentials = identityCredentials;
     }
 
     public async Task<AuthTokens> LoginAsync(string identifier, string password, string? mfaCode, Guid? requestedTenantId, CancellationToken ct = default)
@@ -58,7 +59,7 @@ public sealed class AuthService
             await _audit.AppendAsync(null, "auth.login.locked", "User", user.Id.ToString(), outcome: "Failure", actorUserId: user.Id, ct: ct);
             throw new ErpException(423, ErrorCodes.AccountLocked, "Account is locked.");
         }
-        if (!_hasher.Verify(user.PasswordHash, password))
+        if (!await _identityCredentials.VerifyPasswordAsync(user, password, ct))
         {
             user.AccessFailedCount++;
             if (user.AccessFailedCount >= 5)

@@ -56,8 +56,10 @@ public interface IUserRepository
     Task<User?> GetByNormalizedEmailAsync(string normalizedEmail, CancellationToken ct = default);
     Task<User?> GetByEmployeeIdAsync(string employeeId, CancellationToken ct = default);
     Task<IReadOnlyList<User>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default);
+    Task<IReadOnlyList<User>> ListAllAsync(CancellationToken ct = default);
     Task AddAsync(User user, CancellationToken ct = default);
     Task UpdateAsync(User user, CancellationToken ct = default);
+    Task DeleteAsync(User user, CancellationToken ct = default);
 }
 
 public interface IPasswordRecoveryTokenRepository
@@ -103,9 +105,11 @@ public interface IRoleRepository
     Task<Role?> GetByIdAsync(Guid id, CancellationToken ct = default);
     Task<Role?> GetByCodeAsync(Guid? tenantId, string code, CancellationToken ct = default);
     Task<IReadOnlyList<Role>> ListAsync(Guid? tenantId, CancellationToken ct = default);
+    Task<IReadOnlyList<Role>> ListAllAsync(CancellationToken ct = default);
     Task<IReadOnlyList<Permission>> GetPermissionsAsync(Guid roleId, CancellationToken ct = default);
     Task AddAsync(Role role, CancellationToken ct = default);
     Task UpdateAsync(Role role, CancellationToken ct = default);
+    Task DeleteAsync(Role role, CancellationToken ct = default);
     Task AddPermissionAsync(RolePermission rolePermission, CancellationToken ct = default);
 }
 
@@ -120,6 +124,7 @@ public interface IRoleAssignmentRepository
 {
     Task<IReadOnlyList<RoleAssignment>> ListByMembershipAsync(Guid membershipId, CancellationToken ct = default);
     Task<IReadOnlyList<RoleAssignment>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default);
+    Task<IReadOnlyList<RoleAssignment>> ListByRoleAsync(Guid roleId, CancellationToken ct = default);
     Task AddAsync(RoleAssignment assignment, CancellationToken ct = default);
     Task RemoveAsync(RoleAssignment assignment, CancellationToken ct = default);
 }

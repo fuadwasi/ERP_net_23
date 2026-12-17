@@ -64,6 +64,9 @@ public sealed class UserRepository : RepositoryBase<User>, IUserRepository
         var ids = await Db.TenantMemberships.IgnoreQueryFilters().Where(m => m.TenantId == tenantId).Select(m => m.UserId).ToListAsync(ct);
         return await Set.Where(u => ids.Contains(u.Id)).ToListAsync(ct);
     }
+    public async Task<IReadOnlyList<User>> ListAllAsync(CancellationToken ct = default)
+        => await Set.OrderBy(u => u.Email).ToListAsync(ct);
+    public async Task DeleteAsync(User user, CancellationToken ct = default) => Set.Remove(user);
 }
 public sealed class PasswordRecoveryTokenRepository : RepositoryBase<PasswordRecoveryToken>, IPasswordRecoveryTokenRepository
 {
@@ -85,6 +88,7 @@ public sealed class UserSessionRepository : RepositoryBase<UserSession>, IUserSe
 public sealed class TenantMembershipRepository : RepositoryBase<TenantMembership>, ITenantMembershipRepository
 {
     public TenantMembershipRepository(ErpDbContext db) : base(db) { }
+    public override async Task<TenantMembership?> GetByIdAsync(Guid id, CancellationToken ct = default) => await Set.IgnoreQueryFilters().FirstOrDefaultAsync(m => m.Id == id, ct);
     public async Task<TenantMembership?> GetByTenantAndUserAsync(Guid tenantId, Guid userId, CancellationToken ct = default) => await Set.IgnoreQueryFilters().FirstOrDefaultAsync(m => m.TenantId == tenantId && m.UserId == userId, ct);
     public async Task<TenantMembership?> GetByEmployeeReferenceAsync(Guid tenantId, string employeeReference, CancellationToken ct = default) => await Set.IgnoreQueryFilters().FirstOrDefaultAsync(m => m.TenantId == tenantId && m.EmployeeReference == employeeReference, ct);
     public async Task<IReadOnlyList<TenantMembership>> ListByUserAsync(Guid userId, CancellationToken ct = default) => await Set.IgnoreQueryFilters().Where(m => m.UserId == userId).ToListAsync(ct);
@@ -99,6 +103,7 @@ public sealed class InvitationRepository : RepositoryBase<Invitation>, IInvitati
 public sealed class RoleRepository : RepositoryBase<Role>, IRoleRepository
 {
     public RoleRepository(ErpDbContext db) : base(db) { }
+    public override async Task<Role?> GetByIdAsync(Guid id, CancellationToken ct = default) => await Set.IgnoreQueryFilters().FirstOrDefaultAsync(r => r.Id == id, ct);
     public async Task<Role?> GetByCodeAsync(Guid? tenantId, string code, CancellationToken ct = default)
     {
         if (tenantId.HasValue)
@@ -106,11 +111,13 @@ public sealed class RoleRepository : RepositoryBase<Role>, IRoleRepository
         return await Set.IgnoreQueryFilters().FirstOrDefaultAsync(r => r.Code == code && r.TenantId == null, ct);
     }
     public async Task<IReadOnlyList<Role>> ListAsync(Guid? tenantId, CancellationToken ct = default) => await Set.IgnoreQueryFilters().Where(r => r.TenantId == null || r.TenantId == tenantId).OrderBy(r => r.Code).ToListAsync(ct);
+    public async Task<IReadOnlyList<Role>> ListAllAsync(CancellationToken ct = default) => await Set.IgnoreQueryFilters().OrderBy(r => r.Code).ToListAsync(ct);
     public async Task<IReadOnlyList<Permission>> GetPermissionsAsync(Guid roleId, CancellationToken ct = default)
     {
         var perms = await Db.RolePermissions.Where(rp => rp.RoleId == roleId).Select(rp => rp.PermissionId).ToListAsync(ct);
         return await Db.Permissions.Where(p => perms.Contains(p.Id)).ToListAsync(ct);
     }
+    public async Task DeleteAsync(Role role, CancellationToken ct = default) => Set.Remove(role);
     public async Task AddPermissionAsync(RolePermission rolePermission, CancellationToken ct = default) => await Db.RolePermissions.AddAsync(rolePermission, ct);
 }
 public sealed class PermissionRepository : RepositoryBase<Permission>, IPermissionRepository
@@ -124,6 +131,7 @@ public sealed class RoleAssignmentRepository : RepositoryBase<RoleAssignment>, I
     public RoleAssignmentRepository(ErpDbContext db) : base(db) { }
     public async Task<IReadOnlyList<RoleAssignment>> ListByMembershipAsync(Guid membershipId, CancellationToken ct = default) => await Set.IgnoreQueryFilters().Where(a => a.MembershipId == membershipId).ToListAsync(ct);
     public async Task<IReadOnlyList<RoleAssignment>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default) => await Set.Where(a => a.TenantId == tenantId).ToListAsync(ct);
+    public async Task<IReadOnlyList<RoleAssignment>> ListByRoleAsync(Guid roleId, CancellationToken ct = default) => await Set.IgnoreQueryFilters().Where(a => a.RoleId == roleId).ToListAsync(ct);
 }
 public sealed class DataAccessPolicyRepository : RepositoryBase<DataAccessPolicy>, IDataAccessPolicyRepository
 {

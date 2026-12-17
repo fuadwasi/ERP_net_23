@@ -33,6 +33,17 @@ public interface IPasswordHasher
     bool Verify(string hashed, string password);
 }
 
+/// <summary>
+/// Credential verification boundary implemented by the ABP Identity store
+/// bridge over the existing ERP Users table. AuthService keeps ownership of
+/// MFA, sessions, lockout and recovery while password verification flows
+/// through the ABP Identity store contract.
+/// </summary>
+public interface IIdentityCredentialVerifier
+{
+    Task<bool> VerifyPasswordAsync(User user, string password, CancellationToken ct = default);
+}
+
 public interface ISecretProtector
 {
     string Protect(string plainText);
