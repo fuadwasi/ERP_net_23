@@ -2,6 +2,7 @@ using Erp.Domain;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Volo.Abp.Application;
+using Volo.Abp.Auditing;
 using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.Features;
 using Volo.Abp.Modularity;
@@ -30,6 +31,12 @@ public sealed class ErpApplicationModule : AbpModule
         Configure<AbpFeatureOptions>(options =>
         {
             options.ValueProviders.Add<ErpFeatureValueProvider>();
+        });
+
+        Configure<AbpAuditingOptions>(options =>
+        {
+            options.ApplicationName = "ERP_net_23";
+            options.Contributors.Add(new ErpAbpAuditLogContributor());
         });
     }
 }

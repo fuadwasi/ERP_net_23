@@ -10,6 +10,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
+using Volo.Abp.Auditing;
 using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.Features;
 using Volo.Abp.MultiTenancy;
@@ -119,6 +121,34 @@ public class AbpIntegrationTests
         var checker = scope.ServiceProvider.GetRequiredService<IFeatureChecker>();
         Assert.True(await checker.IsEnabledAsync("module:core.identity"));
         Assert.False(await checker.IsEnabledAsync(ErpFeatures.HrEmployees));
+    }
+
+    [Fact]
+    public void Abp_WhenAuditLogContributed_AddsErpContextWithoutReplacingHashChain()
+    {
+        using var scope = _fx.CreateScope();
+        var options = scope.ServiceProvider.GetRequiredService<IOptions<AbpAuditingOptions>>().Value;
+        Assert.Contains(options.Contributors, contributor => contributor is ErpAbpAuditLogContributor);
+
+        var tenantContext = scope.ServiceProvider.GetRequiredService<ITenantContext>();
+        tenantContext.TenantId = Guid.NewGuid();
+        tenantContext.UserId = Guid.NewGuid();
+        tenantContext.CorrelationId = "audit-bridge-correlation";
+        tenantContext.IpAddress = "127.0.0.1";
+
+        var info = new AuditLogInfo { ApplicationName = "ERP_net_23" };
+        var context = new AuditLogContributionContext(scope.ServiceProvider, info);
+        var contributor = new ErpAbpAuditLogContributor();
+        contributor.PreContribute(context);
+        contributor.PostContribute(context);
+
+        Assert.Equal("audit-bridge-correlation", info.CorrelationId);
+        Assert.Equal("127.0.0.1", info.ClientIpAddress);
+        Assert.Equal(tenantContext.TenantId, info.TenantId);
+        Assert.Equal(tenantContext.UserId, info.UserId);
+        Assert.Contains(info.Comments, comment => comment.Contains("hash-chain audit remains authoritative"));
+        Assert.Equal(true, info.ExtraProperties["ErpHashChainAuditAuthoritative"]);
+        Assert.Equal(tenantContext.TenantId.Value.ToString("D"), info.ExtraProperties["ErpTenantId"]);
     }
 
     [Fact]
