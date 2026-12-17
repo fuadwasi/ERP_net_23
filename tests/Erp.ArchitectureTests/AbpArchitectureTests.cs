@@ -91,11 +91,14 @@ public class AbpArchitectureTests
             ["Identity"] = ["AuthService.cs", "AccountService.cs"],
             ["Organization"] = ["OrganizationService.cs"],
             ["Communication"] = ["CommunicationService.cs"],
-            ["Operations"] = ["OperationsService.cs"],
             ["Configuration"] = ["ConfigurationAndSecretsService.cs", "ErpSettings.cs"],
             ["Authorization"] = ["AuthorizationService.cs"],
-            ["Audit"] = ["AuditService.cs"],
-            ["Workflow"] = ["WorkflowService.cs"]
+            ["Audit"] = ["AuditService.cs", "DataGovernanceService.cs"],
+            ["Workflow"] = ["WorkflowService.cs"],
+            ["Localization"] = ["LocalizationService.cs"],
+            ["Legal"] = ["LegalService.cs"],
+            ["Platform"] = ["SupportAccessService.cs"],
+            ["Operations"] = ["OperationsService.cs", "BulkImportService.cs", "ModuleRegistry.cs"]
         };
         foreach (var (name, files) in migratedServices)
         {

@@ -10,7 +10,7 @@ namespace Erp.Modules.Legal;
 /// into this module incrementally while the /api/v1 compatibility facade
 /// remains active.
 /// </summary>
-[DependsOn(typeof(AbpDddApplicationModule), typeof(ErpApplicationModule))]
+[DependsOn(typeof(AbpDddApplicationModule), typeof(ErpApplicationContractsModule))]
 public sealed class ErpLegalModule : AbpModule
 {
     public const string ModuleName = "Legal";

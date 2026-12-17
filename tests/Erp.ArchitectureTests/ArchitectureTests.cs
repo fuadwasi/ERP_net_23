@@ -231,7 +231,7 @@ public class ArchitectureTests
         var sourceFiles = Directory.EnumerateFiles(Path.Combine(RepoRoot(), "src"), "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}") && !f.Contains("Migrations"))
             .ToList();
-        foreach (var name in new[] { "AuthorizationService.cs", "TenantService.cs", "BulkAndModulesService.cs", "OperationsService.cs", "CommunicationService.cs" })
+        foreach (var name in new[] { "AuthorizationService.cs", "TenantService.cs", "ModuleRegistry.cs", "OperationsService.cs", "CommunicationService.cs" })
         {
             var file = sourceFiles.SingleOrDefault(f => Path.GetFileName(f) == name);
             Assert.False(file is null, $"Expected source file {name} in src/");

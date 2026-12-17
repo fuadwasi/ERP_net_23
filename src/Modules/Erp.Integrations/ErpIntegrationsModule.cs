@@ -10,7 +10,7 @@ namespace Erp.Modules.Integrations;
 /// into this module incrementally while the /api/v1 compatibility facade
 /// remains active.
 /// </summary>
-[DependsOn(typeof(AbpDddApplicationModule), typeof(ErpApplicationModule))]
+[DependsOn(typeof(AbpDddApplicationModule), typeof(ErpApplicationContractsModule))]
 public sealed class ErpIntegrationsModule : AbpModule
 {
     public const string ModuleName = "Integrations";
