@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Net;
+using System.Text.Json;
 using Erp.Application;
 using Erp.Domain.Entities;
 using Erp.Domain.Localization;
@@ -7,7 +9,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Volo.Abp.Authorization.Permissions;
+using Volo.Abp.Features;
 using Volo.Abp.MultiTenancy;
+using Volo.Abp.Settings;
 using Xunit;
 
 namespace Erp.ApiTests;
@@ -42,6 +46,70 @@ public class AbpIntegrationTests
         {
             CultureInfo.CurrentUICulture = previousCulture;
         }
+    }
+
+    [Fact]
+    public async Task Abp_WhenAngularConfigurationRequested_ReturnsLocalizationAndMultiTenancyPayload()
+    {
+        var client = _fx.Anonymous();
+        var enRequest = new HttpRequestMessage(HttpMethod.Get, "/api/abp/application-configuration");
+        enRequest.Headers.Add("Accept-Language", "en");
+        var enResponse = await client.SendAsync(enRequest);
+        Assert.Equal(HttpStatusCode.OK, enResponse.StatusCode);
+        var en = JsonSerializer.Deserialize<JsonElement>(await enResponse.Content.ReadAsStringAsync());
+        Assert.Equal("en", en.GetProperty("localization").GetProperty("currentCulture").GetProperty("cultureName").GetString());
+        Assert.Equal("ERP Core Platform", en.GetProperty("localization").GetProperty("resources").GetProperty("Erp").GetProperty("texts").GetProperty("Permission:ErpCore").GetString());
+        Assert.True(en.GetProperty("multiTenancy").GetProperty("isEnabled").GetBoolean());
+        Assert.False(en.GetProperty("currentUser").GetProperty("isAuthenticated").GetBoolean());
+
+        var bnRequest = new HttpRequestMessage(HttpMethod.Get, "/api/abp/application-localization?cultureName=bn-BD");
+        bnRequest.Headers.Add("Accept-Language", "bn-BD");
+        var bnResponse = await client.SendAsync(bnRequest);
+        Assert.Equal(HttpStatusCode.OK, bnResponse.StatusCode);
+        var bn = JsonSerializer.Deserialize<JsonElement>(await bnResponse.Content.ReadAsStringAsync());
+        Assert.Equal("bn-BD", bn.GetProperty("currentCulture").GetProperty("cultureName").GetString());
+        Assert.Contains("ইআরপি", bn.GetProperty("resources").GetProperty("Erp").GetProperty("texts").GetProperty("Permission:ErpCore").GetString());
+    }
+
+    [Fact]
+    public async Task Abp_WhenSettingsResolved_ConfigurationCatalogAndAdapterAreAvailable()
+    {
+        using var scope = _fx.Services.CreateScope();
+        var definitionManager = scope.ServiceProvider.GetRequiredService<ISettingDefinitionManager>();
+        var definitions = await definitionManager.GetAllAsync();
+        Assert.Contains(definitions, d => d.Name == ErpSettings.DefaultPageSize);
+        Assert.Contains(definitions, d => d.Name == ErpSettings.EmailDispatchIntervalSeconds);
+        Assert.Contains(definitions, d => d.Name == ErpSettings.DefaultCountry);
+
+        var providerManager = scope.ServiceProvider.GetRequiredService<ISettingValueProviderManager>();
+        Assert.Contains(providerManager.Providers, p => p.Name == ErpConfigurationSettingValueProvider.ProviderName);
+
+        var settingProvider = scope.ServiceProvider.GetRequiredService<ISettingProvider>();
+        Assert.Equal("20", await settingProvider.GetOrNullAsync(ErpSettings.DefaultPageSize));
+        Assert.Equal("BD", await settingProvider.GetOrNullAsync(ErpSettings.DefaultCountry));
+        Assert.Equal("60", await settingProvider.GetOrNullAsync(ErpSettings.EmailDispatchIntervalSeconds));
+    }
+
+    [Fact]
+    public async Task Abp_WhenFeatureChecked_EntitlementCatalogAndAdapterResolveTenantModules()
+    {
+        using var scope = _fx.CreateScope();
+        var definitionManager = scope.ServiceProvider.GetRequiredService<IFeatureDefinitionManager>();
+        var definitions = await definitionManager.GetAllAsync();
+        Assert.Contains(definitions, d => d.Name == "module:core.identity");
+        Assert.Contains(definitions, d => d.Name == ErpFeatures.HrEmployees);
+
+        var providerManager = scope.ServiceProvider.GetRequiredService<IFeatureValueProviderManager>();
+        Assert.Contains(providerManager.ValueProviders, p => p.Name == ErpFeatureValueProvider.ProviderName);
+
+        var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+        var demo = await db.Tenants.IgnoreQueryFilters().SingleAsync(t => t.Code == "DEMO");
+        var tenantContext = scope.ServiceProvider.GetRequiredService<ITenantContext>();
+        tenantContext.TenantId = demo.Id;
+
+        var checker = scope.ServiceProvider.GetRequiredService<IFeatureChecker>();
+        Assert.True(await checker.IsEnabledAsync("module:core.identity"));
+        Assert.False(await checker.IsEnabledAsync(ErpFeatures.HrEmployees));
     }
 
     [Fact]

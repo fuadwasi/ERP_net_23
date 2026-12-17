@@ -60,6 +60,26 @@ test("tenant administrator cannot access platform administration route", async (
   await expect(page.getByText("Platform administrators only")).toHaveCount(0);
 });
 
+test("ABP Angular core initializes from ABP compatibility endpoints", async ({
+  page,
+}) => {
+  const abpRequests: string[] = [];
+  page.on("response", (response) => {
+    if (response.url().includes("/api/abp/application-")) {
+      abpRequests.push(`${response.status()} ${response.url()}`);
+    }
+  });
+  await page.goto("/login");
+  await expect(page.getByLabel("Email")).toBeVisible();
+  await expect
+    .poll(() => abpRequests.some((r) => r.includes("application-configuration")))
+    .toBeTruthy();
+  await expect
+    .poll(() => abpRequests.some((r) => r.includes("application-localization")))
+    .toBeTruthy();
+  expect(abpRequests.every((r) => r.startsWith("200 "))).toBeTruthy();
+});
+
 test("invalid credentials show localized sign-in error", async ({ page }) => {
   await signIn(page, DEMO_EMAIL, "WrongPassword!2026");
   await expect(page.getByRole("alert")).toContainText(

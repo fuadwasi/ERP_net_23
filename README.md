@@ -16,7 +16,7 @@ Bangladesh-focused, bilingual (Bangla `bn-BD` + English `en`), multi-tenant SaaS
 | `tests/Erp.ArchitectureTests` | Architecture/guardrail tests (13 tests) |
 | `tests/Erp.ApiTests` | API/integration tests against real SQL Server (92 tests) |
 | `web/` | Angular standalone admin console (18 unit tests) |
-| `e2e/` | Playwright Chromium E2E tests (4 flows) |
+| `e2e/` | Playwright Chromium E2E tests (5 flows) |
 | `docs/api/openapi.yaml` | OpenAPI 3 contract exported from the running API (134 paths) |
 | `aidlc-docs/` | Official AI-DLC/BMAD artifacts: requirements, design, plans, construction/build evidence, operations runbooks, reviews/`agy` evidence & issue log |
 | `docs/` | Source requirements, amendments AMD-01..AMD-05, execution pipeline/work plan (archived before public release; OpenAPI retained) |
@@ -70,7 +70,7 @@ The API automatically applies EF Core migrations (including RLS) and idempotent 
 
 ### Fresh database and demo seed (ABP conversion)
 
-The solution is hosted on **ABP Framework 10.7.1** (ABP modules, Autofac, multi-tenancy, permission definitions, and localization resources) while the existing `/api/v1` contracts remain the compatibility facade for the current Angular UI.
+The solution is hosted on **ABP Framework 10.7.1** (ABP modules, Autofac, multi-tenancy, permission definitions, localization resources, settings/features adapters, and `@abp/ng.core` Angular initialization via `/api/abp/application-configuration` and `/api/abp/application-localization`) while the existing `/api/v1` contracts remain the compatibility facade for the current Angular UI.
 
 To provision a clean database from scratch (drops the configured database first), run the ABP `Erp.DbMigrator` console application with the same connection/seed environment variables as the API:
 

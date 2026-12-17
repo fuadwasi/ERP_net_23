@@ -7,5 +7,6 @@ public static class ErpEndpoints
         EndpointsCore.MapCore(app);
         EndpointsOrgAuthConfig.MapOrgAuthConfig(app);
         EndpointsOps.MapOps(app);
+        EndpointsAbp.MapAbp(app);
     }
 }

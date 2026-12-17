@@ -3,7 +3,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Volo.Abp.Application;
 using Volo.Abp.Authorization.Permissions;
+using Volo.Abp.Features;
 using Volo.Abp.Modularity;
+using Volo.Abp.Settings;
 
 namespace Erp.Application;
 
@@ -19,5 +21,15 @@ public sealed class ErpApplicationModule : AbpModule
     {
         context.Services.Replace(
             ServiceDescriptor.Scoped<IPermissionChecker, ErpPermissionChecker>());
+
+        Configure<AbpSettingOptions>(options =>
+        {
+            options.ValueProviders.Add<ErpConfigurationSettingValueProvider>();
+        });
+
+        Configure<AbpFeatureOptions>(options =>
+        {
+            options.ValueProviders.Add<ErpFeatureValueProvider>();
+        });
     }
 }
