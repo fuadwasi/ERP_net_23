@@ -71,6 +71,13 @@ public class AbpIntegrationTests
         var bn = JsonSerializer.Deserialize<JsonElement>(await bnResponse.Content.ReadAsStringAsync());
         Assert.Equal("bn-BD", bn.GetProperty("currentCulture").GetProperty("cultureName").GetString());
         Assert.Contains("ইআরপি", bn.GetProperty("resources").GetProperty("Erp").GetProperty("texts").GetProperty("Permission:ErpCore").GetString());
+
+        var definitionResponse = await client.GetAsync("/api/abp/api-definition");
+        Assert.Equal(HttpStatusCode.OK, definitionResponse.StatusCode);
+        var definition = JsonSerializer.Deserialize<JsonElement>(await definitionResponse.Content.ReadAsStringAsync());
+        var actions = definition.GetProperty("modules").GetProperty("app").GetProperty("controllers").GetProperty("ErpCompatibility").GetProperty("actions");
+        Assert.True(actions.TryGetProperty("GetApplicationConfiguration", out _));
+        Assert.True(actions.TryGetProperty("GetApplicationLocalization", out _));
     }
 
     [Fact]

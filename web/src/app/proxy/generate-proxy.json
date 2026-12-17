@@ -1,0 +1,73 @@
+{
+  "generated": ["app"],
+  "resourceApi": false,
+  "modules": {
+    "app": {
+      "rootPath": "app",
+      "remoteServiceName": "default",
+      "controllers": {
+        "ErpCompatibility": {
+          "controllerName": "ErpCompatibility",
+          "controllerGroupName": "ErpCompatibility",
+          "isRemoteService": true,
+          "isIntegrationService": false,
+          "apiVersion": "1.0",
+          "type": "Erp.Api.EndpointsAbp",
+          "interfaces": [],
+          "actions": {
+            "GetApplicationConfiguration": {
+              "uniqueName": "GetApplicationConfiguration",
+              "name": "GetApplicationConfiguration",
+              "httpMethod": "GET",
+              "url": "api/abp/application-configuration",
+              "supportedVersions": [],
+              "parametersOnMethod": [],
+              "parameters": [],
+              "returnValue": {
+                "type": "System.Object",
+                "typeSimple": "any"
+              },
+              "allowAnonymous": true
+            },
+            "GetApplicationLocalization": {
+              "uniqueName": "GetApplicationLocalization",
+              "name": "GetApplicationLocalization",
+              "httpMethod": "GET",
+              "url": "api/abp/application-localization",
+              "supportedVersions": [],
+              "parametersOnMethod": [
+                {
+                  "name": "cultureName",
+                  "typeAsString": "System.String",
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": true,
+                  "defaultValue": null
+                }
+              ],
+              "parameters": [
+                {
+                  "nameOnMethod": "cultureName",
+                  "name": "cultureName",
+                  "jsonName": "cultureName",
+                  "type": "System.String",
+                  "typeSimple": "string",
+                  "isOptional": true,
+                  "defaultValue": null,
+                  "constraintTypes": [],
+                  "bindingSourceId": "Query"
+                }
+              ],
+              "returnValue": {
+                "type": "System.Object",
+                "typeSimple": "any"
+              },
+              "allowAnonymous": true
+            }
+          }
+        }
+      }
+    }
+  },
+  "types": {}
+}

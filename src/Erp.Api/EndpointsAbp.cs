@@ -13,6 +13,81 @@ public static class EndpointsAbp
 {
     public static void MapAbp(this WebApplication app)
     {
+        app.MapGet("/api/abp/api-definition", () =>
+        {
+            static object Action(string name, string method, string url, object[]? parameters = null, object[]? parametersOnMethod = null) => new
+            {
+                uniqueName = name,
+                name,
+                httpMethod = method,
+                url,
+                supportedVersions = Array.Empty<string>(),
+                parametersOnMethod = parametersOnMethod ?? Array.Empty<object>(),
+                parameters = parameters ?? Array.Empty<object>(),
+                returnValue = new { type = "System.Object", typeSimple = "any" },
+                allowAnonymous = true
+            };
+
+            var localizationParametersOnMethod = new object[]
+            {
+                new
+                {
+                    name = "cultureName",
+                    typeAsString = "System.String",
+                    type = "System.String",
+                    typeSimple = "string",
+                    isOptional = true,
+                    defaultValue = (object?)null
+                }
+            };
+            var localizationParameters = new object[]
+            {
+                new
+                {
+                    nameOnMethod = "cultureName",
+                    name = "cultureName",
+                    jsonName = "cultureName",
+                    type = "System.String",
+                    typeSimple = "string",
+                    isOptional = true,
+                    defaultValue = (object?)null,
+                    constraintTypes = Array.Empty<string>(),
+                    bindingSourceId = "Query"
+                }
+            };
+
+            return Results.Ok(new
+            {
+                modules = new Dictionary<string, object>
+                {
+                    ["app"] = new
+                    {
+                        rootPath = "app",
+                        remoteServiceName = "default",
+                        controllers = new Dictionary<string, object>
+                        {
+                            ["ErpCompatibility"] = new
+                            {
+                                controllerName = "ErpCompatibility",
+                                controllerGroupName = "ErpCompatibility",
+                                isRemoteService = true,
+                                isIntegrationService = false,
+                                apiVersion = "1.0",
+                                type = "Erp.Api.EndpointsAbp",
+                                interfaces = Array.Empty<object>(),
+                                actions = new Dictionary<string, object>
+                                {
+                                    ["GetApplicationConfiguration"] = Action("GetApplicationConfiguration", "GET", "api/abp/application-configuration"),
+                                    ["GetApplicationLocalization"] = Action("GetApplicationLocalization", "GET", "api/abp/application-localization", localizationParameters, localizationParametersOnMethod)
+                                }
+                            }
+                        }
+                    }
+                },
+                types = new Dictionary<string, object>()
+            });
+        });
+
         app.MapGet("/api/abp/application-configuration", (HttpContext ctx) =>
         {
             var culture = RequestedCulture(ctx);
