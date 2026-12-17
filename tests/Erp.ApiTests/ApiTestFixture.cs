@@ -81,7 +81,11 @@ public sealed class ApiTestFixture : WebApplicationFactory<Program>
             var enrollment = await enroll.Content.ReadFromJsonAsync<JsonElement>();
             var secret = enrollment.GetProperty("secret").GetString()!;
             var code = TotpHelper.ComputeCode(secret, DateTime.UtcNow);
-            await SendAsync(HttpMethod.Post, "/api/v1/auth/mfa/verify", new { code }, token);
+            var verify = await SendAsync(HttpMethod.Post, "/api/v1/auth/mfa/verify", new { code }, token);
+            verify.EnsureSuccessStatusCode();
+            // Verifying MFA rotates the security stamp, so obtain a fresh token.
+            var relogin = await LoginAsync("admin@erp.local", AdminPassword);
+            token = relogin.GetProperty("accessToken").GetString()!;
         }
         _platformToken = token;
         return token;
@@ -110,7 +114,7 @@ public sealed class ApiTestFixture : WebApplicationFactory<Program>
         {
             using var scope = CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
-            var user = db.Users.FirstOrDefault(u => u.NormalizedEmail == email.ToLowerInvariant());
+            var user = db.Users.FirstOrDefault(u => u.NormalizedEmail == email.ToUpperInvariant());
             if (user?.MfaSecretProtected is not null)
             {
                 var protector = scope.ServiceProvider.GetRequiredService<ISecretProtector>();
@@ -219,6 +223,11 @@ public sealed class ApiTestFixture : WebApplicationFactory<Program>
         var secret = enroll.GetProperty("secret").GetString()!;
         var codeValue = TotpHelper.ComputeCode(secret, DateTime.UtcNow);
         await PostJsonAsync("/api/v1/auth/mfa/verify", new { code = codeValue }, tenantToken);
+        // Verifying MFA rotates the security stamp; obtain a fresh tenant-scoped token.
+        var refreshedLogin = await LoginAsync(email, "OwnerPass!2026");
+        var refreshedUserToken = refreshedLogin.GetProperty("accessToken").GetString()!;
+        var refreshedSelected = await PostJsonAsync("/api/v1/auth/session/tenant", new { tenantId }, refreshedUserToken);
+        tenantToken = refreshedSelected.GetProperty("accessToken").GetString()!;
         return (tenantId, email, tenantToken);
     }
 

@@ -68,6 +68,24 @@ dotnet run --project src/Erp.Api --urls http://localhost:5080
 ```
 The API automatically applies EF Core migrations (including RLS) and idempotent seed data at startup.
 
+### Fresh database and demo seed (ABP conversion)
+
+The solution is hosted on **ABP Framework 10.7.1** (ABP modules, Autofac, multi-tenancy, permission definitions, and localization resources) while the existing `/api/v1` contracts remain the compatibility facade for the current Angular UI.
+
+To provision a clean database from scratch (drops the configured database first), run the ABP `Erp.DbMigrator` console application with the same connection/seed environment variables as the API:
+
+```powershell
+$env:ConnectionStrings__Default = "Server=localhost;Database=ErpNet;Trusted_Connection=True;TrustServerCertificate=True;Encrypt=False"
+$env:Seed__DemoTenant = "true"
+$env:Seed__AdminEmail = "admin@erp.local"
+$env:Seed__AdminPassword = "<bootstrap password>"
+$env:Seed__DemoEmail = "demo@erp.local"
+$env:Seed__DemoPassword = "<demo password>"
+dotnet run --project src/Erp.DbMigrator -- --recreate
+```
+
+Without `--recreate`, the migrator applies pending migrations and runs the idempotent demo seed. The seed creates deterministic `DEMO` and `DEMO2` demo tenants plus sample organization, workflow, numbering, webhook, job, configuration, email, entitlement, localization, and legal data. Never commit real secrets or the test-only MFA code to source; test MFA configuration stays server-environment-only and disabled by default.
+
 ### Run
 ```powershell
 # Option A: Docker Compose (SQL Server 2022 + API + Angular web)

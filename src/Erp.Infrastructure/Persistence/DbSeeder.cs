@@ -10,7 +10,12 @@ public static partial class DbSeeder
 {
     public static async Task SeedAsync(ErpDbContext db, IPasswordHasher hasher, IConfiguration config, CancellationToken ct = default)
     {
-        if (await db.Permissions.AnyAsync(ct)) { await EnsureErrorLocalizationAsync(db, ct); return; }
+        if (await db.Permissions.AnyAsync(ct))
+        {
+            await EnsureErrorLocalizationAsync(db, ct);
+            await SeedDemoDataAsync(db, hasher, config, ct);
+            return;
+        }
 
         var plans = new[]
         {
@@ -228,5 +233,6 @@ public static partial class DbSeeder
             }
         }
         await db.SaveChangesAsync(ct);
+        await SeedDemoDataAsync(db, hasher, config, ct);
     }
 }

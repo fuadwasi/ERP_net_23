@@ -15,6 +15,8 @@ public static class ServiceCollectionExtensions
             ?? configuration["ERPNET_DB_CONNECTION"]
             ?? configuration["Database:ConnectionString"]
             ?? "Server=localhost,1433;Database=ErpNet;User Id=sa;Password=CHANGE_ME;TrustServerCertificate=True;Encrypt=False";
+        services.AddScoped<TenantContext>();
+        services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantContext>());
         services.AddDbContext<ErpDbContext>((sp, options) =>
         {
             var tenantContext = sp.GetRequiredService<ITenantContext>();
@@ -128,16 +130,20 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
-    public static async Task InitializeErpDatabaseAsync(this IServiceProvider services)
+    public static async Task InitializeErpDatabaseAsync(this IServiceProvider services, bool recreate = false, CancellationToken ct = default)
     {
         using var scope = services.CreateScope();
         var tc = scope.ServiceProvider.GetRequiredService<ITenantContext>();
         tc.IsGlobalAccess = true;
         var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
-        await db.Database.MigrateAsync();
+        if (recreate)
+        {
+            await db.Database.EnsureDeletedAsync(ct);
+        }
+        await db.Database.MigrateAsync(ct);
         var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
         var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
-        await DbSeeder.SeedAsync(db, hasher, config);
+        await DbSeeder.SeedAsync(db, hasher, config, ct);
     }
 }
 

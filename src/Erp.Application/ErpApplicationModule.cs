@@ -1,0 +1,23 @@
+using Erp.Domain;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Volo.Abp.Application;
+using Volo.Abp.Authorization.Permissions;
+using Volo.Abp.Modularity;
+
+namespace Erp.Application;
+
+/// <summary>
+/// ABP application module exposing the existing ERP use-case services to the
+/// ABP module graph. Existing application services stay framework-agnostic
+/// and continue to be validated by the architecture tests.
+/// </summary>
+[DependsOn(typeof(AbpDddApplicationModule), typeof(ErpDomainModule))]
+public sealed class ErpApplicationModule : AbpModule
+{
+    public override void ConfigureServices(ServiceConfigurationContext context)
+    {
+        context.Services.Replace(
+            ServiceDescriptor.Scoped<IPermissionChecker, ErpPermissionChecker>());
+    }
+}

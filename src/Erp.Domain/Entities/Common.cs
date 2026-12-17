@@ -1,3 +1,5 @@
+using Volo.Abp.MultiTenancy;
+
 namespace Erp.Domain.Entities;
 
 public abstract class EntityBase
@@ -5,12 +7,17 @@ public abstract class EntityBase
     public Guid Id { get; set; } = Guid.NewGuid();
 }
 
-public abstract class TenantEntity : EntityBase
+public abstract class TenantEntity : EntityBase, IMultiTenant
 {
     public Guid TenantId { get; set; }
+
+    // ABP's IMultiTenant contract uses a nullable tenant id for host records.
+    // ERP tenant-owned rows always have a tenant id, so the explicit bridge
+    // maps an empty value back to Guid.Empty and keeps EF mapping unchanged.
+    Guid? IMultiTenant.TenantId => TenantId;
 }
 
-public abstract class TenantCatalogEntity : EntityBase
+public abstract class TenantCatalogEntity : EntityBase, IMultiTenant
 {
     public Guid? TenantId { get; set; }
 }

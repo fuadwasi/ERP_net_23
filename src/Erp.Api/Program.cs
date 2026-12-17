@@ -5,16 +5,17 @@ using Erp.Application;
 using Erp.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
+using Volo.Abp.Autofac;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddEnvironmentVariables();
+builder.Host.UseAutofac();
 
-builder.Services.AddScoped<TenantContext>();
-builder.Services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantContext>());
 builder.Services.AddScoped<ITokenService, JwtTokenService>();
 builder.Services.AddSingleton<ApiMetrics>();
-builder.Services.AddErpInfrastructure(builder.Configuration);
 builder.Services.AddOpenApi();
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
 {
@@ -64,7 +65,9 @@ builder.Services.AddRateLimiter(options =>
     };
 });
 
+await builder.AddApplicationAsync<ErpApiModule>();
 var app = builder.Build();
+await app.InitializeApplicationAsync();
 app.UseMiddleware<ApiExceptionMiddleware>();
 app.UseMiddleware<RequestObservabilityMiddleware>();
 app.UseMiddleware<SecurityHeadersMiddleware>();
