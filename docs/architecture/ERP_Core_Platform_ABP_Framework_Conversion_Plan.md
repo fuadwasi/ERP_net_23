@@ -20,6 +20,7 @@ Implemented in the current codebase as the first incremental ABP slice:
 - **Permissions and localization:** all existing permission codes are registered as ABP `PermissionDefinition`s; `ErpPermissionChecker` delegates to the existing authorization engine; `ErpResource` provides ABP localization resources in English and Bangla.
 - **ABP Angular core:** `@abp/ng.core` 10.7.1 is wired through `provideAbpCore` with the Angular environment configuration; the backend exposes `/api/abp/application-configuration` and `/api/abp/application-localization` compatibility endpoints. Playwright verifies ABP Angular core initializes from those endpoints while the existing UI remains on the compatibility route facade.
 - **ABP settings and features adapters:** `ErpSettingDefinitionProvider` + `ErpConfigurationSettingValueProvider` expose the effective-dated ERP configuration engine through ABP `ISettingProvider`; `ErpFeatureDefinitionProvider` + `ErpFeatureValueProvider` expose tenant module entitlements through ABP `IFeatureChecker`. Integration tests cover both catalogs and adapters.
+- **ABP background worker adapter:** `ErpEmailDispatchWorker` (`AsyncPeriodicBackgroundWorkerBase`) schedules the existing queue-only email dispatcher through ABP background workers; the SQL lease-safe `EmailDispatcher` remains authoritative for claiming, retries, suppression, dead-lettering, retention and metrics. Integration tests verify the dispatcher is managed by the ABP worker rather than a direct hosted service.
 - **EF Core and fresh database:** ABP EF Core SQL Server configuration is registered; a new `Erp.DbMigrator` ABP console application applies EF Core migrations and seeds deterministic demo data. `--recreate` drops the configured demo database first.
 - **Deterministic demo seed:** two demo tenants (`DEMO` and `DEMO2`), demo users/memberships/roles, organization units/positions/assignments, configuration sample, workflow, numbering sequence, disabled webhook/job samples, email capture provider, entitlements, localization, legal templates and a fresh audit-chain baseline.
 - **Regression evidence:** unit, architecture, API integration, and Angular unit/build checks pass; new tests cover ABP permission/localization resolution, the tenant bridge, and fresh demo seed content.
@@ -28,7 +29,7 @@ Still planned / incremental next steps:
 
 - Phase 10 full ABP Angular template/theme/proxy migration (`@abp/ng.theme.*`, ABP layout/routes, generated proxies) while the current Angular UI runs on the compatibility facade.
 - Full OpenIddict/ABP Identity migration and separate per-module ABP projects if/when the compatibility facade is retired.
-- ABP background-worker adapter for the existing queue-only email dispatcher and optional ABP audit contributor bridge (the existing hosted dispatcher and hash-chained audit remain authoritative).
+- Optional ABP audit contributor bridge (the existing hash-chained audit remains authoritative and must not be replaced or polluted).
 
 ---
 

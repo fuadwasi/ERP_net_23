@@ -113,6 +113,13 @@ public sealed class EmailDispatcher : BackgroundService, IEmailDispatcher
         _running = false;
     }
 
+    public void SetRunning(bool running)
+    {
+        _running = running;
+        _intervalSeconds = ResolveIntervalSeconds();
+        if (running) _lastHeartbeatUtc = DateTime.UtcNow;
+    }
+
     public async Task<DispatchResult> DispatchDueAsync(CancellationToken ct = default)
     {
         _intervalSeconds = ResolveIntervalSeconds();

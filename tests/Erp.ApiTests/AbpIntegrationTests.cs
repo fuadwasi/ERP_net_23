@@ -5,8 +5,10 @@ using Erp.Application;
 using Erp.Domain.Entities;
 using Erp.Domain.Localization;
 using Erp.Infrastructure.Persistence;
+using Erp.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Localization;
 using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.Features;
@@ -110,6 +112,14 @@ public class AbpIntegrationTests
         var checker = scope.ServiceProvider.GetRequiredService<IFeatureChecker>();
         Assert.True(await checker.IsEnabledAsync("module:core.identity"));
         Assert.False(await checker.IsEnabledAsync(ErpFeatures.HrEmployees));
+    }
+
+    [Fact]
+    public void Abp_WhenHostStarted_EmailDispatcherIsManagedByAbpBackgroundWorker()
+    {
+        var hostedServices = _fx.Services.GetServices<IHostedService>().ToList();
+        Assert.DoesNotContain(hostedServices, service => service is EmailDispatcher);
+        Assert.True(_fx.Dispatcher.GetState().IsRunning);
     }
 
     [Fact]

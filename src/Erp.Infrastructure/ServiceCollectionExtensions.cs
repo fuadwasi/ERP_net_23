@@ -38,7 +38,6 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IEmailProviderAdapter, CaptureEmailProviderAdapter>();
         services.AddSingleton<EmailDispatcher>();
         services.AddSingleton<IEmailDispatcher>(sp => sp.GetRequiredService<EmailDispatcher>());
-        services.AddHostedService(sp => sp.GetRequiredService<EmailDispatcher>());
         services.AddSingleton<ILocaleFormatter, LocaleFormatter>();
         services.AddSingleton<IDocumentStorage, LocalDocumentStorage>();
         services.AddSingleton<IImportExportCodec, ImportExportCodec>();

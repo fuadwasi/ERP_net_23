@@ -1,5 +1,7 @@
 using Erp.Application;
 using Microsoft.Extensions.DependencyInjection;
+using Volo.Abp;
+using Volo.Abp.BackgroundWorkers;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.SqlServer;
 using Volo.Abp.Modularity;
@@ -13,6 +15,7 @@ namespace Erp.Infrastructure;
 /// </summary>
 [DependsOn(
     typeof(AbpEntityFrameworkCoreSqlServerModule),
+    typeof(AbpBackgroundWorkersModule),
     typeof(ErpApplicationModule))]
 public sealed class ErpInfrastructureModule : AbpModule
 {
@@ -25,5 +28,10 @@ public sealed class ErpInfrastructureModule : AbpModule
         {
             options.UseSqlServer();
         });
+    }
+
+    public override async Task OnApplicationInitializationAsync(ApplicationInitializationContext context)
+    {
+        await context.AddBackgroundWorkerAsync<ErpEmailDispatchWorker>();
     }
 }
