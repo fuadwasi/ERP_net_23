@@ -47,12 +47,12 @@ public static class EndpointsCore
             });
         });
 
-        var tenants = app.MapGroup("/api/v1");
+        var tenants = app.MapGroup("/api/app");
         tenants.MapPost("/tenants", async (RegisterTenantRequest req, HttpContext ctx, TenantService svc, ITenantContext tc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.TenantsManage);
             var tenant = await svc.RegisterAsync(req.Code, req.Name, req.LegalName ?? req.Name, req.RegistrationDetails, req.Domain, tc.UserId, ct);
-            return Results.Created($"/api/v1/tenants/{tenant.Id}", tenant);
+            return Results.Created($"/api/app/tenants/{tenant.Id}", tenant);
         });
         tenants.MapGet("/platform/tenants", async (HttpContext ctx, TenantService svc, CancellationToken ct) =>
         {
@@ -126,7 +126,7 @@ public static class EndpointsCore
             return Results.Ok(new { deleted = true });
         });
 
-        var users = app.MapGroup("/api/v1");
+        var users = app.MapGroup("/api/app");
         users.MapGet("/users", async (HttpContext ctx, AccountService svc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.UsersRead);
@@ -172,7 +172,7 @@ public static class EndpointsCore
             return Results.Ok(SafeUser(user));
         });
 
-        var support = app.MapGroup("/api/v1");
+        var support = app.MapGroup("/api/app");
         support.MapPost("/platform/support-access/grants", async (SupportGrantRequest req, HttpContext ctx, SupportAccessService svc, ITenantContext tc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.TenantsManage);

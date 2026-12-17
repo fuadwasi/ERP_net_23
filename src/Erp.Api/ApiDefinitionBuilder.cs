@@ -240,11 +240,18 @@ public static partial class ApiDefinitionBuilder
         if (path.StartsWith("/api/v1/auth", StringComparison.Ordinal)) return "Auth";
         if (path.StartsWith("/api/v1/platform/tenants", StringComparison.Ordinal)
             || path.StartsWith("/api/v1/platform/audit", StringComparison.Ordinal)
-            || path.StartsWith("/api/v1/tenants", StringComparison.Ordinal)) return "Tenants";
+            || path.StartsWith("/api/v1/tenants", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/platform/tenants", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/platform/audit", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/tenants", StringComparison.Ordinal)) return "Tenants";
         if (path.StartsWith("/api/v1/platform/support-access", StringComparison.Ordinal)
-            || path.StartsWith("/api/v1/support-access", StringComparison.Ordinal)) return "SupportAccess";
+            || path.StartsWith("/api/v1/support-access", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/platform/support-access", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/support-access", StringComparison.Ordinal)) return "SupportAccess";
         if (path.StartsWith("/api/v1/users", StringComparison.Ordinal)
-            || path.StartsWith("/api/v1/invitations", StringComparison.Ordinal)) return "Users";
+            || path.StartsWith("/api/v1/invitations", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/users", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/invitations", StringComparison.Ordinal)) return "Users";
         if (path.StartsWith("/api/v1/org", StringComparison.Ordinal)
             || path.StartsWith("/api/app/org", StringComparison.Ordinal)) return "Organization";
         if (path.StartsWith("/api/v1/roles", StringComparison.Ordinal)

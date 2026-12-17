@@ -12,7 +12,7 @@ export class SupportAccessService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/support-access/grants',
+        url: '/api/app/support-access/grants',
       },
       { apiName: this.apiName, ...config },
     );
@@ -21,7 +21,7 @@ export class SupportAccessService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/platform/support-access/grants',
+        url: '/api/app/platform/support-access/grants',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -35,7 +35,7 @@ export class SupportAccessService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/platform/support-access/grants/${id}/assume`,
+        url: `/api/app/platform/support-access/grants/${id}/assume`,
         params: { tenantId },
       },
       { apiName: this.apiName, ...config },
@@ -45,7 +45,7 @@ export class SupportAccessService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/support-access/grants/${id}/approve`,
+        url: `/api/app/support-access/grants/${id}/approve`,
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -55,7 +55,7 @@ export class SupportAccessService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/support-access/grants/${id}/assume`,
+        url: `/api/app/support-access/grants/${id}/assume`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -64,7 +64,7 @@ export class SupportAccessService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/support-access/grants/${id}/revoke`,
+        url: `/api/app/support-access/grants/${id}/revoke`,
         body: req,
       },
       { apiName: this.apiName, ...config },

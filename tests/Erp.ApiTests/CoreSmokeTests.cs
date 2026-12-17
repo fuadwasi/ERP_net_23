@@ -60,9 +60,9 @@ public class CoreSmokeTests
     {
         var platform = await _fx.GetPlatformTokenAsync();
         var code = "BD" + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
-        var created = await _fx.PostJsonAsync("/api/v1/tenants", new { code, name = "Bengal Test Ltd", legalName = "Bengal Test Limited", registrationDetails = "RJSC-123", domain = $"{code.ToLowerInvariant()}.example.test" }, platform);
+        var created = await _fx.PostJsonAsync("/api/app/tenants", new { code, name = "Bengal Test Ltd", legalName = "Bengal Test Limited", registrationDetails = "RJSC-123", domain = $"{code.ToLowerInvariant()}.example.test" }, platform);
         var tenantId = created.GetProperty("id").GetString()!;
-        var provisioned = await _fx.PostJsonAsync($"/api/v1/tenants/{tenantId}/provision", new { planCode = "Standard", ownerEmail = $"owner-{code.ToLowerInvariant()}@example.test", ownerName = "Owner", legalCategory = "Garments", requiredDocuments = new[] { "Trade License", "TIN" }, locale = "bn-BD" }, platform);
+        var provisioned = await _fx.PostJsonAsync($"/api/app/tenants/{tenantId}/provision", new { planCode = "Standard", ownerEmail = $"owner-{code.ToLowerInvariant()}@example.test", ownerName = "Owner", legalCategory = "Garments", requiredDocuments = new[] { "Trade License", "TIN" }, locale = "bn-BD" }, platform);
         var tenant = provisioned.GetProperty("tenant");
         Assert.Equal("Active", tenant.GetProperty("status").GetString());
         Assert.Equal("BD", tenant.GetProperty("country").GetString());
@@ -75,7 +75,7 @@ public class CoreSmokeTests
         Assert.False(string.IsNullOrWhiteSpace(captured.Subject));
         // accept invitation using token from queued/captured email
         var token = ApiTestFixture.ExtractToken(captured.Text);
-        var accept = await _fx.SendAsync(HttpMethod.Post, "/api/v1/invitations/accept", new { token, displayName = "Owner", password = "OwnerPass!2026" });
+        var accept = await _fx.SendAsync(HttpMethod.Post, "/api/app/invitations/accept", new { token, displayName = "Owner", password = "OwnerPass!2026" });
         Assert.Equal(HttpStatusCode.OK, accept.StatusCode);
     }
 
@@ -85,19 +85,19 @@ public class CoreSmokeTests
         var platform = await _fx.GetPlatformTokenAsync();
         var code = "MF" + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
         var email = $"owner-{code.ToLowerInvariant()}@example.test";
-        var created = await _fx.PostJsonAsync("/api/v1/tenants", new { code, name = "MFA Co", legalName = "MFA Co Ltd" }, platform);
+        var created = await _fx.PostJsonAsync("/api/app/tenants", new { code, name = "MFA Co", legalName = "MFA Co Ltd" }, platform);
         var tenantId = created.GetProperty("id").GetString()!;
-        await _fx.PostJsonAsync($"/api/v1/tenants/{tenantId}/provision", new { planCode = "Standard", ownerEmail = email, ownerName = "Owner" }, platform);
+        await _fx.PostJsonAsync($"/api/app/tenants/{tenantId}/provision", new { planCode = "Standard", ownerEmail = email, ownerName = "Owner" }, platform);
         var captured = await _fx.WaitForCapturedAsync(email);
         var token = ApiTestFixture.ExtractToken(captured.Text);
-        var accept = await _fx.SendAsync(HttpMethod.Post, "/api/v1/invitations/accept", new { token, displayName = "Owner", password = "OwnerPass!2026" });
+        var accept = await _fx.SendAsync(HttpMethod.Post, "/api/app/invitations/accept", new { token, displayName = "Owner", password = "OwnerPass!2026" });
         Assert.Equal(HttpStatusCode.OK, accept.StatusCode);
         var login = await _fx.LoginAsync(email, "OwnerPass!2026");
         var userToken = login.GetProperty("accessToken").GetString()!;
         var memberships = await _fx.GetJsonAsync("/connect/memberships", userToken);
         var selected = await _fx.PostJsonAsync("/connect/session/tenant", new { tenantId }, userToken);
         var tenantToken = selected.GetProperty("accessToken").GetString()!;
-        var users = await _fx.SendAsync(HttpMethod.Get, "/api/v1/users", null, tenantToken);
+        var users = await _fx.SendAsync(HttpMethod.Get, "/api/app/users", null, tenantToken);
         Assert.Equal(HttpStatusCode.Forbidden, users.StatusCode);
         var body = JsonSerializer.Deserialize<JsonElement>(await users.Content.ReadAsStringAsync());
         Assert.Equal(ErrorCodes.MfaRequired, body.GetProperty("code").GetString());
@@ -107,10 +107,10 @@ public class CoreSmokeTests
     public async Task Demo_WhenSignedIn_CanReadDashboardData()
     {
         var demo = await _fx.GetDemoTokenAsync();
-        var usage = await _fx.GetJsonAsync("/api/v1/tenants/current/usage", demo);
+        var usage = await _fx.GetJsonAsync("/api/app/tenants/current/usage", demo);
         Assert.Equal("DEMO", usage.GetProperty("tenantCode").GetString());
         Assert.Equal("BDT", usage.GetProperty("currency").GetString());
-        var users = await _fx.GetJsonAsync("/api/v1/users", demo);
+        var users = await _fx.GetJsonAsync("/api/app/users", demo);
         Assert.True(users.GetArrayLength() >= 1);
     }
 }

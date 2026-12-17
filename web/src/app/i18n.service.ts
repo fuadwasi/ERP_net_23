@@ -215,7 +215,7 @@ export class I18nService {
     const token = localStorage.getItem('erp.token');
     if (!token) return;
     try {
-      await fetch('/api/v1/users/me/preferences', {
+      await fetch('/api/app/users/me/preferences', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

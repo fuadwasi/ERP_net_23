@@ -12,7 +12,7 @@ export class TenantsService {
     this.restService.request<any, any>(
       {
         method: 'DELETE',
-        url: `/api/v1/tenants/current/legal-document-requirements/${id}`,
+        url: `/api/app/tenants/current/legal-document-requirements/${id}`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -21,7 +21,7 @@ export class TenantsService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/platform/audit',
+        url: '/api/app/platform/audit',
         params: { limit },
       },
       { apiName: this.apiName, ...config },
@@ -31,7 +31,7 @@ export class TenantsService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/platform/tenants',
+        url: '/api/app/platform/tenants',
       },
       { apiName: this.apiName, ...config },
     );
@@ -40,7 +40,7 @@ export class TenantsService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: `/api/v1/platform/tenants/${id}/usage`,
+        url: `/api/app/platform/tenants/${id}/usage`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -49,7 +49,7 @@ export class TenantsService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/tenants/current/legal-document-requirements',
+        url: '/api/app/tenants/current/legal-document-requirements',
       },
       { apiName: this.apiName, ...config },
     );
@@ -58,7 +58,7 @@ export class TenantsService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/tenants/current/usage',
+        url: '/api/app/tenants/current/usage',
       },
       { apiName: this.apiName, ...config },
     );
@@ -67,7 +67,7 @@ export class TenantsService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/tenants',
+        url: '/api/app/tenants',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -77,7 +77,7 @@ export class TenantsService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/tenants/${id}/domains`,
+        url: `/api/app/tenants/${id}/domains`,
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -87,7 +87,7 @@ export class TenantsService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/tenants/${id}/provision`,
+        url: `/api/app/tenants/${id}/provision`,
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -97,7 +97,7 @@ export class TenantsService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/tenants/${id}/reactivate`,
+        url: `/api/app/tenants/${id}/reactivate`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -106,7 +106,7 @@ export class TenantsService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/tenants/${id}/retire`,
+        url: `/api/app/tenants/${id}/retire`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -115,7 +115,7 @@ export class TenantsService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/tenants/${id}/suspend`,
+        url: `/api/app/tenants/${id}/suspend`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -124,7 +124,7 @@ export class TenantsService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/tenants/current/legal-document-requirements',
+        url: '/api/app/tenants/current/legal-document-requirements',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -138,7 +138,7 @@ export class TenantsService {
     this.restService.request<any, any>(
       {
         method: 'PUT',
-        url: `/api/v1/tenants/current/legal-document-requirements/${id}`,
+        url: `/api/app/tenants/current/legal-document-requirements/${id}`,
         body: req,
       },
       { apiName: this.apiName, ...config },

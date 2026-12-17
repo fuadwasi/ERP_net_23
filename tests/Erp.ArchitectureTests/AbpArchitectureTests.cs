@@ -214,6 +214,7 @@ public class AbpArchitectureTests
     {
         var endpointsOps = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Erp.Api", "EndpointsOps.cs"));
         var endpointsCore = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Erp.Api", "EndpointsOrgAuthConfig.cs"));
+        var endpointsApiCore = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Erp.Api", "EndpointsCore.cs"));
         Assert.Contains("/api/app/workflow", endpointsOps);
         Assert.Contains("/api/app/numbering", endpointsOps);
         Assert.Contains("/api/app/jobs", endpointsOps);
@@ -229,6 +230,8 @@ public class AbpArchitectureTests
         Assert.Contains("/api/app/secrets", endpointsCore);
         Assert.Contains("MapGroup(\"/api/app\")", endpointsCore);
         Assert.DoesNotContain("/api/v1", endpointsCore);
+        Assert.Contains("MapGroup(\"/api/app\")", endpointsApiCore);
+        Assert.DoesNotContain("/api/v1", endpointsApiCore);
         foreach (var retired in new[]
         {
             "/api/v1/config", "/api/v1/secrets", "/api/v1/workflow", "/api/v1/numbering", "/api/v1/jobs",
@@ -236,11 +239,14 @@ public class AbpArchitectureTests
             "/api/v1/data-access-policies", "/api/v1/audit", "/api/v1/modules", "/api/v1/retention",
             "/api/v1/documents", "/api/v1/imports", "/api/v1/exports", "/api/v1/api-clients",
             "/api/v1/webhook-subscriptions", "/api/v1/entitlements", "/api/v1/search", "/api/v1/notifications",
-            "/api/v1/email", "/api/v1/email-queue", "/api/v1/communications", "/api/v1/localization", "/api/v1/legal"
+            "/api/v1/email", "/api/v1/email-queue", "/api/v1/communications", "/api/v1/localization", "/api/v1/legal",
+            "/api/v1/tenants", "/api/v1/platform/tenants", "/api/v1/platform/audit", "/api/v1/users",
+            "/api/v1/invitations", "/api/v1/support-access", "/api/v1/platform/support-access"
         })
         {
             Assert.DoesNotContain(retired, endpointsOps);
             Assert.DoesNotContain(retired, endpointsCore);
+            Assert.DoesNotContain(retired, endpointsApiCore);
         }
         var proxyDir = Path.Combine(RepoRoot(), "web", "src", "app", "proxy", "api");
         foreach (var (file, route) in new[]
@@ -259,7 +265,10 @@ public class AbpArchitectureTests
             ("integrations.service.ts", "/api/app/api-clients"),
             ("communication.service.ts", "/api/app/email-queue"),
             ("localization.service.ts", "/api/app/localization"),
-            ("legal.service.ts", "/api/app/legal")
+            ("legal.service.ts", "/api/app/legal"),
+            ("tenants.service.ts", "/api/app/tenants"),
+            ("users.service.ts", "/api/app/users"),
+            ("support-access.service.ts", "/api/app/support-access")
         })
         {
             var text = File.ReadAllText(Path.Combine(proxyDir, file));
@@ -268,7 +277,11 @@ public class AbpArchitectureTests
         }
         var i18n = File.ReadAllText(Path.Combine(RepoRoot(), "web", "src", "app", "i18n.service.ts"));
         Assert.Contains("/api/app/localization/resources", i18n);
-        Assert.DoesNotContain("/api/v1/localization", i18n);
+        Assert.Contains("/api/app/users/me/preferences", i18n);
+        Assert.DoesNotContain("/api/v1", i18n);
+        var apiService = File.ReadAllText(Path.Combine(RepoRoot(), "web", "src", "app", "api.service.ts"));
+        Assert.Contains("/api/app", apiService);
+        Assert.DoesNotContain("/api/v1", apiService);
     }
 
     [Fact]

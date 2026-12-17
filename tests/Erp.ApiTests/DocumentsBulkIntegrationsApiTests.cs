@@ -134,7 +134,7 @@ public class DocumentsBulkIntegrationsApiTests
         Assert.False(ent.GetProperty("isEnabled").GetBoolean());
         var entitlements = await _fx.GetJsonAsync("/api/app/entitlements", demo);
         Assert.Contains(entitlements.EnumerateArray(), e => e.GetProperty("featureKey").GetString() == "module:hr.employees" && !e.GetProperty("isEnabled").GetBoolean());
-        var usage = await _fx.GetJsonAsync("/api/v1/tenants/current/usage", demo);
+        var usage = await _fx.GetJsonAsync("/api/app/tenants/current/usage", demo);
         var tenantId = usage.GetProperty("tenantId").GetString()!;
         // notification for demo user? get demo user id via login
         var demoLogin = await _fx.LoginAsync("demo@erp.local", ApiTestFixture.DemoPassword);
@@ -192,7 +192,7 @@ public class DocumentsBulkIntegrationsApiTests
         Assert.Equal(1, result.GetProperty("validRows").GetInt32());
         Assert.Equal(1, result.GetProperty("errorRows").GetInt32());
         Assert.Equal(0, result.GetProperty("committedRows").GetInt32());
-        var users = await _fx.GetJsonAsync("/api/v1/users", demo);
+        var users = await _fx.GetJsonAsync("/api/app/users", demo);
         Assert.DoesNotContain(users.EnumerateArray(), u => u.GetProperty("email").GetString() == $"bulk-dry-{unique}@example.test");
         var err = await _fx.SendAsync(HttpMethod.Get, $"/api/app/imports/{batchId}/errors?locale=bn-BD", null, demo);
         Assert.Equal(HttpStatusCode.OK, err.StatusCode);
@@ -220,7 +220,7 @@ public class DocumentsBulkIntegrationsApiTests
         var partialBody = JsonSerializer.Deserialize<JsonElement>(await partial.Content.ReadAsStringAsync());
         Assert.Equal(1, partialBody.GetProperty("committedRows").GetInt32());
         Assert.Equal(1, partialBody.GetProperty("errorRows").GetInt32());
-        var users = await _fx.GetJsonAsync("/api/v1/users", demo);
+        var users = await _fx.GetJsonAsync("/api/app/users", demo);
         Assert.Contains(users.EnumerateArray(), u => u.GetProperty("email").GetString() == $"bulk-ok-{unique}@example.test" && u.GetProperty("displayName").GetString() == "হাসান আহমেদ");
         var unique2 = Guid.NewGuid().ToString("N")[..6];
         var allOrNothingCsv = "email,employeeId,displayName\n" +
@@ -230,7 +230,7 @@ public class DocumentsBulkIntegrationsApiTests
         var allBody = JsonSerializer.Deserialize<JsonElement>(await allOrNothing.Content.ReadAsStringAsync());
         Assert.Equal(0, allBody.GetProperty("committedRows").GetInt32());
         Assert.Equal("Failed", allBody.GetProperty("status").GetString());
-        var users2 = await _fx.GetJsonAsync("/api/v1/users", demo);
+        var users2 = await _fx.GetJsonAsync("/api/app/users", demo);
         Assert.DoesNotContain(users2.EnumerateArray(), u => u.GetProperty("email").GetString() == $"bulk-atomic-{unique2}@example.test");
     }
 

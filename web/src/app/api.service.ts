@@ -201,7 +201,7 @@ export class ApiService {
   async download(path: string): Promise<Blob> {
     const headers: Record<string, string> = {};
     if (this.token()) headers['Authorization'] = `Bearer ${this.token()}`;
-    const response = await fetch(`/api/v1${path}`, { headers });
+    const response = await fetch(`/api/app${path}`, { headers });
     if (!response.ok) {
       if (response.status === 401) this.handleUnauthorized();
       throw new Error(`HTTP_${response.status}`);
@@ -210,7 +210,7 @@ export class ApiService {
   }
 
   async request<T>(path: string, init: RequestInit = {}, authenticated = true): Promise<T> {
-    return this.fetchJson<T>(`/api/v1${path}`, init, authenticated);
+    return this.fetchJson<T>(`/api/app${path}`, init, authenticated);
   }
 
   private async requestRoot<T>(path: string, init: RequestInit = {}, authenticated = true): Promise<T> {

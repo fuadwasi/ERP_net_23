@@ -24,15 +24,15 @@ public class CoverageApiTests
         var email = $"managed-{Guid.NewGuid():N}@example.test";
         var roles = await _fx.GetJsonAsync("/api/app/roles", demo);
         var employeeRole = roles.EnumerateArray().First(r => r.GetProperty("code").GetString() == "Employee").GetProperty("id").GetString()!;
-        var invitation = await _fx.PostJsonAsync("/api/v1/invitations", new { email, roleId = employeeRole, dataScope = "Own" }, demo);
+        var invitation = await _fx.PostJsonAsync("/api/app/invitations", new { email, roleId = employeeRole, dataScope = "Own" }, demo);
         var invitationId = invitation.GetProperty("id").GetString()!;
         var resendSince = DateTime.UtcNow;
-        var resend = await _fx.PostJsonAsync($"/api/v1/invitations/{invitationId}/resend", new { }, demo);
+        var resend = await _fx.PostJsonAsync($"/api/app/invitations/{invitationId}/resend", new { }, demo);
         Assert.Equal("Pending", resend.GetProperty("status").GetString());
         // accept latest invitation token
         var captured = await _fx.WaitForCapturedAfterAsync(email, resendSince);
         var token = ApiTestFixture.ExtractToken(captured.Text);
-        var accept = await _fx.SendAsync(HttpMethod.Post, "/api/v1/invitations/accept", new { token, displayName = "Managed User", password = "ManagedPass!2026", preferredLanguage = "en" });
+        var accept = await _fx.SendAsync(HttpMethod.Post, "/api/app/invitations/accept", new { token, displayName = "Managed User", password = "ManagedPass!2026", preferredLanguage = "en" });
         Assert.Equal(HttpStatusCode.OK, accept.StatusCode);
         var acceptBody = JsonSerializer.Deserialize<JsonElement>(await accept.Content.ReadAsStringAsync());
         var userId = acceptBody.GetProperty("user").GetProperty("id").GetString()!;
@@ -50,15 +50,15 @@ public class CoverageApiTests
         // preferences self-service
         var login3 = await _fx.PostJsonAsync("/connect/token", new { identifier = email, password = "ManagedPass!2026" });
         var userToken3 = login3.GetProperty("accessToken").GetString()!;
-        var prefs = await _fx.PutJsonAsync("/api/v1/users/me/preferences", new { language = "bn-BD" }, userToken3);
+        var prefs = await _fx.PutJsonAsync("/api/app/users/me/preferences", new { language = "bn-BD" }, userToken3);
         Assert.Equal("bn-BD", prefs.GetProperty("preferredLanguage").GetString());
-        var suspend = await _fx.PostJsonAsync($"/api/v1/users/{userId}/suspend", new { reason = "review" }, demo);
+        var suspend = await _fx.PostJsonAsync($"/api/app/users/{userId}/suspend", new { reason = "review" }, demo);
         Assert.Equal("TemporarilySuspended", suspend.GetProperty("status").GetString());
-        var reactivate = await _fx.PostJsonAsync($"/api/v1/users/{userId}/reactivate", new { reason = "clear" }, demo);
+        var reactivate = await _fx.PostJsonAsync($"/api/app/users/{userId}/reactivate", new { reason = "clear" }, demo);
         Assert.Equal("Active", reactivate.GetProperty("status").GetString());
-        var terminate = await _fx.PostJsonAsync($"/api/v1/users/{userId}/terminate", new { reason = "exit" }, demo);
+        var terminate = await _fx.PostJsonAsync($"/api/app/users/{userId}/terminate", new { reason = "exit" }, demo);
         Assert.Equal("Terminated", terminate.GetProperty("status").GetString());
-        var terminateAgain = await _fx.SendAsync(HttpMethod.Post, $"/api/v1/users/{userId}/terminate", new { reason = "again" }, demo);
+        var terminateAgain = await _fx.SendAsync(HttpMethod.Post, $"/api/app/users/{userId}/terminate", new { reason = "again" }, demo);
         Assert.Equal(HttpStatusCode.Conflict, terminateAgain.StatusCode);
     }
 
@@ -221,9 +221,9 @@ public class CoverageApiTests
         var platform = await _fx.GetPlatformTokenAsync();
         var (tenantId, _, _) = await _fx.ProvisionTenantAsync("DOM");
         var domain = $"dom-{Guid.NewGuid().ToString("N")[..8]}.example.test";
-        var added = await _fx.PostJsonAsync($"/api/v1/tenants/{tenantId}/domains", new { domain }, platform);
+        var added = await _fx.PostJsonAsync($"/api/app/tenants/{tenantId}/domains", new { domain }, platform);
         Assert.Equal(domain, added.GetProperty("domain").GetString());
-        var retired = await _fx.PostJsonAsync($"/api/v1/tenants/{tenantId}/retire", new { }, platform);
+        var retired = await _fx.PostJsonAsync($"/api/app/tenants/{tenantId}/retire", new { }, platform);
         Assert.Equal("Retired", retired.GetProperty("status").GetString());
     }
 
@@ -233,12 +233,12 @@ public class CoverageApiTests
         var demo = await _fx.GetDemoTokenAsync();
         var login = await _fx.PostJsonAsync("/connect/token", new { identifier = "demo@erp.local", password = ApiTestFixture.DemoPassword });
         var userId = login.GetProperty("user").GetProperty("id").GetString()!;
-        var updated = await _fx.PutJsonAsync("/api/v1/users/me/preferences", new { language = "bn-BD" }, demo);
+        var updated = await _fx.PutJsonAsync("/api/app/users/me/preferences", new { language = "bn-BD" }, demo);
         Assert.Equal("bn-BD", updated.GetProperty("preferredLanguage").GetString());
         Assert.Equal(userId, updated.GetProperty("id").GetString());
-        var reset = await _fx.PutJsonAsync("/api/v1/users/me/preferences", new { language = "en" }, demo);
+        var reset = await _fx.PutJsonAsync("/api/app/users/me/preferences", new { language = "en" }, demo);
         Assert.Equal("en", reset.GetProperty("preferredLanguage").GetString());
-        var invalid = await _fx.SendAsync(HttpMethod.Put, "/api/v1/users/me/preferences", new { language = "fr-FR" }, demo);
+        var invalid = await _fx.SendAsync(HttpMethod.Put, "/api/app/users/me/preferences", new { language = "fr-FR" }, demo);
         Assert.Equal(422, (int)invalid.StatusCode);
     }
 
@@ -261,7 +261,7 @@ public class CoverageApiTests
     public async Task BulkImport_WhenCancelBeforeProcessing_CancelsBatch()
     {
         var demo = await _fx.GetDemoTokenAsync();
-        var usage = await _fx.GetJsonAsync("/api/v1/tenants/current/usage", demo);
+        var usage = await _fx.GetJsonAsync("/api/app/tenants/current/usage", demo);
         var tenantId = Guid.Parse(usage.GetProperty("tenantId").GetString()!);
         Guid batchId;
         using (var scope = _fx.CreateScope())

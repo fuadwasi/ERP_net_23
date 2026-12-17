@@ -206,7 +206,7 @@ public sealed class TenantContextMiddleware
         tc.CorrelationId = context.Items["CorrelationId"]?.ToString() ?? Guid.NewGuid().ToString("N");
         var path = (context.Request.Path.Value ?? string.Empty).ToLowerInvariant();
         var isAuthenticated = context.User.Identity?.IsAuthenticated == true;
-        var publicAuthPath = path is "/connect/token" or "/connect/revocation" or "/connect/recovery/request" or "/connect/recovery/confirm" or "/api/v1/invitations/accept" or "/api/app/api-clients/authenticate";
+        var publicAuthPath = path is "/connect/token" or "/connect/revocation" or "/connect/recovery/request" or "/connect/recovery/confirm" or "/api/app/invitations/accept" or "/api/app/api-clients/authenticate";
         if (!isAuthenticated && publicAuthPath)
         {
             // Anonymous credential/token resolution is explicitly bounded to these public flows and
@@ -252,7 +252,7 @@ public sealed class TenantContextMiddleware
                         return;
                     }
                 }
-                if (!tc.TenantId.HasValue && (path is "/connect/memberships" or "/connect/session/tenant" or "/connect/logout" or "/connect/userinfo" or "/api/v1/users/me/preferences" || path.StartsWith("/connect/sessions") || path.StartsWith("/connect/mfa")))
+                if (!tc.TenantId.HasValue && (path is "/connect/memberships" or "/connect/session/tenant" or "/connect/logout" or "/connect/userinfo" or "/api/app/users/me/preferences" || path.StartsWith("/connect/sessions") || path.StartsWith("/connect/mfa")))
                 {
                     // Pre-tenant self-service auth/profile endpoints operate on the authenticated user's own account only.
                     tc.IsGlobalAccess = true;
@@ -294,8 +294,8 @@ public sealed class EntitlementGateMiddleware
         ("/api/app/email", "module:core.communication"),
         ("/api/app/localization", "module:core.localization"),
         ("/api/app/workflow", "module:core.workflow"),
-        ("/api/v1/users", "module:core.identity"),
-        ("/api/v1/invitations", "module:core.identity")
+        ("/api/app/users", "module:core.identity"),
+        ("/api/app/invitations", "module:core.identity")
     };
     public EntitlementGateMiddleware(RequestDelegate next) { _next = next; }
 

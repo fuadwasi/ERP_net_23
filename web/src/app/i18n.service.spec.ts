@@ -51,7 +51,7 @@ describe('I18nService', () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(fetchMock).toHaveBeenCalledWith(
-      '/api/v1/users/me/preferences',
+      '/api/app/users/me/preferences',
       expect.objectContaining({ method: 'PUT', body: JSON.stringify({ language: 'bn-BD' }) }),
     );
     vi.unstubAllGlobals();

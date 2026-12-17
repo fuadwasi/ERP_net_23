@@ -168,12 +168,12 @@ public sealed class ApiTestFixture : WebApplicationFactory<Program>
         var demo = await GetDemoTokenAsync();
         var roles = await GetJsonAsync("/api/app/roles", demo);
         var roleId = roles.EnumerateArray().First(r => r.GetProperty("code").GetString() == roleCode).GetProperty("id").GetString()!;
-        var created = await PostJsonAsync("/api/v1/invitations", new { email, roleId, dataScope = "AllTenant" }, demo);
+        var created = await PostJsonAsync("/api/app/invitations", new { email, roleId, dataScope = "AllTenant" }, demo);
         var invitationId = created.GetProperty("id").GetString()!;
         // capture token
         var captured = await WaitForCapturedAsync(email);
         var rawToken = ExtractToken(captured.Text);
-        var accept = await SendAsync(HttpMethod.Post, "/api/v1/invitations/accept", new { token = rawToken, displayName = email.Split('@')[0], password, preferredLanguage = "en" });
+        var accept = await SendAsync(HttpMethod.Post, "/api/app/invitations/accept", new { token = rawToken, displayName = email.Split('@')[0], password, preferredLanguage = "en" });
         var acceptText = await accept.Content.ReadAsStringAsync();
         if (!accept.IsSuccessStatusCode) throw new InvalidOperationException($"Accept failed {accept.StatusCode}: {acceptText}");
         return invitationId;
@@ -208,12 +208,12 @@ public sealed class ApiTestFixture : WebApplicationFactory<Program>
         var platform = await GetPlatformTokenAsync();
         var code = codePrefix + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
         var email = $"owner-{code.ToLowerInvariant()}@example.test";
-        var created = await PostJsonAsync("/api/v1/tenants", new { code, name = code + " Ltd", legalName = code + " Limited" }, platform);
+        var created = await PostJsonAsync("/api/app/tenants", new { code, name = code + " Ltd", legalName = code + " Limited" }, platform);
         var tenantId = created.GetProperty("id").GetString()!;
-        await PostJsonAsync($"/api/v1/tenants/{tenantId}/provision", new { planCode = "Standard", ownerEmail = email, ownerName = "Owner " + code }, platform);
+        await PostJsonAsync($"/api/app/tenants/{tenantId}/provision", new { planCode = "Standard", ownerEmail = email, ownerName = "Owner " + code }, platform);
         var captured = await WaitForCapturedAsync(email);
         var token = ExtractToken(captured.Text);
-        var accept = await SendAsync(HttpMethod.Post, "/api/v1/invitations/accept", new { token, displayName = "Owner " + code, password = "OwnerPass!2026" });
+        var accept = await SendAsync(HttpMethod.Post, "/api/app/invitations/accept", new { token, displayName = "Owner " + code, password = "OwnerPass!2026" });
         if (!accept.IsSuccessStatusCode) throw new InvalidOperationException("Accept failed: " + await accept.Content.ReadAsStringAsync());
         var login = await LoginAsync(email, "OwnerPass!2026");
         var userToken = login.GetProperty("accessToken").GetString()!;
@@ -236,10 +236,10 @@ public sealed class ApiTestFixture : WebApplicationFactory<Program>
         var demo = await GetDemoTokenAsync();
         var roles = await GetJsonAsync("/api/app/roles", demo);
         var roleId = roles.EnumerateArray().First(r => r.GetProperty("code").GetString() == roleCode).GetProperty("id").GetString()!;
-        await PostJsonAsync("/api/v1/invitations", new { email, roleId, dataScope = "AllTenant" }, demo);
+        await PostJsonAsync("/api/app/invitations", new { email, roleId, dataScope = "AllTenant" }, demo);
         var captured = await WaitForCapturedAsync(email);
         var token = ExtractToken(captured.Text);
-        var accept = await SendAsync(HttpMethod.Post, "/api/v1/invitations/accept", new { token, displayName = email.Split('@')[0], password, preferredLanguage = "en" });
+        var accept = await SendAsync(HttpMethod.Post, "/api/app/invitations/accept", new { token, displayName = email.Split('@')[0], password, preferredLanguage = "en" });
         if (!accept.IsSuccessStatusCode) throw new InvalidOperationException("Accept failed: " + await accept.Content.ReadAsStringAsync());
         var login = await LoginAsync(email, password);
         var userToken = login.GetProperty("accessToken").GetString()!;

@@ -12,7 +12,7 @@ export class UsersService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/users',
+        url: '/api/app/users',
       },
       { apiName: this.apiName, ...config },
     );
@@ -21,7 +21,7 @@ export class UsersService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/invitations',
+        url: '/api/app/invitations',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -31,7 +31,7 @@ export class UsersService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/invitations/accept',
+        url: '/api/app/invitations/accept',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -41,7 +41,7 @@ export class UsersService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/invitations/${id}/resend`,
+        url: `/api/app/invitations/${id}/resend`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -50,7 +50,7 @@ export class UsersService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/users/${id}/disable`,
+        url: `/api/app/users/${id}/disable`,
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -60,7 +60,7 @@ export class UsersService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/users/${id}/reactivate`,
+        url: `/api/app/users/${id}/reactivate`,
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -70,7 +70,7 @@ export class UsersService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/users/${id}/suspend`,
+        url: `/api/app/users/${id}/suspend`,
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -80,7 +80,7 @@ export class UsersService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/users/${id}/terminate`,
+        url: `/api/app/users/${id}/terminate`,
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -90,7 +90,7 @@ export class UsersService {
     this.restService.request<any, any>(
       {
         method: 'PUT',
-        url: '/api/v1/users/me/preferences',
+        url: '/api/app/users/me/preferences',
         body: req,
       },
       { apiName: this.apiName, ...config },

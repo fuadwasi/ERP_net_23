@@ -26,7 +26,7 @@ public class SecurityAndCacheIsolationTests
     public async Task Rls_WhenSessionContextNull_DeniesTenantRowsAndTenantSessionCannotWritePlatformCatalog()
     {
         var demo = await _fx.GetDemoTokenAsync();
-        var usage = await _fx.GetJsonAsync("/api/v1/tenants/current/usage", demo);
+        var usage = await _fx.GetJsonAsync("/api/app/tenants/current/usage", demo);
         var demoTenantId = usage.GetProperty("tenantId").GetString()!;
         using var scope = _fx.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
@@ -94,7 +94,7 @@ public class SecurityAndCacheIsolationTests
     public async Task Cache_WhenTwoInstancesSharePersistedVersionStamp_InvalidatesThroughDatabase()
     {
         var demo = await _fx.GetDemoTokenAsync();
-        var usage = await _fx.GetJsonAsync("/api/v1/tenants/current/usage", demo);
+        var usage = await _fx.GetJsonAsync("/api/app/tenants/current/usage", demo);
         var demoTenantId = Guid.Parse(usage.GetProperty("tenantId").GetString()!);
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
@@ -134,7 +134,7 @@ public class SecurityAndCacheIsolationTests
     public async Task LocalizationAndTemplates_WhenTenantOverridesPublished_AreIsolatedFromOtherTenants()
     {
         var demo = await _fx.GetDemoTokenAsync();
-        var demoUsage = await _fx.GetJsonAsync("/api/v1/tenants/current/usage", demo);
+        var demoUsage = await _fx.GetJsonAsync("/api/app/tenants/current/usage", demo);
         var demoTenantId = Guid.Parse(demoUsage.GetProperty("tenantId").GetString()!);
         var (otherTenantId, _, otherToken) = await _fx.ProvisionTenantAsync("OVR");
         var en = await _fx.PostJsonAsync("/api/app/localization/resources", new { module = "Core", key = "nav.audit", locale = "en", text = "TenantA Audit" }, demo);
@@ -200,17 +200,17 @@ public class SecurityAndCacheIsolationTests
     public async Task LegalDocumentRequirements_WhenManaged_SupportsPerDocumentCrud()
     {
         var demo = await _fx.GetDemoTokenAsync();
-        var list = await _fx.GetJsonAsync("/api/v1/tenants/current/legal-document-requirements", demo);
+        var list = await _fx.GetJsonAsync("/api/app/tenants/current/legal-document-requirements", demo);
         Assert.True(list.GetArrayLength() >= 0);
-        var created = await _fx.PostJsonAsync("/api/v1/tenants/current/legal-document-requirements", new { category = "Garments", documentName = "Trade License", isRequired = true }, demo);
+        var created = await _fx.PostJsonAsync("/api/app/tenants/current/legal-document-requirements", new { category = "Garments", documentName = "Trade License", isRequired = true }, demo);
         var id = created.GetProperty("id").GetString()!;
         Assert.Equal("Trade License", created.GetProperty("documentName").GetString());
-        var updated = await _fx.PutJsonAsync($"/api/v1/tenants/current/legal-document-requirements/{id}", new { category = "Garments", documentName = "TIN Certificate", isRequired = false }, demo);
+        var updated = await _fx.PutJsonAsync($"/api/app/tenants/current/legal-document-requirements/{id}", new { category = "Garments", documentName = "TIN Certificate", isRequired = false }, demo);
         Assert.Equal("TIN Certificate", updated.GetProperty("documentName").GetString());
         Assert.False(updated.GetProperty("isRequired").GetBoolean());
-        var deleted = await _fx.SendAsync(HttpMethod.Delete, $"/api/v1/tenants/current/legal-document-requirements/{id}", null, demo);
+        var deleted = await _fx.SendAsync(HttpMethod.Delete, $"/api/app/tenants/current/legal-document-requirements/{id}", null, demo);
         Assert.Equal(HttpStatusCode.OK, deleted.StatusCode);
-        var after = await _fx.GetJsonAsync("/api/v1/tenants/current/legal-document-requirements", demo);
+        var after = await _fx.GetJsonAsync("/api/app/tenants/current/legal-document-requirements", demo);
         Assert.DoesNotContain(after.EnumerateArray(), r => r.GetProperty("id").GetString() == id);
     }
 
@@ -219,7 +219,7 @@ public class SecurityAndCacheIsolationTests
     {
         var email = $"locale-{Guid.NewGuid():N}@example.test";
         var token = await _fx.CreateDemoTenantUserTokenAsync(email);
-        await _fx.PutJsonAsync("/api/v1/users/me/preferences", new { language = "bn-BD" }, token);
+        await _fx.PutJsonAsync("/api/app/users/me/preferences", new { language = "bn-BD" }, token);
         var weighted = await _fx.GetJsonAsync("/api/app/localization/resolve?key=common.save", token, "en;q=0.5, bn-BD;q=0.9");
         Assert.Equal("bn-BD", weighted.GetProperty("locale").GetString());
         var unsupported = await _fx.GetJsonAsync("/api/app/localization/resolve?key=common.save", token, "fr-FR");
@@ -239,7 +239,7 @@ public class SecurityAndCacheIsolationTests
     public async Task Communication_WhenTemplateDataProvided_IsEncryptedAndNeverStoredPlaintext()
     {
         var demo = await _fx.GetDemoTokenAsync();
-        var usage = await _fx.GetJsonAsync("/api/v1/tenants/current/usage", demo);
+        var usage = await _fx.GetJsonAsync("/api/app/tenants/current/usage", demo);
         var demoTenantId = Guid.Parse(usage.GetProperty("tenantId").GetString()!);
         var email = $"protected-{Guid.NewGuid():N}@example.test";
         using var scope = _fx.CreateScope();

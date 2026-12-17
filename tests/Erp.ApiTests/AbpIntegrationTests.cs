@@ -236,7 +236,7 @@ public class AbpIntegrationTests
             UserId = Guid.NewGuid(),
             CorrelationId = "abp-audit-store-test",
             HttpMethod = "GET",
-            Url = "/api/v1/users",
+            Url = "/api/app/users",
             HttpStatusCode = 200,
             ExecutionTime = DateTime.UtcNow,
             ExecutionDuration = 12
@@ -373,12 +373,16 @@ public class AbpIntegrationTests
     public async Task Abp_WhenPlatformAdminCallsTenantScopedRoute_ReturnsTenantContextRequiredAndPlatformRoutesWork()
     {
         var platform = await _fx.GetPlatformTokenAsync();
-        var platformUsers = await _fx.SendAsync(HttpMethod.Get, "/api/v1/users", null, platform);
+        var platformUsers = await _fx.SendAsync(HttpMethod.Get, "/api/app/users", null, platform);
         Assert.Equal(HttpStatusCode.Forbidden, platformUsers.StatusCode);
         var platformUsersBody = JsonSerializer.Deserialize<JsonElement>(await platformUsers.Content.ReadAsStringAsync());
         Assert.Equal(ErrorCodes.TenantContextRequired, platformUsersBody.GetProperty("code").GetString());
-        var platformTenants = await _fx.SendAsync(HttpMethod.Get, "/api/v1/platform/tenants", null, platform);
+        var platformTenants = await _fx.SendAsync(HttpMethod.Get, "/api/app/platform/tenants", null, platform);
         Assert.Equal(HttpStatusCode.OK, platformTenants.StatusCode);
+        var retiredUsers = await _fx.SendAsync(HttpMethod.Get, "/api/v1/users", null, platform);
+        Assert.Equal(HttpStatusCode.NotFound, retiredUsers.StatusCode);
+        var retiredTenants = await _fx.SendAsync(HttpMethod.Get, "/api/v1/platform/tenants", null, platform);
+        Assert.Equal(HttpStatusCode.NotFound, retiredTenants.StatusCode);
     }
 
     [Fact]
@@ -410,7 +414,10 @@ public class AbpIntegrationTests
             "/api/app/email-queue",
             "/api/app/communications/templates",
             "/api/app/localization/resources",
-            "/api/app/legal/rule-sets"
+            "/api/app/legal/rule-sets",
+            "/api/app/tenants/current/usage",
+            "/api/app/users",
+            "/api/app/support-access/grants"
         })
         {
             var appRoute = await _fx.SendAsync(HttpMethod.Get, path, null, demo);

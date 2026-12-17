@@ -33,7 +33,7 @@ public class TenantAuthApiTests
     public async Task TenantIsolation_WhenClientSuppliedTenantMismatches_RejectsRequest()
     {
         var demo = await _fx.GetDemoTokenAsync();
-        var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/users");
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/app/users");
         request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", demo);
         request.Headers.Add("X-Tenant-Id", Guid.NewGuid().ToString());
         var response = await _fx.Anonymous().SendAsync(request);
@@ -49,7 +49,7 @@ public class TenantAuthApiTests
         var roles = await _fx.GetJsonAsync("/api/app/roles", demo);
         var employeeRole = roles.EnumerateArray().First(r => r.GetProperty("code").GetString() == "Employee").GetProperty("id").GetString()!;
         var email = $"invite-{Guid.NewGuid():N}@example.test";
-        var created = await _fx.PostJsonAsync("/api/v1/invitations", new { email, roleId = employeeRole, dataScope = "Own", locale = "bn-BD" }, demo);
+        var created = await _fx.PostJsonAsync("/api/app/invitations", new { email, roleId = employeeRole, dataScope = "Own", locale = "bn-BD" }, demo);
         var invitationId = created.GetProperty("id").GetString()!;
         Assert.Equal("Pending", created.GetProperty("status").GetString());
         var captured = await _fx.WaitForCapturedAsync(email);
@@ -65,9 +65,9 @@ public class TenantAuthApiTests
             Assert.Equal("bn-BD", q.Locale);
             Assert.Equal("Invite", q.TemplateKey);
         }
-        var accepted = await _fx.SendAsync(HttpMethod.Post, "/api/v1/invitations/accept", new { token, displayName = "Invitee", password = "InviteePass!2026", preferredLanguage = "bn-BD" });
+        var accepted = await _fx.SendAsync(HttpMethod.Post, "/api/app/invitations/accept", new { token, displayName = "Invitee", password = "InviteePass!2026", preferredLanguage = "bn-BD" });
         Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
-        var reuse = await _fx.SendAsync(HttpMethod.Post, "/api/v1/invitations/accept", new { token, displayName = "Invitee", password = "InviteePass!2026" });
+        var reuse = await _fx.SendAsync(HttpMethod.Post, "/api/app/invitations/accept", new { token, displayName = "Invitee", password = "InviteePass!2026" });
         Assert.Equal(HttpStatusCode.Conflict, reuse.StatusCode);
         var reuseBody = JsonSerializer.Deserialize<JsonElement>(await reuse.Content.ReadAsStringAsync());
         Assert.Equal(ErrorCodes.InvitationAlreadyUsed, reuseBody.GetProperty("code").GetString());
@@ -83,7 +83,7 @@ public class TenantAuthApiTests
         var roles = await _fx.GetJsonAsync("/api/app/roles", demo);
         var employeeRole = roles.EnumerateArray().First(r => r.GetProperty("code").GetString() == "Employee").GetProperty("id").GetString()!;
         var email = $"expired-{Guid.NewGuid():N}@example.test";
-        var created = await _fx.PostJsonAsync("/api/v1/invitations", new { email, roleId = employeeRole, dataScope = "Own" }, demo);
+        var created = await _fx.PostJsonAsync("/api/app/invitations", new { email, roleId = employeeRole, dataScope = "Own" }, demo);
         var invitationId = Guid.Parse(created.GetProperty("id").GetString()!);
         await _fx.WaitForCapturedAsync(email);
         using (var scope = _fx.CreateScope())
@@ -96,7 +96,7 @@ public class TenantAuthApiTests
         // Retrieve raw token from captured email (already captured)
         var captured = _fx.Captures.Captured.First(c => c.To == email);
         var token = ApiTestFixture.ExtractToken(captured.Text);
-        var accept = await _fx.SendAsync(HttpMethod.Post, "/api/v1/invitations/accept", new { token, displayName = "Expired", password = "ExpiredPass!2026" });
+        var accept = await _fx.SendAsync(HttpMethod.Post, "/api/app/invitations/accept", new { token, displayName = "Expired", password = "ExpiredPass!2026" });
         Assert.Equal(HttpStatusCode.Gone, accept.StatusCode);
         var body = JsonSerializer.Deserialize<JsonElement>(await accept.Content.ReadAsStringAsync());
         Assert.Equal(ErrorCodes.InvitationExpired, body.GetProperty("code").GetString());
@@ -110,15 +110,15 @@ public class TenantAuthApiTests
         var employeeRole = roles.EnumerateArray().First(r => r.GetProperty("code").GetString() == "Employee").GetProperty("id").GetString()!;
         var empId = "EMP-" + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
         var placeholder = $"{empId}@employees.local";
-        var created = await _fx.PostJsonAsync("/api/v1/invitations", new { employeeId = empId, roleId = employeeRole, dataScope = "Own" }, demo);
+        var created = await _fx.PostJsonAsync("/api/app/invitations", new { employeeId = empId, roleId = employeeRole, dataScope = "Own" }, demo);
         Assert.Equal(empId, created.GetProperty("employeeId").GetString());
         var captured = await _fx.WaitForCapturedAsync(placeholder);
         var token = ApiTestFixture.ExtractToken(captured.Text);
-        var accepted = await _fx.SendAsync(HttpMethod.Post, "/api/v1/invitations/accept", new { token, displayName = "Employee Only", password = "EmployeePass!2026" });
+        var accepted = await _fx.SendAsync(HttpMethod.Post, "/api/app/invitations/accept", new { token, displayName = "Employee Only", password = "EmployeePass!2026" });
         Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
         var loginByEmployeeId = await _fx.PostJsonAsync("/connect/token", new { identifier = empId, password = "EmployeePass!2026" });
         Assert.Equal(empId, loginByEmployeeId.GetProperty("user").GetProperty("employeeId").GetString());
-        var users = await _fx.GetJsonAsync("/api/v1/users", demo);
+        var users = await _fx.GetJsonAsync("/api/app/users", demo);
         Assert.Contains(users.EnumerateArray(), u => u.GetProperty("employeeId").ValueKind != JsonValueKind.Null && u.GetProperty("employeeId").GetString() == empId);
     }
 
@@ -185,7 +185,7 @@ public class TenantAuthApiTests
         var sessionCheck = await _fx.SendAsync(HttpMethod.Get, "/connect/memberships", null, token);
         Assert.Equal(HttpStatusCode.OK, sessionCheck.StatusCode);
         // find membership id via DB for disable call target userId
-        var disabled = await _fx.SendAsync(HttpMethod.Post, $"/api/v1/users/{userId}/disable", new { reason = "test" }, demo);
+        var disabled = await _fx.SendAsync(HttpMethod.Post, $"/api/app/users/{userId}/disable", new { reason = "test" }, demo);
         Assert.Equal(HttpStatusCode.OK, disabled.StatusCode);
         var after = await _fx.SendAsync(HttpMethod.Get, "/connect/memberships", null, token);
         Assert.Equal(HttpStatusCode.Unauthorized, after.StatusCode);
@@ -197,7 +197,7 @@ public class TenantAuthApiTests
             Assert.Equal(Statuses.UserDisabled, user.Status);
             Assert.NotNull(user.PasswordHash);
         }
-        var reactivated = await _fx.SendAsync(HttpMethod.Post, $"/api/v1/users/{userId}/reactivate", new { reason = "test" }, demo);
+        var reactivated = await _fx.SendAsync(HttpMethod.Post, $"/api/app/users/{userId}/reactivate", new { reason = "test" }, demo);
         Assert.Equal(HttpStatusCode.OK, reactivated.StatusCode);
         var relogin = await _fx.PostJsonAsync("/connect/token", new { identifier = email, password = "UserPass!2026" });
         Assert.Equal(email, relogin.GetProperty("user").GetProperty("email").GetString());
@@ -208,13 +208,13 @@ public class TenantAuthApiTests
     {
         var (tenantId, _, ownerToken) = await _fx.ProvisionTenantAsync("SUS");
         var platform = await _fx.GetPlatformTokenAsync();
-        var suspend = await _fx.PostJsonAsync($"/api/v1/tenants/{tenantId}/suspend", new { }, platform);
+        var suspend = await _fx.PostJsonAsync($"/api/app/tenants/{tenantId}/suspend", new { }, platform);
         Assert.Equal("Suspended", suspend.GetProperty("status").GetString());
-        var after = await _fx.SendAsync(HttpMethod.Get, "/api/v1/users", null, ownerToken);
+        var after = await _fx.SendAsync(HttpMethod.Get, "/api/app/users", null, ownerToken);
         Assert.Equal(HttpStatusCode.Unauthorized, after.StatusCode);
-        var invalid = await _fx.SendAsync(HttpMethod.Post, $"/api/v1/tenants/{tenantId}/suspend", new { }, platform);
+        var invalid = await _fx.SendAsync(HttpMethod.Post, $"/api/app/tenants/{tenantId}/suspend", new { }, platform);
         Assert.Equal(HttpStatusCode.Conflict, invalid.StatusCode);
-        var reactivate = await _fx.PostJsonAsync($"/api/v1/tenants/{tenantId}/reactivate", new { }, platform);
+        var reactivate = await _fx.PostJsonAsync($"/api/app/tenants/{tenantId}/reactivate", new { }, platform);
         Assert.Equal("Active", reactivate.GetProperty("status").GetString());
     }
 
@@ -334,17 +334,17 @@ public class TenantAuthApiTests
     {
         var platform = await _fx.GetPlatformTokenAsync();
         var code = "DUP" + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
-        await _fx.PostJsonAsync("/api/v1/tenants", new { code, name = "Dup Co", legalName = "Dup Co Ltd" }, platform);
-        var dup = await _fx.SendAsync(HttpMethod.Post, "/api/v1/tenants", new { code, name = "Dup Co 2", legalName = "Dup Co 2 Ltd" }, platform);
+        await _fx.PostJsonAsync("/api/app/tenants", new { code, name = "Dup Co", legalName = "Dup Co Ltd" }, platform);
+        var dup = await _fx.SendAsync(HttpMethod.Post, "/api/app/tenants", new { code, name = "Dup Co 2", legalName = "Dup Co 2 Ltd" }, platform);
         Assert.Equal(HttpStatusCode.Conflict, dup.StatusCode);
-        var domains = await _fx.SendAsync(HttpMethod.Post, $"/api/v1/tenants/{await GetTenantIdByCodeAsync(code)}/domains", new { domain = "demo.erp.local" }, platform);
+        var domains = await _fx.SendAsync(HttpMethod.Post, $"/api/app/tenants/{await GetTenantIdByCodeAsync(code)}/domains", new { domain = "demo.erp.local" }, platform);
         Assert.Equal(HttpStatusCode.Conflict, domains.StatusCode);
     }
 
     private async Task<string> GetTenantIdByCodeAsync(string code)
     {
         var platform = await _fx.GetPlatformTokenAsync();
-        var list = await _fx.GetJsonAsync("/api/v1/platform/tenants", platform);
+        var list = await _fx.GetJsonAsync("/api/app/platform/tenants", platform);
         return list.EnumerateArray().First(t => t.GetProperty("code").GetString() == code).GetProperty("id").GetString()!;
     }
 
@@ -355,25 +355,25 @@ public class TenantAuthApiTests
         var platform = await _fx.GetPlatformTokenAsync();
         var adminLogin = await _fx.LoginAsync("admin@erp.local", ApiTestFixture.AdminPassword);
         var adminId = adminLogin.GetProperty("user").GetProperty("id").GetString()!;
-        var usage = await _fx.GetJsonAsync("/api/v1/tenants/current/usage", demo);
+        var usage = await _fx.GetJsonAsync("/api/app/tenants/current/usage", demo);
         var tenantId = usage.GetProperty("tenantId").GetString()!;
         var expires = DateTime.UtcNow.AddHours(1);
-        var grant = await _fx.PostJsonAsync("/api/v1/platform/support-access/grants", new { tenantId, supportEngineerUserId = adminId, purpose = "diagnose issue", scopePermissions = new[] { Permissions.UsersRead }, expiresAtUtc = expires }, platform);
+        var grant = await _fx.PostJsonAsync("/api/app/platform/support-access/grants", new { tenantId, supportEngineerUserId = adminId, purpose = "diagnose issue", scopePermissions = new[] { Permissions.UsersRead }, expiresAtUtc = expires }, platform);
         var grantId = grant.GetProperty("id").GetString()!;
-        var approved = await _fx.PostJsonAsync($"/api/v1/support-access/grants/{grantId}/approve", new { approvedByUserId = adminId }, demo);
+        var approved = await _fx.PostJsonAsync($"/api/app/support-access/grants/{grantId}/approve", new { approvedByUserId = adminId }, demo);
         Assert.Equal("Active", approved.GetProperty("status").GetString());
-        var assumed = await _fx.SendAsync(HttpMethod.Post, $"/api/v1/platform/support-access/grants/{grantId}/assume?tenantId={tenantId}", new { }, platform);
+        var assumed = await _fx.SendAsync(HttpMethod.Post, $"/api/app/platform/support-access/grants/{grantId}/assume?tenantId={tenantId}", new { }, platform);
         Assert.Equal(HttpStatusCode.OK, assumed.StatusCode);
         var supportToken = JsonSerializer.Deserialize<JsonElement>(await assumed.Content.ReadAsStringAsync()).GetProperty("accessToken").GetString()!;
-        var allowed = await _fx.SendAsync(HttpMethod.Get, "/api/v1/users", null, supportToken);
+        var allowed = await _fx.SendAsync(HttpMethod.Get, "/api/app/users", null, supportToken);
         Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
         var forbiddenScope = await _fx.SendAsync(HttpMethod.Get, "/api/app/email-queue", null, supportToken);
         Assert.Equal(HttpStatusCode.Forbidden, forbiddenScope.StatusCode);
-        var revoke = await _fx.PostJsonAsync($"/api/v1/support-access/grants/{grantId}/revoke", new { reason = "done" }, demo);
+        var revoke = await _fx.PostJsonAsync($"/api/app/support-access/grants/{grantId}/revoke", new { reason = "done" }, demo);
         Assert.Equal("Revoked", revoke.GetProperty("status").GetString());
-        var afterRevoke = await _fx.SendAsync(HttpMethod.Get, "/api/v1/users", null, supportToken);
+        var afterRevoke = await _fx.SendAsync(HttpMethod.Get, "/api/app/users", null, supportToken);
         Assert.Equal(HttpStatusCode.Forbidden, afterRevoke.StatusCode);
-        var history = await _fx.GetJsonAsync("/api/v1/support-access/grants", demo);
+        var history = await _fx.GetJsonAsync("/api/app/support-access/grants", demo);
         Assert.Contains(history.EnumerateArray(), g => g.GetProperty("id").GetString() == grantId);
     }
 
