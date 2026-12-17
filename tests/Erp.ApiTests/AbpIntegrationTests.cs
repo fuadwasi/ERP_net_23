@@ -268,6 +268,44 @@ public class AbpIntegrationTests
     }
 
     [Fact]
+    public async Task Abp_WhenIdentityProjectionUpdated_PersistsToExistingUserWithoutChangingPasswordOrMfaState()
+    {
+        var email = $"oidc-identity-{Guid.NewGuid():N}@example.test";
+        await _fx.CreateDemoTenantUserTokenAsync(email);
+        using var scope = _fx.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+        var adapter = scope.ServiceProvider.GetRequiredService<ErpIdentityStoreAdapter>();
+        var user = await db.Users.IgnoreQueryFilters().SingleAsync(u => u.NormalizedEmail == email.ToUpperInvariant());
+        var originalPasswordHash = user.PasswordHash;
+        var originalSecurityStamp = user.SecurityStamp;
+        var originalMfaEnabled = user.MfaEnabled;
+
+        var projected = await adapter.FindByEmailAsync(email);
+        Assert.NotNull(projected);
+        projected!.Name = "Updated Identity Projection";
+        projected.ExtraProperties["ErpPreferredLanguage"] = "bn-BD";
+        var updated = await adapter.UpdateFromIdentityAsync(projected);
+        Assert.Equal("Updated Identity Projection", updated.Name);
+
+        db.ChangeTracker.Clear();
+        var persisted = await db.Users.IgnoreQueryFilters().SingleAsync(u => u.Id == user.Id);
+        Assert.Equal("Updated Identity Projection", persisted.DisplayName);
+        Assert.Equal("bn-BD", persisted.PreferredLanguage);
+        Assert.Equal(originalPasswordHash, persisted.PasswordHash);
+        Assert.Equal(originalSecurityStamp, persisted.SecurityStamp);
+        Assert.Equal(originalMfaEnabled, persisted.MfaEnabled);
+
+        // Existing custom password/MFA authentication contract remains authoritative.
+        var login = await _fx.Anonymous().PostAsync("/connect/token", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["grant_type"] = "password",
+            ["username"] = email,
+            ["password"] = "UserPass!2026"
+        }));
+        Assert.Equal(System.Net.HttpStatusCode.OK, login.StatusCode);
+    }
+
+    [Fact]
     public async Task FreshSeed_WhenProvisioned_ContainsDeterministicDemoTenantsAndModuleSamples()
     {
         using var scope = _fx.CreateScope();
