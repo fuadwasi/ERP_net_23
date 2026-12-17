@@ -50,6 +50,23 @@ The live SQL Server instance has no separate legacy ERP database. The current ER
 - Tables matching legacy prefixes (`Acme%`, `Legacy%`): `0`.
 - `sys.databases` contains no legacy Acme/ERP database; other databases on the host belong to unrelated applications.
 
+## Fresh live database provisioning verification
+
+After the legacy cleanup, the live ERP database was provisioned from zero using the published `Erp.DbMigrator --recreate` with the live environment file and a pre-fresh copy-only backup at `/var/opt/mssql/data/AcmeLogistics-pre-fresh-20261217192502.bak`.
+
+- Fresh `AcmeLogistics` database created with the current EF migration and deterministic seed.
+- Current ERP login `acme_app` mapped as `db_owner` in the fresh database.
+- Fresh verification:
+  - `61` tables, `2` SQL Server row-level security policies.
+  - Tenants: `DEMO` (`Active`) and `DEMO2` (`Active`).
+  - Users: `3`; seeded demo membership and role assignment present.
+  - Localization resources: `142`.
+  - Live demo login -> `/connect/memberships` returns `1` membership -> `/connect/session/tenant` returns `200`; `/api/app/users` and `/api/app/org/units` return `200`.
+  - Live platform admin MFA re-enrolled; platform admin login with MFA succeeds; `/api/app/platform/tenants?page=1&pageSize=1` returns `200` with `totalCount: 2`.
+  - Live Playwright verification: platform admin console and tenant admin console both pass with zero `/api/v1` requests and zero console errors.
+- Legacy pre-ERP `.bak` files were also removed from `/var/opt/mssql/data`.
+- Temporary `sa` recovery password was rotated to a new random value stored only in root-readable `/root/.mssql-sa-recovery.txt` (not in the repository).
+
 ## Legacy configuration cleanup in source
 
 Removed legacy fallback configuration keys from the application and environment template:
