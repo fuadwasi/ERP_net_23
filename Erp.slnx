@@ -23,6 +23,7 @@
     <Project Path="src/Modules/Erp.Operations/Erp.Operations.csproj" />
     <Project Path="src/Modules/Erp.Integrations/Erp.Integrations.csproj" />
     <Project Path="src/Modules/Erp.Platform/Erp.Platform.csproj" />
+    <Project Path="src/Modules/Erp.Configuration.Application/Erp.Configuration.Application.csproj" />
     <Project Path="src/Modules/Erp.Tenancy.Application/Erp.Tenancy.Application.csproj" />
     <Project Path="src/Modules/Erp.Identity.Application/Erp.Identity.Application.csproj" />
     <Project Path="src/Modules/Erp.Organization.Application/Erp.Organization.Application.csproj" />

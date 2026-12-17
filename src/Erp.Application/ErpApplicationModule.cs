@@ -12,7 +12,6 @@ using Volo.Abp.Auditing;
 using Volo.Abp.Authorization.Permissions;
 using Volo.Abp.Features;
 using Volo.Abp.Modularity;
-using Volo.Abp.Settings;
 
 namespace Erp.Application;
 
@@ -28,11 +27,6 @@ public sealed class ErpApplicationModule : AbpModule
     {
         context.Services.Replace(
             ServiceDescriptor.Scoped<IPermissionChecker, ErpPermissionChecker>());
-
-        Configure<AbpSettingOptions>(options =>
-        {
-            options.ValueProviders.Add<ErpConfigurationSettingValueProvider>();
-        });
 
         Configure<AbpFeatureOptions>(options =>
         {

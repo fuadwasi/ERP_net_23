@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Erp.Application\Erp.Application.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Configuration.Application\Erp.Configuration.Application.csproj" />
     <ProjectReference Include="..\Modules\Erp.Tenancy.Application\Erp.Tenancy.Application.csproj" />
     <ProjectReference Include="..\Modules\Erp.Identity.Application\Erp.Identity.Application.csproj" />
     <ProjectReference Include="..\Modules\Erp.Organization.Application\Erp.Organization.Application.csproj" />
