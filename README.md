@@ -70,7 +70,7 @@ The API automatically applies EF Core migrations (including RLS) and idempotent 
 
 ### Fresh database and demo seed (ABP conversion)
 
-The solution is hosted on **ABP Framework 10.7.1** (ABP modules, Autofac, multi-tenancy, permission definitions, localization resources, settings/features adapters, ABP background-worker scheduling for the email dispatcher, ABP audit contributor bridge, `@abp/ng.core` + `@abp/ng.theme.shared` Angular initialization via `/api/abp/application-configuration` and `/api/abp/application-localization`, ABP `RoutesService` navigation metadata, and generated ABP Angular proxies under `web/src/app/proxy`) while the existing `/api/v1` contracts remain the compatibility facade for the current Angular UI.
+The solution is hosted on **ABP Framework 10.7.1** (ABP modules including 15 capability module projects under `src/Modules`, Autofac, multi-tenancy, permission definitions, localization resources, settings/features adapters, ABP background-worker scheduling for the email dispatcher, ABP audit contributor bridge, ABP Identity/current-user claim bridge, `@abp/ng.core` + `@abp/ng.theme.shared` + `@abp/ng.theme.basic` Angular initialization via `/api/abp/application-configuration` and `/api/abp/application-localization`, ABP `ApplicationLayoutComponent` and `RoutesService` navigation, and generated ABP Angular proxies under `web/src/app/proxy` covering all ERP controllers) while the existing `/api/v1` contracts remain the compatibility facade for the current Angular UI.
 
 To provision a clean database from scratch (drops the configured database first), run the ABP `Erp.DbMigrator` console application with the same connection/seed environment variables as the API:
 

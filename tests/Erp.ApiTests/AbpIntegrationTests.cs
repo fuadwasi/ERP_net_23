@@ -77,9 +77,44 @@ public class AbpIntegrationTests
         var definitionResponse = await client.GetAsync("/api/abp/api-definition");
         Assert.Equal(HttpStatusCode.OK, definitionResponse.StatusCode);
         var definition = JsonSerializer.Deserialize<JsonElement>(await definitionResponse.Content.ReadAsStringAsync());
-        var actions = definition.GetProperty("modules").GetProperty("app").GetProperty("controllers").GetProperty("ErpCompatibility").GetProperty("actions");
+        var controllers = definition.GetProperty("modules").GetProperty("app").GetProperty("controllers");
+        var actions = controllers.GetProperty("ErpCompatibility").GetProperty("actions");
         Assert.True(actions.TryGetProperty("GetApplicationConfiguration", out _));
         Assert.True(actions.TryGetProperty("GetApplicationLocalization", out _));
+
+        Assert.True(controllers.EnumerateObject().Count() >= 15, "ERP controllers should be exposed through the ABP API definition.");
+        var authAction = controllers.GetProperty("Auth").GetProperty("actions").GetProperty("PostAuthLogin");
+        Assert.Equal("POST", authAction.GetProperty("httpMethod").GetString());
+        Assert.Equal("api/v1/auth/login", authAction.GetProperty("url").GetString());
+        Assert.Contains(authAction.GetProperty("parameters").EnumerateArray(), p =>
+            p.GetProperty("name").GetString() == "req" && p.GetProperty("bindingSourceId").GetString() == "Body");
+        Assert.True(controllers.GetProperty("Organization").GetProperty("actions").TryGetProperty("GetOrgUnits", out _));
+        Assert.True(controllers.GetProperty("Communication").GetProperty("actions").TryGetProperty("GetEmailQueue", out var queueAction));
+        Assert.Contains(queueAction.GetProperty("parameters").EnumerateArray(), p =>
+            p.GetProperty("name").GetString() == "page" && p.GetProperty("bindingSourceId").GetString() == "Query");
+        Assert.True(controllers.GetProperty("Legal").GetProperty("actions").TryGetProperty("GetLegalRuleSets", out _));
+        var deleteDocument = controllers.GetProperty("Documents").GetProperty("actions").GetProperty("DeleteDocumentsById");
+        Assert.Contains(deleteDocument.GetProperty("parameters").EnumerateArray(), p =>
+            p.GetProperty("name").GetString() == "id" && p.GetProperty("bindingSourceId").GetString() == "Path");
+    }
+
+    [Fact]
+    public async Task Abp_WhenAuthenticatedJwtPresented_CurrentUserAndTenantBridgeResolveErpClaims()
+    {
+        var token = await _fx.GetDemoTokenAsync();
+        var client = _fx.Anonymous();
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/abp/application-configuration");
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        var response = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var payload = JsonSerializer.Deserialize<JsonElement>(await response.Content.ReadAsStringAsync());
+        var currentUser = payload.GetProperty("currentUser");
+        Assert.True(currentUser.GetProperty("isAuthenticated").GetBoolean());
+        Assert.False(string.IsNullOrWhiteSpace(currentUser.GetProperty("id").GetString()));
+        Assert.Equal("demo@erp.local", currentUser.GetProperty("email").GetString());
+        Assert.False(string.IsNullOrWhiteSpace(payload.GetProperty("currentTenant").GetProperty("id").GetString()));
+        Assert.Equal("sub", Volo.Abp.Security.Claims.AbpClaimTypes.UserId);
+        Assert.Equal("tenant_id", Volo.Abp.Security.Claims.AbpClaimTypes.TenantId);
     }
 
     [Fact]

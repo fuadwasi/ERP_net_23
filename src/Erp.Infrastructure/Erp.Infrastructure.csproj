@@ -1,7 +1,22 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\Erp.Application\Erp.Application.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Core\Erp.Core.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Tenancy\Erp.Tenancy.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Identity\Erp.Identity.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Organization\Erp.Organization.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Authorization\Erp.Authorization.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Configuration\Erp.Configuration.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Communication\Erp.Communication.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Workflow\Erp.Workflow.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Audit\Erp.Audit.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Documents\Erp.Documents.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Localization\Erp.Localization.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Legal\Erp.Legal.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Operations\Erp.Operations.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Integrations\Erp.Integrations.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Platform\Erp.Platform.csproj" />
   </ItemGroup>
 
   <ItemGroup>

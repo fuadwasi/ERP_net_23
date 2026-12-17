@@ -1,3 +1,4 @@
+using System.IdentityModel.Tokens.Jwt;
 using Erp.Application;
 using Erp.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,6 +8,7 @@ using Volo.Abp.AspNetCore.MultiTenancy;
 using Volo.Abp.Autofac;
 using Volo.Abp.Modularity;
 using Volo.Abp.MultiTenancy;
+using Volo.Abp.Security.Claims;
 
 namespace Erp.Api;
 
@@ -24,6 +26,16 @@ public sealed class ErpApiModule : AbpModule
 {
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
+        // Bridge ABP Identity/current-user claim resolution to the ERP JWT
+        // claim names (MapInboundClaims is disabled on the JwtBearer handler).
+        AbpClaimTypes.UserId = JwtRegisteredClaimNames.Sub;
+        AbpClaimTypes.UserName = JwtRegisteredClaimNames.Email;
+        AbpClaimTypes.Email = JwtRegisteredClaimNames.Email;
+        AbpClaimTypes.Name = "display_name";
+        AbpClaimTypes.TenantId = "tenant_id";
+        AbpClaimTypes.Role = "role";
+        AbpClaimTypes.SessionId = "session_id";
+
         Configure<AbpMultiTenancyOptions>(options =>
         {
             options.IsEnabled = true;

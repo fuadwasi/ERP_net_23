@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using Erp.Application;
 using Erp.Domain;
 using Erp.Domain.Entities;
@@ -9,6 +10,13 @@ namespace Erp.ArchitectureTests;
 
 public class AbpArchitectureTests
 {
+    private static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Erp.slnx"))) dir = dir.Parent;
+        return dir?.FullName ?? throw new DirectoryNotFoundException("Repo root not found");
+    }
+
     [Fact]
     public void Abp_WhenModulesAndTenantContractsInspected_AreWiredIntoTheSolution()
     {
@@ -20,5 +28,28 @@ public class AbpArchitectureTests
         Assert.True(typeof(ICurrentTenant).IsAssignableFrom(typeof(ErpCurrentTenant)));
         Assert.Contains(ErpPermissionDefinitionProvider.AllPermissionCodes, c => c == Permissions.TenantsManage);
         Assert.Contains(ErpPermissionDefinitionProvider.AllPermissionCodes, c => c == Permissions.UsersManage);
+    }
+
+    [Fact]
+    public void Abp_WhenModuleBoundariesInspected_AllLogicalCapabilitiesAreSeparateProjects()
+    {
+        var expected = new[]
+        {
+            "Core", "Tenancy", "Identity", "Organization", "Authorization", "Configuration", "Communication",
+            "Workflow", "Audit", "Documents", "Localization", "Legal", "Operations", "Integrations", "Platform"
+        };
+        var referencedAssemblies = typeof(ErpInfrastructureModule).Assembly
+            .GetReferencedAssemblies()
+            .Select(a => a.Name)
+            .ToHashSet(StringComparer.Ordinal);
+        foreach (var name in expected)
+        {
+            var projectPath = Path.Combine(RepoRoot(), "src", "Modules", $"Erp.{name}", $"Erp.{name}.csproj");
+            Assert.True(File.Exists(projectPath), $"Missing module project Erp.{name}");
+            var doc = XDocument.Load(projectPath);
+            var refs = doc.Descendants("ProjectReference").Select(x => x.Attribute("Include")?.Value ?? string.Empty).ToList();
+            Assert.DoesNotContain(refs, r => r.Contains("Infrastructure") || r.Contains("Erp.Api") || r.Contains("Modules"));
+            Assert.Contains(referencedAssemblies, a => a == $"Erp.{name}");
+        }
     }
 }

@@ -1,9 +1,16 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { TENANT_NOT_FOUND_BY_NAME, provideAbpCore, withOptions } from '@abp/ng.core';
+import {
+  NAVIGATE_TO_MANAGE_PROFILE,
+  TENANT_NOT_FOUND_BY_NAME,
+  provideAbpCore,
+  withOptions,
+} from '@abp/ng.core';
 import { provideAbpThemeShared } from '@abp/ng.theme.shared';
+import { provideThemeBasicConfig } from '@abp/ng.theme.basic';
 import { routes } from './app.routes';
 import { ERP_ROUTE_PROVIDER } from './erp-route.provider';
+import { ERP_NAV_ITEMS_PROVIDER } from './erp-header-controls.component';
 import { environment } from '../environments/environment';
 
 export const appConfig: ApplicationConfig = {
@@ -21,10 +28,13 @@ export const appConfig: ApplicationConfig = {
       }),
     ),
     provideAbpThemeShared(),
+    provideThemeBasicConfig(),
     ERP_ROUTE_PROVIDER,
+    ERP_NAV_ITEMS_PROVIDER,
     // ERP resolves tenants from JWT/header context rather than the ABP
     // tenant-not-found modal; avoid constructing the theme modal handler
     // during the async ABP core initializer.
     { provide: TENANT_NOT_FOUND_BY_NAME, useValue: () => undefined },
+    { provide: NAVIGATE_TO_MANAGE_PROFILE, useValue: () => undefined },
   ],
 };

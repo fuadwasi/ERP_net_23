@@ -1,0 +1,92 @@
+import { RestService, Rest } from '@abp/ng.core';
+import { Injectable, inject } from '@angular/core';
+
+@Injectable({
+  providedIn: 'root',
+})
+export class LocalizationService {
+  private restService = inject(RestService);
+  apiName = 'default';
+
+  getLocalizationCheck = (config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>(
+      {
+        method: 'GET',
+        url: '/api/v1/localization/check',
+      },
+      { apiName: this.apiName, ...config },
+    );
+
+  getLocalizationResolve = (
+    key: string,
+    module?: string,
+    locale?: string,
+    config?: Partial<Rest.Config>,
+  ) =>
+    this.restService.request<any, any>(
+      {
+        method: 'GET',
+        url: '/api/v1/localization/resolve',
+        params: { key, module, locale },
+      },
+      { apiName: this.apiName, ...config },
+    );
+
+  getLocalizationResources = (module?: string, locale?: string, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>(
+      {
+        method: 'GET',
+        url: '/api/v1/localization/resources',
+        params: { module, locale },
+      },
+      { apiName: this.apiName, ...config },
+    );
+
+  postLocalizationPdf = (req: any, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>(
+      {
+        method: 'POST',
+        url: '/api/v1/localization/pdf',
+        body: req,
+      },
+      { apiName: this.apiName, ...config },
+    );
+
+  postLocalizationPhoneNormalize = (req: any, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>(
+      {
+        method: 'POST',
+        url: '/api/v1/localization/phone/normalize',
+        body: req,
+      },
+      { apiName: this.apiName, ...config },
+    );
+
+  postLocalizationResources = (req: any, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>(
+      {
+        method: 'POST',
+        url: '/api/v1/localization/resources',
+        body: req,
+      },
+      { apiName: this.apiName, ...config },
+    );
+
+  postLocalizationResourcesByIdPublish = (id: string, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>(
+      {
+        method: 'POST',
+        url: `/api/v1/localization/resources/${id}/publish`,
+      },
+      { apiName: this.apiName, ...config },
+    );
+
+  postLocalizationResourcesByIdRetire = (id: string, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>(
+      {
+        method: 'POST',
+        url: `/api/v1/localization/resources/${id}/retire`,
+      },
+      { apiName: this.apiName, ...config },
+    );
+}

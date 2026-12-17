@@ -6,6 +6,23 @@
     <Project Path="src/Erp.Api/Erp.Api.csproj" />
     <Project Path="src/Erp.DbMigrator/Erp.DbMigrator.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/Erp.Core/Erp.Core.csproj" />
+    <Project Path="src/Modules/Erp.Tenancy/Erp.Tenancy.csproj" />
+    <Project Path="src/Modules/Erp.Identity/Erp.Identity.csproj" />
+    <Project Path="src/Modules/Erp.Organization/Erp.Organization.csproj" />
+    <Project Path="src/Modules/Erp.Authorization/Erp.Authorization.csproj" />
+    <Project Path="src/Modules/Erp.Configuration/Erp.Configuration.csproj" />
+    <Project Path="src/Modules/Erp.Communication/Erp.Communication.csproj" />
+    <Project Path="src/Modules/Erp.Workflow/Erp.Workflow.csproj" />
+    <Project Path="src/Modules/Erp.Audit/Erp.Audit.csproj" />
+    <Project Path="src/Modules/Erp.Documents/Erp.Documents.csproj" />
+    <Project Path="src/Modules/Erp.Localization/Erp.Localization.csproj" />
+    <Project Path="src/Modules/Erp.Legal/Erp.Legal.csproj" />
+    <Project Path="src/Modules/Erp.Operations/Erp.Operations.csproj" />
+    <Project Path="src/Modules/Erp.Integrations/Erp.Integrations.csproj" />
+    <Project Path="src/Modules/Erp.Platform/Erp.Platform.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Erp.UnitTests/Erp.UnitTests.csproj" />
     <Project Path="tests/Erp.ArchitectureTests/Erp.ArchitectureTests.csproj" />

@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.IdentityModel.Tokens.Jwt;
 using Erp.Application;
+using Microsoft.AspNetCore.Routing;
 
 namespace Erp.Api;
 
@@ -13,7 +14,7 @@ public static class EndpointsAbp
 {
     public static void MapAbp(this WebApplication app)
     {
-        app.MapGet("/api/abp/api-definition", () =>
+        app.MapGet("/api/abp/api-definition", (EndpointDataSource endpointDataSource) =>
         {
             static object Action(string name, string method, string url, object[]? parameters = null, object[]? parametersOnMethod = null) => new
             {
@@ -56,6 +57,29 @@ public static class EndpointsAbp
                 }
             };
 
+            var controllers = new Dictionary<string, object>
+            {
+                ["ErpCompatibility"] = new
+                {
+                    controllerName = "ErpCompatibility",
+                    controllerGroupName = "ErpCompatibility",
+                    isRemoteService = true,
+                    isIntegrationService = false,
+                    apiVersion = "1.0",
+                    type = "Erp.Api.EndpointsAbp",
+                    interfaces = Array.Empty<object>(),
+                    actions = new Dictionary<string, object>
+                    {
+                        ["GetApplicationConfiguration"] = Action("GetApplicationConfiguration", "GET", "api/abp/application-configuration"),
+                        ["GetApplicationLocalization"] = Action("GetApplicationLocalization", "GET", "api/abp/application-localization", localizationParameters, localizationParametersOnMethod)
+                    }
+                }
+            };
+            foreach (var controller in ApiDefinitionBuilder.BuildControllers(endpointDataSource))
+            {
+                controllers[controller.Key] = controller.Value;
+            }
+
             return Results.Ok(new
             {
                 modules = new Dictionary<string, object>
@@ -64,40 +88,23 @@ public static class EndpointsAbp
                     {
                         rootPath = "app",
                         remoteServiceName = "default",
-                        controllers = new Dictionary<string, object>
-                        {
-                            ["ErpCompatibility"] = new
-                            {
-                                controllerName = "ErpCompatibility",
-                                controllerGroupName = "ErpCompatibility",
-                                isRemoteService = true,
-                                isIntegrationService = false,
-                                apiVersion = "1.0",
-                                type = "Erp.Api.EndpointsAbp",
-                                interfaces = Array.Empty<object>(),
-                                actions = new Dictionary<string, object>
-                                {
-                                    ["GetApplicationConfiguration"] = Action("GetApplicationConfiguration", "GET", "api/abp/application-configuration"),
-                                    ["GetApplicationLocalization"] = Action("GetApplicationLocalization", "GET", "api/abp/application-localization", localizationParameters, localizationParametersOnMethod)
-                                }
-                            }
-                        }
+                        controllers
                     }
                 },
                 types = new Dictionary<string, object>()
             });
         });
 
-        app.MapGet("/api/abp/application-configuration", (HttpContext ctx) =>
+        app.MapGet("/api/abp/application-configuration", (HttpContext ctx, Volo.Abp.Users.ICurrentUser currentUser) =>
         {
             var culture = RequestedCulture(ctx);
             var texts = ErpAbpLocalizationCatalog.GetTexts(culture);
             var currentCulture = ErpAbpLocalizationCatalog.GetCurrentCulture(culture);
-            var authenticated = ctx.User.Identity?.IsAuthenticated == true;
-            var userId = ctx.User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-            var tenantId = ctx.User.FindFirstValue("tenant_id");
-            var email = ctx.User.FindFirstValue(JwtRegisteredClaimNames.Email);
-            var name = ctx.User.FindFirstValue("display_name");
+            var authenticated = currentUser.IsAuthenticated;
+            var userId = currentUser.Id?.ToString();
+            var tenantId = currentUser.TenantId?.ToString();
+            var email = currentUser.Email ?? currentUser.UserName;
+            var name = currentUser.Name;
             return Results.Ok(new
             {
                 localization = new
@@ -108,7 +115,9 @@ public static class EndpointsAbp
                     },
                     resources = new Dictionary<string, object>
                     {
-                        ["Erp"] = new { texts, baseResources = Array.Empty<string>() }
+                        ["Erp"] = new { texts, baseResources = Array.Empty<string>() },
+                        ["AbpUiNavigation"] = new { texts = new Dictionary<string, string>(), baseResources = Array.Empty<string>() },
+                        ["AbpAccount"] = new { texts = new Dictionary<string, string>(), baseResources = Array.Empty<string>() }
                     },
                     languages = ErpAbpLocalizationCatalog.GetLanguages(),
                     currentCulture,
@@ -178,7 +187,9 @@ public static class EndpointsAbp
             {
                 resources = new Dictionary<string, object>
                 {
-                    ["Erp"] = new { texts, baseResources = Array.Empty<string>() }
+                    ["Erp"] = new { texts, baseResources = Array.Empty<string>() },
+                    ["AbpUiNavigation"] = new { texts = new Dictionary<string, string>(), baseResources = Array.Empty<string>() },
+                    ["AbpAccount"] = new { texts = new Dictionary<string, string>(), baseResources = Array.Empty<string>() }
                 },
                 currentCulture = ErpAbpLocalizationCatalog.GetCurrentCulture(culture)
             });
