@@ -1,6 +1,7 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { RoutesService } from '@abp/ng.core';
 import { ApiService, MembershipInfo } from './api.service';
 import { I18nService } from './i18n.service';
 
@@ -47,28 +48,8 @@ import { I18nService } from './i18n.service';
       </header>
       <div class="layout">
         <nav class="sidebar" aria-label="Primary">
-          <a routerLink="/dashboard" routerLinkActive="active">{{ i18n.t('nav.dashboard') }}</a>
-          <a routerLink="/users" routerLinkActive="active">{{ i18n.t('nav.usersInvites') }}</a>
-          <a routerLink="/organization" routerLinkActive="active">{{ i18n.t('nav.organization') }}</a>
-          <a routerLink="/roles" routerLinkActive="active">{{ i18n.t('nav.roles') }}</a>
-          <a routerLink="/configuration" routerLinkActive="active">{{ i18n.t('nav.configuration') }}</a>
-          <a routerLink="/email-queue" routerLinkActive="active">{{ i18n.t('nav.emailTemplates') }}</a>
-          <a routerLink="/localization" routerLinkActive="active">{{ i18n.t('nav.localization') }}</a>
-          <a routerLink="/legal" routerLinkActive="active">{{ i18n.t('nav.legal') }}</a>
-          <a routerLink="/workflows" routerLinkActive="active">{{ i18n.t('nav.workflows') }}</a>
-          <a routerLink="/documents" routerLinkActive="active">{{ i18n.t('nav.documents') }}</a>
-          <a routerLink="/numbering" routerLinkActive="active">{{ i18n.t('nav.numbering') }}</a>
-          <a routerLink="/jobs" routerLinkActive="active">{{ i18n.t('nav.jobs') }}</a>
-          <a routerLink="/integrations" routerLinkActive="active">{{ i18n.t('nav.integrations') }}</a>
-          <a routerLink="/entitlements" routerLinkActive="active">{{ i18n.t('nav.entitlements') }}</a>
-          <a routerLink="/bulk" routerLinkActive="active">{{ i18n.t('nav.bulk') }}</a>
-          <a routerLink="/audit" routerLinkActive="active">{{ i18n.t('nav.auditGov') }}</a>
-          <a routerLink="/support-access" routerLinkActive="active">{{ i18n.t('nav.support') }}</a>
-          <a routerLink="/notifications" routerLinkActive="active">{{ i18n.t('nav.notifications') }}</a>
-          <a routerLink="/modules" routerLinkActive="active">{{ i18n.t('nav.modules') }}</a>
-          <a routerLink="/security" routerLinkActive="active">{{ i18n.t('nav.security') }}</a>
-          @if (api.user()?.isPlatformAdmin) {
-            <a routerLink="/platform" routerLinkActive="active">{{ i18n.t('nav.platform') }}</a>
+          @for (route of visibleRoutes(); track route.name) {
+            <a [routerLink]="route.path" routerLinkActive="active">{{ i18n.t(route.name) }}</a>
           }
         </nav>
         <main class="content">
@@ -82,7 +63,13 @@ export class AdminLayoutComponent implements OnInit {
   readonly i18n = inject(I18nService);
   readonly api = inject(ApiService);
   private readonly router = inject(Router);
+  private readonly routesService = inject(RoutesService);
   readonly memberships = signal<MembershipInfo[]>([]);
+  readonly visibleRoutes = computed(() =>
+    this.routesService.flat
+      .filter((route) => !route.invisible && (route.name !== 'nav.platform' || this.api.user()?.isPlatformAdmin))
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
+  );
 
   async ngOnInit(): Promise<void> {
     this.i18n.applyUserPreference(this.api.user()?.preferredLanguage);

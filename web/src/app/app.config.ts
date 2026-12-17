@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { TENANT_NOT_FOUND_BY_NAME, provideAbpCore, withOptions } from '@abp/ng.core';
 import { provideAbpThemeShared } from '@abp/ng.theme.shared';
 import { routes } from './app.routes';
+import { ERP_ROUTE_PROVIDER } from './erp-route.provider';
 import { environment } from '../environments/environment';
 
 export const appConfig: ApplicationConfig = {
@@ -20,6 +21,7 @@ export const appConfig: ApplicationConfig = {
       }),
     ),
     provideAbpThemeShared(),
+    ERP_ROUTE_PROVIDER,
     // ERP resolves tenants from JWT/header context rather than the ABP
     // tenant-not-found modal; avoid constructing the theme modal handler
     // during the async ABP core initializer.
