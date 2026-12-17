@@ -173,6 +173,23 @@ public class ArchitectureTests
     }
 
     [Fact]
+    public void Architecture_WhenOpenIddictAdapterInspected_DelegatesToExistingAuthService()
+    {
+        var adapter = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Erp.Api", "EndpointsOpenIddict.cs"));
+        Assert.Contains("svc.LoginAsync(", adapter);
+        Assert.Contains("svc.RefreshAsync(", adapter);
+        Assert.Contains("svc.RevokeByRefreshTokenAsync(", adapter);
+        Assert.Contains("OpenIddictConstants", adapter);
+        Assert.Contains("/connect/token", adapter);
+        Assert.Contains("/connect/revocation", adapter);
+        Assert.Contains("/.well-known/openid-configuration", adapter);
+        // The adapter must not reimplement credential verification or MFA logic.
+        Assert.DoesNotContain("PasswordHasher", adapter);
+        Assert.DoesNotContain("TotpHelper", adapter);
+        Assert.DoesNotContain("MfaSecretProtected", adapter);
+    }
+
+    [Fact]
     public void Architecture_WhenModuleManifestDefined_HasLocalizationAndLegalHooks()
     {
         var props = typeof(ModuleManifest).GetProperties().Select(p => p.Name).ToList();

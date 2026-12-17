@@ -147,6 +147,21 @@ public sealed class AuthService
         await _audit.AppendAsync(null, "auth.logout", "User", userId.ToString(), actorUserId: userId, ct: ct);
     }
 
+    public async Task<bool> RevokeByRefreshTokenAsync(string rawRefreshToken, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(rawRefreshToken)) return false;
+        var session = await _sessions.GetByRefreshHashAsync(_tokens.Sha256(rawRefreshToken), ct);
+        if (session is null) return false;
+        if (!session.RevokedAtUtc.HasValue)
+        {
+            session.RevokedAtUtc = _clock.UtcNow;
+            await _sessions.UpdateAsync(session, ct);
+            await _uow.SaveChangesAsync(ct);
+            await _audit.AppendAsync(session.TenantId, "auth.token.revoke", "UserSession", session.Id.ToString(), actorUserId: session.UserId, ct: ct);
+        }
+        return true;
+    }
+
     public async Task<IReadOnlyList<object>> ListMembershipsAsync(Guid userId, CancellationToken ct = default)
     {
         var memberships = await _memberships.ListByUserAsync(userId, ct);
