@@ -127,7 +127,7 @@ public static class EndpointsOrgAuthConfig
             return Results.Ok(await svc.CreateDataAccessPolicyAsync(ctx.RequireTenant(), req.RoleId, req.MembershipId, req.ResourceType, req.DataScope, req.ConditionsJson, tc.UserId, ct));
         });
 
-        var cfg = app.MapGroup("/api/v1/config");
+        var cfg = app.MapGroup("/api/app/config");
         cfg.MapGet("/definitions", async (HttpContext ctx, ConfigurationService svc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.ConfigRead);
@@ -168,7 +168,7 @@ public static class EndpointsOrgAuthConfig
             return Results.Ok(await svc.GetHistoryAsync(tc.TenantId, key, ct));
         });
 
-        var secrets = app.MapGroup("/api/v1/secrets");
+        var secrets = app.MapGroup("/api/app/secrets");
         secrets.MapGet("", async (HttpContext ctx, SecretService svc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.SecretsManage);

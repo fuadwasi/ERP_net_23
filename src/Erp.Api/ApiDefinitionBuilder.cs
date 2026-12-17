@@ -252,17 +252,22 @@ public static partial class ApiDefinitionBuilder
             || path.StartsWith("/api/v1/approval-limits", StringComparison.Ordinal)
             || path.StartsWith("/api/v1/delegations", StringComparison.Ordinal)
             || path.StartsWith("/api/v1/data-access-policies", StringComparison.Ordinal)) return "Authorization";
-        if (path.StartsWith("/api/v1/config", StringComparison.Ordinal)) return "Configuration";
-        if (path.StartsWith("/api/v1/secrets", StringComparison.Ordinal)) return "Secrets";
+        if (path.StartsWith("/api/v1/config", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/config", StringComparison.Ordinal)) return "Configuration";
+        if (path.StartsWith("/api/v1/secrets", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/secrets", StringComparison.Ordinal)) return "Secrets";
         if (path.StartsWith("/api/v1/email", StringComparison.Ordinal)
             || path.StartsWith("/api/v1/communications", StringComparison.Ordinal)) return "Communication";
         if (path.StartsWith("/api/v1/localization", StringComparison.Ordinal)) return "Localization";
         if (path.StartsWith("/api/v1/legal", StringComparison.Ordinal)) return "Legal";
         if (path.StartsWith("/api/v1/audit", StringComparison.Ordinal)) return "Audit";
-        if (path.StartsWith("/api/v1/workflow", StringComparison.Ordinal)) return "Workflow";
+        if (path.StartsWith("/api/v1/workflow", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/workflow", StringComparison.Ordinal)) return "Workflow";
         if (path.StartsWith("/api/v1/documents", StringComparison.Ordinal)) return "Documents";
-        if (path.StartsWith("/api/v1/numbering", StringComparison.Ordinal)) return "Numbering";
-        if (path.StartsWith("/api/v1/jobs", StringComparison.Ordinal)) return "Jobs";
+        if (path.StartsWith("/api/v1/numbering", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/numbering", StringComparison.Ordinal)) return "Numbering";
+        if (path.StartsWith("/api/v1/jobs", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/jobs", StringComparison.Ordinal)) return "Jobs";
         if (path.StartsWith("/api/v1/api-clients", StringComparison.Ordinal)
             || path.StartsWith("/api/v1/webhook-subscriptions", StringComparison.Ordinal)
             || path.StartsWith("/api/v1/entitlements", StringComparison.Ordinal)

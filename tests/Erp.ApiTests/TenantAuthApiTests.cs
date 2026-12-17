@@ -273,16 +273,16 @@ public class TenantAuthApiTests
     {
         var demo = await _fx.GetDemoTokenAsync();
         var key = "Test:Precedence:" + Guid.NewGuid().ToString("N")[..6];
-        await _fx.PostJsonAsync("/api/v1/config/definitions", new { key, displayNameKey = key, descriptionKey = key, dataType = "int", defaultValue = "20", allowedScopesCsv = "Platform,Tenant,Branch,Module,User", isOverridable = true, isMandatoryMinimum = false, sensitivity = "Public" }, demo);
-        await _fx.PutJsonAsync("/api/v1/config/values", new { key, scope = "Tenant", scopeReference = "", value = "50" }, demo);
-        await _fx.PutJsonAsync("/api/v1/config/values", new { key, scope = "Branch", scopeReference = "DHK", value = "30" }, demo);
-        var resolvedBranch = await _fx.GetJsonAsync($"/api/v1/config/resolve?key={Uri.EscapeDataString(key)}&branch=DHK", demo);
+        await _fx.PostJsonAsync("/api/app/config/definitions", new { key, displayNameKey = key, descriptionKey = key, dataType = "int", defaultValue = "20", allowedScopesCsv = "Platform,Tenant,Branch,Module,User", isOverridable = true, isMandatoryMinimum = false, sensitivity = "Public" }, demo);
+        await _fx.PutJsonAsync("/api/app/config/values", new { key, scope = "Tenant", scopeReference = "", value = "50" }, demo);
+        await _fx.PutJsonAsync("/api/app/config/values", new { key, scope = "Branch", scopeReference = "DHK", value = "30" }, demo);
+        var resolvedBranch = await _fx.GetJsonAsync($"/api/app/config/resolve?key={Uri.EscapeDataString(key)}&branch=DHK", demo);
         Assert.Equal("30", resolvedBranch.GetProperty("value").GetString());
         Assert.Equal("Branch", resolvedBranch.GetProperty("sourceScope").GetString());
-        var resolvedTenant = await _fx.GetJsonAsync($"/api/v1/config/resolve?key={Uri.EscapeDataString(key)}&branch=OTHER", demo);
+        var resolvedTenant = await _fx.GetJsonAsync($"/api/app/config/resolve?key={Uri.EscapeDataString(key)}&branch=OTHER", demo);
         Assert.Equal("50", resolvedTenant.GetProperty("value").GetString());
         Assert.Equal("Tenant", resolvedTenant.GetProperty("sourceScope").GetString());
-        var history = await _fx.GetJsonAsync($"/api/v1/config/history?key={Uri.EscapeDataString(key)}", demo);
+        var history = await _fx.GetJsonAsync($"/api/app/config/history?key={Uri.EscapeDataString(key)}", demo);
         Assert.Equal(2, history.GetArrayLength());
     }
 
@@ -290,7 +290,7 @@ public class TenantAuthApiTests
     public async Task Config_WhenMandatoryMinimumUndercut_RejectedWithStableCode()
     {
         var demo = await _fx.GetDemoTokenAsync();
-        var res = await _fx.SendAsync(HttpMethod.Put, "/api/v1/config/values", new { key = "Security:MinimumPasswordLength", scope = "Tenant", scopeReference = "", value = "4" }, demo);
+        var res = await _fx.SendAsync(HttpMethod.Put, "/api/app/config/values", new { key = "Security:MinimumPasswordLength", scope = "Tenant", scopeReference = "", value = "4" }, demo);
         Assert.Equal((HttpStatusCode)422, res.StatusCode);
         var body = JsonSerializer.Deserialize<JsonElement>(await res.Content.ReadAsStringAsync());
         Assert.Equal(ErrorCodes.ConfigMinimumViolation, body.GetProperty("code").GetString());
@@ -301,13 +301,13 @@ public class TenantAuthApiTests
     {
         var demo = await _fx.GetDemoTokenAsync();
         var key = "Test:Versioned:" + Guid.NewGuid().ToString("N")[..6];
-        await _fx.PostJsonAsync("/api/v1/config/definitions", new { key, displayNameKey = key, descriptionKey = key, dataType = "int", defaultValue = "20", allowedScopesCsv = "Platform,Tenant,Branch,Module,User", isOverridable = true, isMandatoryMinimum = false, sensitivity = "Public" }, demo);
-        var v1 = await _fx.PutJsonAsync("/api/v1/config/values", new { key, scope = "Tenant", scopeReference = "", value = "40", effectiveFromUtc = DateTime.UtcNow.AddMinutes(-1) }, demo);
-        var v2 = await _fx.PutJsonAsync("/api/v1/config/values", new { key, scope = "Tenant", scopeReference = "", value = "60", effectiveFromUtc = DateTime.UtcNow }, demo);
+        await _fx.PostJsonAsync("/api/app/config/definitions", new { key, displayNameKey = key, descriptionKey = key, dataType = "int", defaultValue = "20", allowedScopesCsv = "Platform,Tenant,Branch,Module,User", isOverridable = true, isMandatoryMinimum = false, sensitivity = "Public" }, demo);
+        var v1 = await _fx.PutJsonAsync("/api/app/config/values", new { key, scope = "Tenant", scopeReference = "", value = "40", effectiveFromUtc = DateTime.UtcNow.AddMinutes(-1) }, demo);
+        var v2 = await _fx.PutJsonAsync("/api/app/config/values", new { key, scope = "Tenant", scopeReference = "", value = "60", effectiveFromUtc = DateTime.UtcNow }, demo);
         Assert.Equal(2, v2.GetProperty("version").GetInt32());
-        var resolved = await _fx.GetJsonAsync($"/api/v1/config/resolve?key={Uri.EscapeDataString(key)}", demo);
+        var resolved = await _fx.GetJsonAsync($"/api/app/config/resolve?key={Uri.EscapeDataString(key)}", demo);
         Assert.Equal("60", resolved.GetProperty("value").GetString());
-        var history = await _fx.GetJsonAsync($"/api/v1/config/history?key={Uri.EscapeDataString(key)}", demo);
+        var history = await _fx.GetJsonAsync($"/api/app/config/history?key={Uri.EscapeDataString(key)}", demo);
         Assert.Equal(2, history.GetArrayLength());
     }
 
@@ -316,16 +316,16 @@ public class TenantAuthApiTests
     {
         var demo = await _fx.GetDemoTokenAsync();
         var value = "SuperSecretSmtp-" + Guid.NewGuid().ToString("N");
-        var saved = await _fx.PostJsonAsync("/api/v1/secrets", new { name = "smtp-" + Guid.NewGuid().ToString("N")[..6], providerKey = "smtp-" + Guid.NewGuid().ToString("N")[..6], value }, demo);
+        var saved = await _fx.PostJsonAsync("/api/app/secrets", new { name = "smtp-" + Guid.NewGuid().ToString("N")[..6], providerKey = "smtp-" + Guid.NewGuid().ToString("N")[..6], value }, demo);
         var masked = saved.GetProperty("maskedHint").GetString()!;
         Assert.DoesNotContain(value, masked);
-        var list = await _fx.GetJsonAsync("/api/v1/secrets", demo);
+        var list = await _fx.GetJsonAsync("/api/app/secrets", demo);
         Assert.DoesNotContain(list.GetRawText(), value);
         using var scope = _fx.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
         var json = JsonSerializer.Serialize(await db.SecretReferences.IgnoreQueryFilters().ToListAsync());
         Assert.DoesNotContain(value, json);
-        var rotate = await _fx.PostJsonAsync($"/api/v1/secrets/{saved.GetProperty("id").GetString()}/rotate", new { value = value + "New" }, demo);
+        var rotate = await _fx.PostJsonAsync($"/api/app/secrets/{saved.GetProperty("id").GetString()}/rotate", new { value = value + "New" }, demo);
         Assert.Equal(2, rotate.GetProperty("version").GetInt32());
     }
 

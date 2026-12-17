@@ -210,6 +210,37 @@ public class AbpArchitectureTests
     }
 
     [Fact]
+    public void Abp_WhenMigratedCapabilitiesInspected_UseAppRoutesAndRetireV1Compatibility()
+    {
+        var endpointsOps = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Erp.Api", "EndpointsOps.cs"));
+        var endpointsCore = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Erp.Api", "EndpointsOrgAuthConfig.cs"));
+        Assert.Contains("/api/app/workflow", endpointsOps);
+        Assert.Contains("/api/app/numbering", endpointsOps);
+        Assert.Contains("/api/app/jobs", endpointsOps);
+        Assert.Contains("/api/app/config", endpointsCore);
+        Assert.Contains("/api/app/secrets", endpointsCore);
+        foreach (var retired in new[] { "/api/v1/config", "/api/v1/secrets", "/api/v1/workflow", "/api/v1/numbering", "/api/v1/jobs" })
+        {
+            Assert.DoesNotContain(retired, endpointsOps);
+            Assert.DoesNotContain(retired, endpointsCore);
+        }
+        var proxyDir = Path.Combine(RepoRoot(), "web", "src", "app", "proxy", "api");
+        foreach (var (file, route) in new[]
+        {
+            ("configuration.service.ts", "/api/app/config"),
+            ("secrets.service.ts", "/api/app/secrets"),
+            ("workflow.service.ts", "/api/app/workflow"),
+            ("numbering.service.ts", "/api/app/numbering"),
+            ("jobs.service.ts", "/api/app/jobs")
+        })
+        {
+            var text = File.ReadAllText(Path.Combine(proxyDir, file));
+            Assert.Contains(route, text);
+            Assert.DoesNotContain(route.Replace("/api/app/", "/api/v1/", StringComparison.Ordinal), text);
+        }
+    }
+
+    [Fact]
     public void Abp_WhenPersistenceRepositoriesInspected_LiveInCapabilityInfrastructureModules()
     {
         var repositoryFiles = new Dictionary<string, string>

@@ -12,7 +12,7 @@ export class ConfigurationService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/config/definitions',
+        url: '/api/app/config/definitions',
       },
       { apiName: this.apiName, ...config },
     );
@@ -21,7 +21,7 @@ export class ConfigurationService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/config/history',
+        url: '/api/app/config/history',
         params: { key },
       },
       { apiName: this.apiName, ...config },
@@ -36,7 +36,7 @@ export class ConfigurationService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/config/resolve',
+        url: '/api/app/config/resolve',
         params: { key, branch, module },
       },
       { apiName: this.apiName, ...config },
@@ -46,7 +46,7 @@ export class ConfigurationService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/config/definitions',
+        url: '/api/app/config/definitions',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -56,7 +56,7 @@ export class ConfigurationService {
     this.restService.request<any, any>(
       {
         method: 'PUT',
-        url: '/api/v1/config/values',
+        url: '/api/app/config/values',
         body: req,
       },
       { apiName: this.apiName, ...config },

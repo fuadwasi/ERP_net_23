@@ -12,7 +12,7 @@ export class WorkflowService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/workflow/definitions',
+        url: '/api/app/workflow/definitions',
       },
       { apiName: this.apiName, ...config },
     );
@@ -21,7 +21,7 @@ export class WorkflowService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/workflow/instances',
+        url: '/api/app/workflow/instances',
       },
       { apiName: this.apiName, ...config },
     );
@@ -30,7 +30,7 @@ export class WorkflowService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: `/api/v1/workflow/instances/${id}`,
+        url: `/api/app/workflow/instances/${id}`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -39,7 +39,7 @@ export class WorkflowService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/workflow/definitions',
+        url: '/api/app/workflow/definitions',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -49,7 +49,7 @@ export class WorkflowService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/workflow/instances',
+        url: '/api/app/workflow/instances',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -59,7 +59,7 @@ export class WorkflowService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/workflow/instances/${id}/approve`,
+        url: `/api/app/workflow/instances/${id}/approve`,
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -69,7 +69,7 @@ export class WorkflowService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/workflow/instances/${id}/cancel`,
+        url: `/api/app/workflow/instances/${id}/cancel`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -78,7 +78,7 @@ export class WorkflowService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/workflow/instances/${id}/reject`,
+        url: `/api/app/workflow/instances/${id}/reject`,
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -88,7 +88,7 @@ export class WorkflowService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/workflow/instances/${id}/resubmit`,
+        url: `/api/app/workflow/instances/${id}/resubmit`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -97,7 +97,7 @@ export class WorkflowService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/workflow/simulate',
+        url: '/api/app/workflow/simulate',
         body: req,
       },
       { apiName: this.apiName, ...config },

@@ -273,7 +273,7 @@ public static class EndpointsOps
         });
 
         // Workflow
-        var wf = app.MapGroup("/api/v1/workflow");
+        var wf = app.MapGroup("/api/app/workflow");
         wf.MapGet("/definitions", async (HttpContext ctx, WorkflowService svc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.WorkflowRead);
@@ -371,7 +371,7 @@ public static class EndpointsOps
         });
 
         // Numbering / Jobs
-        var num = app.MapGroup("/api/v1/numbering");
+        var num = app.MapGroup("/api/app/numbering");
         num.MapGet("/sequences", async (HttpContext ctx, NumberSequenceService svc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.NumberingManage);
@@ -399,7 +399,7 @@ public static class EndpointsOps
             return Results.Ok(await svc.VoidAllocationAsync(ctx.RequireTenant(), id, allocationId, req?.Reason, tc.UserId, ct));
         });
 
-        var jobs = app.MapGroup("/api/v1/jobs");
+        var jobs = app.MapGroup("/api/app/jobs");
         jobs.MapGet("", async (HttpContext ctx, JobService svc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.JobsManage);

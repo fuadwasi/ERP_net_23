@@ -143,7 +143,7 @@ public class EmailLegalLocalizationApiTests
     {
         var demo = await _fx.GetDemoTokenAsync();
         var secretValue = "ProviderSecret-" + Guid.NewGuid().ToString("N");
-        var secret = await _fx.PostJsonAsync("/api/v1/secrets", new { name = "provider-" + Guid.NewGuid().ToString("N")[..5], providerKey = "provider-" + Guid.NewGuid().ToString("N")[..5], value = secretValue }, demo);
+        var secret = await _fx.PostJsonAsync("/api/app/secrets", new { name = "provider-" + Guid.NewGuid().ToString("N")[..5], providerKey = "provider-" + Guid.NewGuid().ToString("N")[..5], value = secretValue }, demo);
         var provider = await _fx.PostJsonAsync("/api/v1/email/providers", new { host = "capture-tenant-a.test", port = 587, useTls = true, username = "mailer", fromAddress = "tenant-a@example.test", fromName = "Tenant A", replyTo = "tenant-a@example.test", secretReferenceId = secret.GetProperty("id").GetString(), maxPerCycle = 10 }, demo);
         Assert.Equal("capture-tenant-a.test", provider.GetProperty("host").GetString());
         var email = $"provider-{Guid.NewGuid():N}@example.test";
@@ -339,31 +339,31 @@ public class EmailLegalLocalizationApiTests
     {
         var demo = await _fx.GetDemoTokenAsync();
         var code = "WF-" + Guid.NewGuid().ToString("N")[..6];
-        await _fx.PostJsonAsync("/api/v1/workflow/definitions", new { code, name = "Expense Approval", version = 1, stepsJson = "[{\"step\":1},{\"step\":2}]", conditionsJson = "{\"thresholdAmount\":50000,\"highStep\":2,\"requiredSteps\":2}" }, demo);
-        var sim = await _fx.PostJsonAsync("/api/v1/workflow/simulate", new { code, amount = 75000 }, demo);
+        await _fx.PostJsonAsync("/api/app/workflow/definitions", new { code, name = "Expense Approval", version = 1, stepsJson = "[{\"step\":1},{\"step\":2}]", conditionsJson = "{\"thresholdAmount\":50000,\"highStep\":2,\"requiredSteps\":2}" }, demo);
+        var sim = await _fx.PostJsonAsync("/api/app/workflow/simulate", new { code, amount = 75000 }, demo);
         Assert.Equal(2, sim.GetProperty("requiredSteps").GetInt32());
-        var instance = await _fx.PostJsonAsync("/api/v1/workflow/instances", new { code, entityType = "ExpenseClaim", entityId = "CLM-" + Guid.NewGuid().ToString("N")[..5], amount = 75000, currency = "BDT" }, demo);
+        var instance = await _fx.PostJsonAsync("/api/app/workflow/instances", new { code, entityType = "ExpenseClaim", entityId = "CLM-" + Guid.NewGuid().ToString("N")[..5], amount = 75000, currency = "BDT" }, demo);
         var id = instance.GetProperty("id").GetString()!;
-        var self = await _fx.SendAsync(HttpMethod.Post, $"/api/v1/workflow/instances/{id}/approve", new { comment = "self" }, demo);
+        var self = await _fx.SendAsync(HttpMethod.Post, $"/api/app/workflow/instances/{id}/approve", new { comment = "self" }, demo);
         Assert.Equal(HttpStatusCode.Forbidden, self.StatusCode);
         Assert.Equal(ErrorCodes.SelfApprovalNotAllowed, JsonSerializer.Deserialize<JsonElement>(await self.Content.ReadAsStringAsync()).GetProperty("code").GetString());
         var approverEmail = $"approver-{Guid.NewGuid():N}@example.test";
         var approverToken = await _fx.CreateDemoTenantUserTokenAsync(approverEmail);
-        var approve1 = await _fx.PostJsonAsync($"/api/v1/workflow/instances/{id}/approve", new { comment = "first" }, approverToken);
+        var approve1 = await _fx.PostJsonAsync($"/api/app/workflow/instances/{id}/approve", new { comment = "first" }, approverToken);
         Assert.Equal("InProgress", approve1.GetProperty("status").GetString());
         Assert.Equal(2, approve1.GetProperty("currentStep").GetInt32());
-        var approve2 = await _fx.PostJsonAsync($"/api/v1/workflow/instances/{id}/approve", new { comment = "second" }, approverToken);
+        var approve2 = await _fx.PostJsonAsync($"/api/app/workflow/instances/{id}/approve", new { comment = "second" }, approverToken);
         Assert.Equal("Approved", approve2.GetProperty("status").GetString());
-        var detail = await _fx.GetJsonAsync($"/api/v1/workflow/instances/{id}", demo);
+        var detail = await _fx.GetJsonAsync($"/api/app/workflow/instances/{id}", demo);
         Assert.True(detail.GetProperty("transitions").GetArrayLength() >= 3);
         // reject/resubmit flow
-        var low = await _fx.PostJsonAsync("/api/v1/workflow/instances", new { code, entityType = "ExpenseClaim", entityId = "LOW-" + Guid.NewGuid().ToString("N")[..5], amount = 1000, currency = "BDT" }, demo);
+        var low = await _fx.PostJsonAsync("/api/app/workflow/instances", new { code, entityType = "ExpenseClaim", entityId = "LOW-" + Guid.NewGuid().ToString("N")[..5], amount = 1000, currency = "BDT" }, demo);
         var lowId = low.GetProperty("id").GetString()!;
-        var rejected = await _fx.PostJsonAsync($"/api/v1/workflow/instances/{lowId}/reject", new { comment = "missing receipt" }, approverToken);
+        var rejected = await _fx.PostJsonAsync($"/api/app/workflow/instances/{lowId}/reject", new { comment = "missing receipt" }, approverToken);
         Assert.Equal("Rejected", rejected.GetProperty("status").GetString());
-        var resubmitted = await _fx.PostJsonAsync($"/api/v1/workflow/instances/{lowId}/resubmit", new { }, demo);
+        var resubmitted = await _fx.PostJsonAsync($"/api/app/workflow/instances/{lowId}/resubmit", new { }, demo);
         Assert.Equal("InProgress", resubmitted.GetProperty("status").GetString());
-        var approvedLow = await _fx.PostJsonAsync($"/api/v1/workflow/instances/{lowId}/approve", new { comment = "ok" }, approverToken);
+        var approvedLow = await _fx.PostJsonAsync($"/api/app/workflow/instances/{lowId}/approve", new { comment = "ok" }, approverToken);
         Assert.Equal("Approved", approvedLow.GetProperty("status").GetString());
     }
 

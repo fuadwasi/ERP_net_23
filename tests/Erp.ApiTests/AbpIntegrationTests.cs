@@ -370,6 +370,26 @@ public class AbpIntegrationTests
     }
 
     [Fact]
+    public async Task Abp_WhenMigratedCapabilityRoutesRequested_UseAppRoutesAndRetireV1Compatibility()
+    {
+        var demo = await _fx.GetDemoTokenAsync();
+        foreach (var path in new[]
+        {
+            "/api/app/config/definitions",
+            "/api/app/secrets",
+            "/api/app/workflow/definitions",
+            "/api/app/numbering/sequences",
+            "/api/app/jobs"
+        })
+        {
+            var appRoute = await _fx.SendAsync(HttpMethod.Get, path, null, demo);
+            Assert.Equal(HttpStatusCode.OK, appRoute.StatusCode);
+            var retired = await _fx.SendAsync(HttpMethod.Get, path.Replace("/api/app/", "/api/v1/", StringComparison.Ordinal), null, demo);
+            Assert.Equal(HttpStatusCode.NotFound, retired.StatusCode);
+        }
+    }
+
+    [Fact]
     public async Task FreshSeed_WhenProvisioned_ContainsDeterministicDemoTenantsAndModuleSamples()
     {
         using var scope = _fx.CreateScope();

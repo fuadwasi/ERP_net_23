@@ -12,7 +12,7 @@ export class SecretsService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/secrets/',
+        url: '/api/app/secrets/',
       },
       { apiName: this.apiName, ...config },
     );
@@ -21,7 +21,7 @@ export class SecretsService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/secrets/',
+        url: '/api/app/secrets/',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -31,7 +31,7 @@ export class SecretsService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/secrets/${id}/rotate`,
+        url: `/api/app/secrets/${id}/rotate`,
         body: req,
       },
       { apiName: this.apiName, ...config },

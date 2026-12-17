@@ -12,7 +12,7 @@ export class JobsService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/jobs/',
+        url: '/api/app/jobs/',
       },
       { apiName: this.apiName, ...config },
     );
@@ -21,7 +21,7 @@ export class JobsService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: `/api/v1/jobs/${id}/executions`,
+        url: `/api/app/jobs/${id}/executions`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -30,7 +30,7 @@ export class JobsService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/jobs/',
+        url: '/api/app/jobs/',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -40,7 +40,7 @@ export class JobsService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/jobs/${id}/cancel`,
+        url: `/api/app/jobs/${id}/cancel`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -49,7 +49,7 @@ export class JobsService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/jobs/${id}/execute`,
+        url: `/api/app/jobs/${id}/execute`,
         params: { transientFailure },
       },
       { apiName: this.apiName, ...config },

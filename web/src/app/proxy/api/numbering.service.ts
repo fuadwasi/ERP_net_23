@@ -12,7 +12,7 @@ export class NumberingService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/numbering/sequences',
+        url: '/api/app/numbering/sequences',
       },
       { apiName: this.apiName, ...config },
     );
@@ -21,7 +21,7 @@ export class NumberingService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: `/api/v1/numbering/sequences/${id}/allocations`,
+        url: `/api/app/numbering/sequences/${id}/allocations`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -30,7 +30,7 @@ export class NumberingService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/numbering/sequences',
+        url: '/api/app/numbering/sequences',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -40,7 +40,7 @@ export class NumberingService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/numbering/sequences/${id}/allocate`,
+        url: `/api/app/numbering/sequences/${id}/allocate`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -54,7 +54,7 @@ export class NumberingService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/numbering/sequences/${id}/allocations/${allocationId}/void`,
+        url: `/api/app/numbering/sequences/${id}/allocations/${allocationId}/void`,
         body: req,
       },
       { apiName: this.apiName, ...config },

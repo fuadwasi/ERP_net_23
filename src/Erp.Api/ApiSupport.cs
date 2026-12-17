@@ -293,7 +293,7 @@ public sealed class EntitlementGateMiddleware
         ("/api/v1/email-queue", "module:core.communication"),
         ("/api/v1/email", "module:core.communication"),
         ("/api/v1/localization", "module:core.localization"),
-        ("/api/v1/workflow", "module:core.workflow"),
+        ("/api/app/workflow", "module:core.workflow"),
         ("/api/v1/users", "module:core.identity"),
         ("/api/v1/invitations", "module:core.identity")
     };

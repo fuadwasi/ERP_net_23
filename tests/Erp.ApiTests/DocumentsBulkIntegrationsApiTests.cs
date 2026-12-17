@@ -61,17 +61,17 @@ public class DocumentsBulkIntegrationsApiTests
     {
         var demo = await _fx.GetDemoTokenAsync();
         var docType = "TESTDOC-" + Guid.NewGuid().ToString("N")[..5];
-        var seq = await _fx.PostJsonAsync("/api/v1/numbering/sequences", new { module = "Core", documentType = docType, branchReference = "DHK", financialYear = "2026", prefix = "TD", padding = 4, gapPolicy = "AllowGaps", statutoryHookKey = "BD-STAT-001" }, demo);
+        var seq = await _fx.PostJsonAsync("/api/app/numbering/sequences", new { module = "Core", documentType = docType, branchReference = "DHK", financialYear = "2026", prefix = "TD", padding = 4, gapPolicy = "AllowGaps", statutoryHookKey = "BD-STAT-001" }, demo);
         var id = seq.GetProperty("id").GetString()!;
-        var tasks = Enumerable.Range(0, 10).Select(_ => _fx.PostJsonAsync($"/api/v1/numbering/sequences/{id}/allocate", new { }, demo)).ToArray();
+        var tasks = Enumerable.Range(0, 10).Select(_ => _fx.PostJsonAsync($"/api/app/numbering/sequences/{id}/allocate", new { }, demo)).ToArray();
         var results = await Task.WhenAll(tasks);
         var numbers = results.Select(r => r.GetProperty("number").GetString()!).ToList();
         Assert.Equal(10, numbers.Count);
         Assert.Equal(10, numbers.Distinct().Count());
         Assert.All(numbers, n => Assert.StartsWith("TD-DHK-", n));
-        var invalid = await _fx.SendAsync(HttpMethod.Post, "/api/v1/numbering/sequences", new { module = "Core", documentType = docType + "X", gapPolicy = "Invalid" }, demo);
+        var invalid = await _fx.SendAsync(HttpMethod.Post, "/api/app/numbering/sequences", new { module = "Core", documentType = docType + "X", gapPolicy = "Invalid" }, demo);
         Assert.Equal(422, (int)invalid.StatusCode);
-        var noGaps = await _fx.PostJsonAsync("/api/v1/numbering/sequences", new { module = "Core", documentType = docType + "NG", gapPolicy = "NoGaps" }, demo);
+        var noGaps = await _fx.PostJsonAsync("/api/app/numbering/sequences", new { module = "Core", documentType = docType + "NG", gapPolicy = "NoGaps" }, demo);
         Assert.Equal("NoGaps", noGaps.GetProperty("gapPolicy").GetString());
     }
 
@@ -79,19 +79,19 @@ public class DocumentsBulkIntegrationsApiTests
     public async Task Job_WhenTransientFailure_RetriesWithHistoryAndCanBeCancelled()
     {
         var demo = await _fx.GetDemoTokenAsync();
-        var job = await _fx.PostJsonAsync("/api/v1/jobs", new { name = "Test Job", jobType = "ScheduledTest", nextRunUtc = DateTime.UtcNow.AddMinutes(5), timeZone = "Asia/Dhaka", recurring = false }, demo);
+        var job = await _fx.PostJsonAsync("/api/app/jobs", new { name = "Test Job", jobType = "ScheduledTest", nextRunUtc = DateTime.UtcNow.AddMinutes(5), timeZone = "Asia/Dhaka", recurring = false }, demo);
         var id = job.GetProperty("id").GetString()!;
-        var first = await _fx.PostJsonAsync($"/api/v1/jobs/{id}/execute?transientFailure=true", new { }, demo);
+        var first = await _fx.PostJsonAsync($"/api/app/jobs/{id}/execute?transientFailure=true", new { }, demo);
         Assert.Equal("Failed", first.GetProperty("status").GetString());
-        var second = await _fx.PostJsonAsync($"/api/v1/jobs/{id}/execute?transientFailure=true", new { }, demo);
+        var second = await _fx.PostJsonAsync($"/api/app/jobs/{id}/execute?transientFailure=true", new { }, demo);
         Assert.Equal("Succeeded", second.GetProperty("status").GetString());
-        var executions = await _fx.GetJsonAsync($"/api/v1/jobs/{id}/executions", demo);
+        var executions = await _fx.GetJsonAsync($"/api/app/jobs/{id}/executions", demo);
         Assert.Equal(2, executions.GetArrayLength());
-        var job2 = await _fx.PostJsonAsync("/api/v1/jobs", new { name = "Cancel Job", jobType = "ScheduledTest", nextRunUtc = DateTime.UtcNow.AddMinutes(5), recurring = true }, demo);
+        var job2 = await _fx.PostJsonAsync("/api/app/jobs", new { name = "Cancel Job", jobType = "ScheduledTest", nextRunUtc = DateTime.UtcNow.AddMinutes(5), recurring = true }, demo);
         var id2 = job2.GetProperty("id").GetString()!;
-        var cancelled = await _fx.PostJsonAsync($"/api/v1/jobs/{id2}/cancel", new { }, demo);
+        var cancelled = await _fx.PostJsonAsync($"/api/app/jobs/{id2}/cancel", new { }, demo);
         Assert.Equal("Cancelled", cancelled.GetProperty("status").GetString());
-        var executeCancelled = await _fx.SendAsync(HttpMethod.Post, $"/api/v1/jobs/{id2}/execute?transientFailure=false", new { }, demo);
+        var executeCancelled = await _fx.SendAsync(HttpMethod.Post, $"/api/app/jobs/{id2}/execute?transientFailure=false", new { }, demo);
         Assert.Equal(HttpStatusCode.Conflict, executeCancelled.StatusCode);
     }
 

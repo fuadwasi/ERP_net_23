@@ -120,7 +120,7 @@ public class CoverageApiTests
     public async Task ConfigLegalAndLocalizationAdmin_WhenListsAndRetirementsRequested_Work()
     {
         var demo = await _fx.GetDemoTokenAsync();
-        var defs = await _fx.GetJsonAsync("/api/v1/config/definitions", demo);
+        var defs = await _fx.GetJsonAsync("/api/app/config/definitions", demo);
         Assert.True(defs.GetArrayLength() > 5);
         var ruleSets = await _fx.GetJsonAsync("/api/v1/legal/rule-sets", demo);
         Assert.True(ruleSets.GetArrayLength() >= 1);
@@ -188,16 +188,16 @@ public class CoverageApiTests
     {
         var demo = await _fx.GetDemoTokenAsync();
         var code = "L-" + Guid.NewGuid().ToString("N")[..5];
-        await _fx.PostJsonAsync("/api/v1/workflow/definitions", new { code, name = "List Workflow", version = 1, stepsJson = "[{\"step\":1}]", conditionsJson = "{}" }, demo);
-        var defs = await _fx.GetJsonAsync("/api/v1/workflow/definitions", demo);
+        await _fx.PostJsonAsync("/api/app/workflow/definitions", new { code, name = "List Workflow", version = 1, stepsJson = "[{\"step\":1}]", conditionsJson = "{}" }, demo);
+        var defs = await _fx.GetJsonAsync("/api/app/workflow/definitions", demo);
         Assert.Contains(defs.EnumerateArray(), d => d.GetProperty("code").GetString() == code);
-        var inst = await _fx.PostJsonAsync("/api/v1/workflow/instances", new { code, entityType = "Doc", entityId = "D1", amount = 100m, currency = "BDT" }, demo);
-        var instances = await _fx.GetJsonAsync("/api/v1/workflow/instances", demo);
+        var inst = await _fx.PostJsonAsync("/api/app/workflow/instances", new { code, entityType = "Doc", entityId = "D1", amount = 100m, currency = "BDT" }, demo);
+        var instances = await _fx.GetJsonAsync("/api/app/workflow/instances", demo);
         Assert.True(instances.GetArrayLength() >= 1);
-        var cancel = await _fx.PostJsonAsync($"/api/v1/workflow/instances/{inst.GetProperty("id").GetString()}/cancel", new { }, demo);
+        var cancel = await _fx.PostJsonAsync($"/api/app/workflow/instances/{inst.GetProperty("id").GetString()}/cancel", new { }, demo);
         Assert.Equal("Cancelled", cancel.GetProperty("status").GetString());
-        var job = await _fx.PostJsonAsync("/api/v1/jobs", new { name = "List Job", jobType = "Sample", nextRunUtc = DateTime.UtcNow.AddMinutes(5), recurring = false }, demo);
-        var jobs = await _fx.GetJsonAsync("/api/v1/jobs", demo);
+        var job = await _fx.PostJsonAsync("/api/app/jobs", new { name = "List Job", jobType = "Sample", nextRunUtc = DateTime.UtcNow.AddMinutes(5), recurring = false }, demo);
+        var jobs = await _fx.GetJsonAsync("/api/app/jobs", demo);
         Assert.Contains(jobs.EnumerateArray(), j => j.GetProperty("id").GetString() == job.GetProperty("id").GetString());
         var modules = await _fx.GetJsonAsync("/api/v1/modules", demo);
         Assert.True(modules.GetArrayLength() >= 10);
