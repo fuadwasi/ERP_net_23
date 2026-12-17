@@ -223,11 +223,11 @@ public class TenantAuthApiTests
     {
         var demo = await _fx.GetDemoTokenAsync();
         var code = "D" + Guid.NewGuid().ToString("N")[..5].ToUpperInvariant();
-        var unit = await _fx.PostJsonAsync("/api/v1/org/units", new { type = "Department", code, name = "Test Department" }, demo);
+        var unit = await _fx.PostJsonAsync("/api/app/org/units", new { type = "Department", code, name = "Test Department" }, demo);
         Assert.Equal(code, unit.GetProperty("code").GetString());
-        var dup = await _fx.SendAsync(HttpMethod.Post, "/api/v1/org/units", new { type = "Department", code, name = "Dup" }, demo);
+        var dup = await _fx.SendAsync(HttpMethod.Post, "/api/app/org/units", new { type = "Department", code, name = "Dup" }, demo);
         Assert.Equal(HttpStatusCode.Conflict, dup.StatusCode);
-        var units = await _fx.GetJsonAsync("/api/v1/org/units", demo);
+        var units = await _fx.GetJsonAsync("/api/app/org/units", demo);
         Assert.Contains(units.EnumerateArray(), u => u.GetProperty("code").GetString() == code);
     }
 
@@ -235,22 +235,22 @@ public class TenantAuthApiTests
     public async Task Transfer_WhenEffectiveDateSet_ClosesPreviousAndOpensNewAssignmentAndPreservesHistory()
     {
         var demo = await _fx.GetDemoTokenAsync();
-        var units = await _fx.GetJsonAsync("/api/v1/org/units", demo);
-        var gazipur = await _fx.PostJsonAsync("/api/v1/org/units", new { type = "Branch", code = "GZP" + Guid.NewGuid().ToString("N")[..4].ToUpperInvariant(), name = "Gazipur Branch" }, demo);
-        var ctg = await _fx.PostJsonAsync("/api/v1/org/units", new { type = "Branch", code = "CTG" + Guid.NewGuid().ToString("N")[..4].ToUpperInvariant(), name = "Chattogram Branch" }, demo);
+        var units = await _fx.GetJsonAsync("/api/app/org/units", demo);
+        var gazipur = await _fx.PostJsonAsync("/api/app/org/units", new { type = "Branch", code = "GZP" + Guid.NewGuid().ToString("N")[..4].ToUpperInvariant(), name = "Gazipur Branch" }, demo);
+        var ctg = await _fx.PostJsonAsync("/api/app/org/units", new { type = "Branch", code = "CTG" + Guid.NewGuid().ToString("N")[..4].ToUpperInvariant(), name = "Chattogram Branch" }, demo);
         var emp = "EMP-T-" + Guid.NewGuid().ToString("N")[..5].ToUpperInvariant();
-        var transfer1 = await _fx.PostJsonAsync("/api/v1/org/transfers", new { employeeReference = emp, employeeName = "Test Employee", targetOrgUnitId = gazipur.GetProperty("id").GetString(), effectiveFrom = "2026-01-01", reason = "initial" }, demo);
+        var transfer1 = await _fx.PostJsonAsync("/api/app/org/transfers", new { employeeReference = emp, employeeName = "Test Employee", targetOrgUnitId = gazipur.GetProperty("id").GetString(), effectiveFrom = "2026-01-01", reason = "initial" }, demo);
         Assert.Equal("2026-01-01", transfer1.GetProperty("effectiveFrom").GetString());
-        var transfer2 = await _fx.PostJsonAsync("/api/v1/org/transfers", new { employeeReference = emp, employeeName = "Test Employee", targetOrgUnitId = ctg.GetProperty("id").GetString(), effectiveFrom = "2026-07-01", reason = "transfer" }, demo);
+        var transfer2 = await _fx.PostJsonAsync("/api/app/org/transfers", new { employeeReference = emp, employeeName = "Test Employee", targetOrgUnitId = ctg.GetProperty("id").GetString(), effectiveFrom = "2026-07-01", reason = "transfer" }, demo);
         Assert.Equal("2026-07-01", transfer2.GetProperty("effectiveFrom").GetString());
-        var asOfBefore = await _fx.GetJsonAsync($"/api/v1/org/employees/{emp}/assignment?asOf=2026-06-30", demo);
+        var asOfBefore = await _fx.GetJsonAsync($"/api/app/org/employees/{emp}/assignment?asOf=2026-06-30", demo);
         Assert.Equal(gazipur.GetProperty("id").GetString(), asOfBefore.GetProperty("organizationUnitId").GetString());
         Assert.Equal("2026-06-30", asOfBefore.GetProperty("effectiveTo").GetString());
-        var asOfAfter = await _fx.GetJsonAsync($"/api/v1/org/employees/{emp}/assignment?asOf=2026-07-01", demo);
+        var asOfAfter = await _fx.GetJsonAsync($"/api/app/org/employees/{emp}/assignment?asOf=2026-07-01", demo);
         Assert.Equal(ctg.GetProperty("id").GetString(), asOfAfter.GetProperty("organizationUnitId").GetString());
-        var overlap = await _fx.SendAsync(HttpMethod.Post, "/api/v1/org/transfers", new { employeeReference = emp, targetOrgUnitId = gazipur.GetProperty("id").GetString(), effectiveFrom = "2026-06-01" }, demo);
+        var overlap = await _fx.SendAsync(HttpMethod.Post, "/api/app/org/transfers", new { employeeReference = emp, targetOrgUnitId = gazipur.GetProperty("id").GetString(), effectiveFrom = "2026-06-01" }, demo);
         Assert.Equal(HttpStatusCode.Conflict, overlap.StatusCode);
-        var history = await _fx.GetJsonAsync($"/api/v1/org/employees/{emp}/assignments", demo);
+        var history = await _fx.GetJsonAsync($"/api/app/org/employees/{emp}/assignments", demo);
         Assert.Equal(2, history.GetArrayLength());
     }
 
@@ -259,12 +259,12 @@ public class TenantAuthApiTests
     {
         var demo = await _fx.GetDemoTokenAsync();
         var emp = "R-" + Guid.NewGuid().ToString("N")[..5];
-        var created = await _fx.PostJsonAsync("/api/v1/org/reporting", new { employeeReference = emp, managerEmployeeReference = "MGR-1", relationshipType = "Primary", effectiveFrom = "2026-02-01" }, demo);
+        var created = await _fx.PostJsonAsync("/api/app/org/reporting", new { employeeReference = emp, managerEmployeeReference = "MGR-1", relationshipType = "Primary", effectiveFrom = "2026-02-01" }, demo);
         Assert.Equal("Primary", created.GetProperty("relationshipType").GetString());
-        await _fx.PostJsonAsync("/api/v1/org/reporting", new { employeeReference = emp, managerEmployeeReference = "MGR-2", relationshipType = "Matrix", effectiveFrom = "2026-02-01" }, demo);
-        var asOf = await _fx.GetJsonAsync($"/api/v1/org/employees/{emp}/reporting?asOf=2026-03-01", demo);
+        await _fx.PostJsonAsync("/api/app/org/reporting", new { employeeReference = emp, managerEmployeeReference = "MGR-2", relationshipType = "Matrix", effectiveFrom = "2026-02-01" }, demo);
+        var asOf = await _fx.GetJsonAsync($"/api/app/org/employees/{emp}/reporting?asOf=2026-03-01", demo);
         Assert.Equal(2, asOf.GetArrayLength());
-        var invalid = await _fx.SendAsync(HttpMethod.Post, "/api/v1/org/reporting", new { employeeReference = emp, managerEmployeeReference = "MGR-1", relationshipType = "Primary", effectiveFrom = "2026-03-01", effectiveTo = "2026-02-01" }, demo);
+        var invalid = await _fx.SendAsync(HttpMethod.Post, "/api/app/org/reporting", new { employeeReference = emp, managerEmployeeReference = "MGR-1", relationshipType = "Primary", effectiveFrom = "2026-03-01", effectiveTo = "2026-02-01" }, demo);
         Assert.Equal(422, (int)invalid.StatusCode);
     }
 

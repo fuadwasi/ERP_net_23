@@ -12,7 +12,7 @@ export class OrganizationService {
     this.restService.request<any, any>(
       {
         method: 'DELETE',
-        url: `/api/v1/org/units/${id}`,
+        url: `/api/app/org/units/${id}`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -25,7 +25,7 @@ export class OrganizationService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: `/api/v1/org/employees/${reference}/assignment`,
+        url: `/api/app/org/employees/${reference}/assignment`,
         params: { asOf },
       },
       { apiName: this.apiName, ...config },
@@ -35,7 +35,7 @@ export class OrganizationService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: `/api/v1/org/employees/${reference}/assignments`,
+        url: `/api/app/org/employees/${reference}/assignments`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -48,7 +48,7 @@ export class OrganizationService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: `/api/v1/org/employees/${reference}/reporting`,
+        url: `/api/app/org/employees/${reference}/reporting`,
         params: { asOf },
       },
       { apiName: this.apiName, ...config },
@@ -58,7 +58,7 @@ export class OrganizationService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/org/positions',
+        url: '/api/app/org/positions',
       },
       { apiName: this.apiName, ...config },
     );
@@ -67,7 +67,7 @@ export class OrganizationService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/org/units',
+        url: '/api/app/org/units',
       },
       { apiName: this.apiName, ...config },
     );
@@ -76,7 +76,7 @@ export class OrganizationService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/org/positions',
+        url: '/api/app/org/positions',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -86,7 +86,7 @@ export class OrganizationService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/org/reporting',
+        url: '/api/app/org/reporting',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -96,7 +96,7 @@ export class OrganizationService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/org/transfers',
+        url: '/api/app/org/transfers',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -106,7 +106,7 @@ export class OrganizationService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/org/units',
+        url: '/api/app/org/units',
         body: req,
       },
       { apiName: this.apiName, ...config },

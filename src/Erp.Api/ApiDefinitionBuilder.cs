@@ -30,7 +30,9 @@ public static partial class ApiDefinitionBuilder
         foreach (var endpoint in dataSource.Endpoints.OfType<RouteEndpoint>())
         {
             var raw = endpoint.RoutePattern.RawText;
-            if (string.IsNullOrWhiteSpace(raw) || !raw.StartsWith("/api/v1/", StringComparison.OrdinalIgnoreCase))
+            if (string.IsNullOrWhiteSpace(raw)
+                || (!raw.StartsWith("/api/v1/", StringComparison.OrdinalIgnoreCase)
+                    && !raw.StartsWith("/api/app/", StringComparison.OrdinalIgnoreCase)))
             {
                 continue;
             }
@@ -215,7 +217,9 @@ public static partial class ApiDefinitionBuilder
         var normalized = RouteParameterRegex().Replace(withoutQuery, match => "By" + Pascal(match.Groups[1].Value));
         var segments = normalized
             .Split('/', StringSplitOptions.RemoveEmptyEntries)
-            .Where(s => !s.Equals("api", StringComparison.OrdinalIgnoreCase) && !s.Equals("v1", StringComparison.OrdinalIgnoreCase));
+            .Where(s => !s.Equals("api", StringComparison.OrdinalIgnoreCase)
+                && !s.Equals("v1", StringComparison.OrdinalIgnoreCase)
+                && !s.Equals("app", StringComparison.OrdinalIgnoreCase));
         var name = method[..1] + method[1..].ToLowerInvariant() + string.Concat(segments.Select(Pascal));
         return string.IsNullOrWhiteSpace(name) ? method + "Root" : name;
     }
@@ -241,7 +245,8 @@ public static partial class ApiDefinitionBuilder
             || path.StartsWith("/api/v1/support-access", StringComparison.Ordinal)) return "SupportAccess";
         if (path.StartsWith("/api/v1/users", StringComparison.Ordinal)
             || path.StartsWith("/api/v1/invitations", StringComparison.Ordinal)) return "Users";
-        if (path.StartsWith("/api/v1/org", StringComparison.Ordinal)) return "Organization";
+        if (path.StartsWith("/api/v1/org", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/org", StringComparison.Ordinal)) return "Organization";
         if (path.StartsWith("/api/v1/roles", StringComparison.Ordinal)
             || path.StartsWith("/api/v1/permissions", StringComparison.Ordinal)
             || path.StartsWith("/api/v1/approval-limits", StringComparison.Ordinal)

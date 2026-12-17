@@ -67,19 +67,19 @@ public class CoverageApiTests
     {
         var demo = await _fx.GetDemoTokenAsync();
         var suffix = Guid.NewGuid().ToString("N")[..5].ToUpperInvariant();
-        var unit = await _fx.PostJsonAsync("/api/v1/org/units", new { type = "Department", code = "POSU" + suffix, name = "Positions Unit" }, demo);
+        var unit = await _fx.PostJsonAsync("/api/app/org/units", new { type = "Department", code = "POSU" + suffix, name = "Positions Unit" }, demo);
         var unitId = unit.GetProperty("id").GetString()!;
-        var pos = await _fx.PostJsonAsync("/api/v1/org/positions", new { code = "POS" + suffix, title = "Supervisor", grade = "G-3", organizationUnitId = unitId }, demo);
+        var pos = await _fx.PostJsonAsync("/api/app/org/positions", new { code = "POS" + suffix, title = "Supervisor", grade = "G-3", organizationUnitId = unitId }, demo);
         Assert.Equal("Supervisor", pos.GetProperty("title").GetString());
-        var positions = await _fx.GetJsonAsync("/api/v1/org/positions", demo);
+        var positions = await _fx.GetJsonAsync("/api/app/org/positions", demo);
         Assert.Contains(positions.EnumerateArray(), p => p.GetProperty("code").GetString() == "POS" + suffix);
-        await _fx.PostJsonAsync("/api/v1/org/transfers", new { employeeReference = "EMP-INUSE-" + suffix, targetOrgUnitId = unitId, effectiveFrom = "2026-01-01" }, demo);
-        var inUse = await _fx.SendAsync(HttpMethod.Delete, $"/api/v1/org/units/{unitId}", null, demo);
+        await _fx.PostJsonAsync("/api/app/org/transfers", new { employeeReference = "EMP-INUSE-" + suffix, targetOrgUnitId = unitId, effectiveFrom = "2026-01-01" }, demo);
+        var inUse = await _fx.SendAsync(HttpMethod.Delete, $"/api/app/org/units/{unitId}", null, demo);
         Assert.Equal(HttpStatusCode.Conflict, inUse.StatusCode);
-        var unused = await _fx.PostJsonAsync("/api/v1/org/units", new { type = "Team", code = "UNUSED" + suffix, name = "Unused Team" }, demo);
-        var deleted = await _fx.SendAsync(HttpMethod.Delete, $"/api/v1/org/units/{unused.GetProperty("id").GetString()}", null, demo);
+        var unused = await _fx.PostJsonAsync("/api/app/org/units", new { type = "Team", code = "UNUSED" + suffix, name = "Unused Team" }, demo);
+        var deleted = await _fx.SendAsync(HttpMethod.Delete, $"/api/app/org/units/{unused.GetProperty("id").GetString()}", null, demo);
         Assert.Equal(HttpStatusCode.OK, deleted.StatusCode);
-        var invalidReport = await _fx.SendAsync(HttpMethod.Post, "/api/v1/org/reporting", new { employeeReference = "E1", managerEmployeeReference = "M1", relationshipType = "Bogus", effectiveFrom = "2026-01-01" }, demo);
+        var invalidReport = await _fx.SendAsync(HttpMethod.Post, "/api/app/org/reporting", new { employeeReference = "E1", managerEmployeeReference = "M1", relationshipType = "Bogus", effectiveFrom = "2026-01-01" }, demo);
         Assert.Equal(422, (int)invalidReport.StatusCode);
     }
 
@@ -252,7 +252,7 @@ public class CoverageApiTests
         Assert.Equal(HttpStatusCode.OK, upload.StatusCode);
         var result = JsonSerializer.Deserialize<JsonElement>(await upload.Content.ReadAsStringAsync());
         Assert.Equal(2, result.GetProperty("committedRows").GetInt32());
-        var units = await _fx.GetJsonAsync("/api/v1/org/units", demo);
+        var units = await _fx.GetJsonAsync("/api/app/org/units", demo);
         Assert.Contains(units.EnumerateArray(), u => u.GetProperty("code").GetString() == "BR" + suffix);
         Assert.Contains(units.EnumerateArray(), u => u.GetProperty("code").GetString() == "DP" + suffix);
     }

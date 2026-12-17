@@ -7,7 +7,7 @@ public static class EndpointsOrgAuthConfig
 {
     public static void MapOrgAuthConfig(this WebApplication app)
     {
-        var org = app.MapGroup("/api/v1/org");
+        var org = app.MapGroup("/api/app/org");
         org.MapGet("/units", async (HttpContext ctx, OrganizationService svc, AuthorizationService authzService, ITenantContext tc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.OrganizationRead);
@@ -21,7 +21,7 @@ public static class EndpointsOrgAuthConfig
         {
             await ctx.RequirePermissionAsync(Permissions.OrganizationManage);
             var unit = await svc.CreateUnitAsync(ctx.RequireTenant(), req.Type, req.Code, req.Name, req.ParentId, tc.UserId, ct);
-            return Results.Created($"/api/v1/org/units/{unit.Id}", unit);
+            return Results.Created($"/api/app/org/units/{unit.Id}", unit);
         });
         org.MapDelete("/units/{id:guid}", async (Guid id, HttpContext ctx, OrganizationService svc, ITenantContext tc, CancellationToken ct) =>
         {
@@ -38,7 +38,7 @@ public static class EndpointsOrgAuthConfig
         {
             await ctx.RequirePermissionAsync(Permissions.OrganizationManage);
             var p = await svc.CreatePositionAsync(ctx.RequireTenant(), req.Code, req.Title, req.Grade, req.OrganizationUnitId, tc.UserId, ct);
-            return Results.Created($"/api/v1/org/positions/{p.Id}", p);
+            return Results.Created($"/api/app/org/positions/{p.Id}", p);
         });
         org.MapPost("/transfers", async (TransferRequest req, HttpContext ctx, OrganizationService svc, ITenantContext tc, CancellationToken ct) =>
         {

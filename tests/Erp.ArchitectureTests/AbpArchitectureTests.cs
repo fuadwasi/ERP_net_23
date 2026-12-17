@@ -197,6 +197,19 @@ public class AbpArchitectureTests
     }
 
     [Fact]
+    public void Abp_WhenOrganizationRoutesInspected_UseAppRouteAndRetireV1Compatibility()
+    {
+        var endpoints = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Erp.Api", "EndpointsOrgAuthConfig.cs"));
+        Assert.DoesNotContain("/api/v1/org", endpoints);
+        Assert.Contains("/api/app/org", endpoints);
+        var support = File.ReadAllText(Path.Combine(RepoRoot(), "src", "Erp.Api", "ApiSupport.cs"));
+        Assert.Contains("(\"/api/app/org\", \"module:core.organization\")", support);
+        var proxy = File.ReadAllText(Path.Combine(RepoRoot(), "web", "src", "app", "proxy", "api", "organization.service.ts"));
+        Assert.DoesNotContain("/api/v1/org", proxy);
+        Assert.Contains("/api/app/org", proxy);
+    }
+
+    [Fact]
     public void Abp_WhenPersistenceRepositoriesInspected_LiveInCapabilityInfrastructureModules()
     {
         var repositoryFiles = new Dictionary<string, string>

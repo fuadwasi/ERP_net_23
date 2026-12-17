@@ -93,7 +93,8 @@ public class AbpIntegrationTests
         Assert.Equal("connect/token", authAction.GetProperty("url").GetString());
         Assert.Contains(authAction.GetProperty("parameters").EnumerateArray(), p =>
             p.GetProperty("name").GetString() == "req" && p.GetProperty("bindingSourceId").GetString() == "Body");
-        Assert.True(controllers.GetProperty("Organization").GetProperty("actions").TryGetProperty("GetOrgUnits", out _));
+        Assert.True(controllers.GetProperty("Organization").GetProperty("actions").TryGetProperty("GetOrgUnits", out var orgUnitsAction));
+        Assert.Equal("api/app/org/units", orgUnitsAction.GetProperty("url").GetString());
         Assert.True(controllers.GetProperty("Communication").GetProperty("actions").TryGetProperty("GetEmailQueue", out var queueAction));
         Assert.Contains(queueAction.GetProperty("parameters").EnumerateArray(), p =>
             p.GetProperty("name").GetString() == "page" && p.GetProperty("bindingSourceId").GetString() == "Query");
@@ -356,6 +357,16 @@ public class AbpIntegrationTests
             ["password"] = "UserPass!2026"
         }));
         Assert.Equal(System.Net.HttpStatusCode.OK, login.StatusCode);
+    }
+
+    [Fact]
+    public async Task Abp_WhenOrganizationRoutesRequested_UsesAppRouteAndRetiresV1Compatibility()
+    {
+        var demo = await _fx.GetDemoTokenAsync();
+        var appRoute = await _fx.SendAsync(HttpMethod.Get, "/api/app/org/units", null, demo);
+        Assert.Equal(HttpStatusCode.OK, appRoute.StatusCode);
+        var retired = await _fx.SendAsync(HttpMethod.Get, "/api/v1/org/units", null, demo);
+        Assert.Equal(HttpStatusCode.NotFound, retired.StatusCode);
     }
 
     [Fact]

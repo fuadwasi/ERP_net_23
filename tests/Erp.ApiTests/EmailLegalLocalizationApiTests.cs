@@ -309,7 +309,7 @@ public class EmailLegalLocalizationApiTests
     public async Task Audit_WhenChainIntact_VerificationPassesAndTamperDetectionFails()
     {
         var demo = await _fx.GetDemoTokenAsync();
-        await _fx.PostJsonAsync("/api/v1/org/units", new { type = "Team", code = "AUD" + Guid.NewGuid().ToString("N")[..4].ToUpperInvariant(), name = "Audit Team" }, demo);
+        await _fx.PostJsonAsync("/api/app/org/units", new { type = "Team", code = "AUD" + Guid.NewGuid().ToString("N")[..4].ToUpperInvariant(), name = "Audit Team" }, demo);
         var before = await _fx.GetJsonAsync("/api/v1/audit/verify", demo);
         Assert.True(before.GetProperty("valid").GetBoolean());
         Guid eventId; string originalDetails;
