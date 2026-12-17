@@ -8,11 +8,17 @@ export class UsersService {
   private restService = inject(RestService);
   apiName = 'default';
 
-  getUsers = (config?: Partial<Rest.Config>) =>
+  getUsers = (
+    page: number = 1,
+    pageSize: number = 20,
+    search?: string,
+    config?: Partial<Rest.Config>,
+  ) =>
     this.restService.request<any, any>(
       {
         method: 'GET',
         url: '/api/app/users',
+        params: { page, pageSize, search },
       },
       { apiName: this.apiName, ...config },
     );

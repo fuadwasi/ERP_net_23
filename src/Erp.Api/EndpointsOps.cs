@@ -261,10 +261,13 @@ public static class EndpointsOps
 
         // Audit
         var audit = app.MapGroup("/api/app/audit");
-        audit.MapGet("", async (HttpContext ctx, IAuditService svc, int limit = 200, CancellationToken ct = default) =>
+        audit.MapGet("", async (HttpContext ctx, IAuditService svc, int limit = 200, int page = 1, int pageSize = 20, CancellationToken ct = default) =>
         {
             await ctx.RequirePermissionAsync(Permissions.AuditRead);
-            return Results.Ok(await svc.ListAsync(ctx.RequireTenant(), Math.Clamp(limit, 1, 1000), ct: ct));
+            var tenantId = ctx.RequireTenant();
+            if (PagingQuery.WantsPaging(ctx))
+                return Results.Ok(await svc.ListPagedAsync(tenantId, page, pageSize, ct));
+            return Results.Ok(await svc.ListAsync(tenantId, Math.Clamp(limit, 1, 1000), ct: ct));
         });
         audit.MapGet("/verify", async (HttpContext ctx, IAuditService svc, CancellationToken ct) =>
         {
@@ -519,9 +522,15 @@ public static class EndpointsOps
 
         // Modules
         var modules = app.MapGroup("/api/app/modules");
-        modules.MapGet("", async (HttpContext ctx, IModuleRegistry registry, CancellationToken ct) =>
+        modules.MapGet("", async (HttpContext ctx, IModuleRegistry registry, int page = 1, int pageSize = 20, CancellationToken ct = default) =>
         {
             await ctx.RequireAuthAsync();
+            if (PagingQuery.WantsPaging(ctx))
+            {
+                var paged = await registry.ListPagedAsync(page, pageSize, ct);
+                var items = paged.Items.Select(m => new { m.ModuleId, m.DisplayName, m.Version, m.CoreCompatibilityRange, m.IsEnabledByDefault }).ToList();
+                return Results.Ok(new PagedResult<object>(items, paged.Page, paged.PageSize, paged.TotalCount));
+            }
             var list = await registry.ListAsync(ct);
             return Results.Ok(list.Select(m => new { m.ModuleId, m.DisplayName, m.Version, m.CoreCompatibilityRange, m.IsEnabledByDefault }));
         });

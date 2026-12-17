@@ -17,21 +17,28 @@ export class TenantsService {
       { apiName: this.apiName, ...config },
     );
 
-  getPlatformAudit = (limit: number = 200, config?: Partial<Rest.Config>) =>
+  getPlatformAudit = (page: number = 1, pageSize: number = 20, config?: Partial<Rest.Config>) =>
     this.restService.request<any, any>(
       {
         method: 'GET',
         url: '/api/app/platform/audit',
-        params: { limit },
+        params: { page, pageSize },
       },
       { apiName: this.apiName, ...config },
     );
 
-  getPlatformTenants = (config?: Partial<Rest.Config>) =>
+  getPlatformTenants = (
+    page: number = 1,
+    pageSize: number = 20,
+    search?: string,
+    status?: string,
+    config?: Partial<Rest.Config>,
+  ) =>
     this.restService.request<any, any>(
       {
         method: 'GET',
         url: '/api/app/platform/tenants',
+        params: { page, pageSize, search, status },
       },
       { apiName: this.apiName, ...config },
     );

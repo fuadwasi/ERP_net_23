@@ -211,6 +211,19 @@ public sealed class AccountService
         return result;
     }
 
+    public async Task<PagedResult<object>> ListUsersPagedAsync(Guid tenantId, int page, int pageSize, string? search = null, CancellationToken ct = default)
+    {
+        var paged = await _memberships.ListPagedByTenantAsync(tenantId, page, pageSize, search, ct);
+        var result = new List<object>();
+        foreach (var m in paged.Items)
+        {
+            var user = await _users.GetByIdAsync(m.UserId, ct);
+            if (user is null) continue;
+            result.Add(new { user.Id, user.Email, user.EmployeeId, user.DisplayName, UserStatus = user.Status, MembershipId = m.Id, MembershipStatus = m.Status, EmployeeReference = m.EmployeeReference, user.PreferredLanguage, user.MfaEnabled });
+        }
+        return new PagedResult<object>(result, paged.Page, paged.PageSize, paged.TotalCount);
+    }
+
     public async Task<User> SuspendAsync(Guid tenantId, Guid userId, Guid? actorUserId, string? reason, CancellationToken ct = default) => await TransitionAsync(tenantId, userId, Statuses.UserSuspended, Statuses.MembershipSuspended, actorUserId, "user.suspend", reason, ct);
     public async Task<User> DisableAsync(Guid tenantId, Guid userId, Guid? actorUserId, string? reason, CancellationToken ct = default) => await TransitionAsync(tenantId, userId, Statuses.UserDisabled, Statuses.MembershipDisabled, actorUserId, "user.disable", reason, ct);
     public async Task<User> TerminateAsync(Guid tenantId, Guid userId, Guid? actorUserId, string? reason, CancellationToken ct = default) => await TransitionAsync(tenantId, userId, Statuses.UserTerminated, Statuses.MembershipTerminated, actorUserId, "user.terminate", reason, ct);

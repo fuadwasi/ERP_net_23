@@ -3,6 +3,14 @@ import { authGuard, platformGuard } from './auth.guard';
 import { LoginComponent } from './login.component';
 import { DashboardComponent } from './dashboard.component';
 import { PlatformComponent } from './platform.component';
+import { PlatformLayoutComponent } from './platform-layout.component';
+import { PlatformTenantsComponent } from './platform-tenants.component';
+import { PlatformPlansComponent } from './platform-plans.component';
+import { PlatformConfigurationComponent } from './platform-configuration.component';
+import { PlatformSupportComponent } from './platform-support.component';
+import { PlatformMonitoringComponent } from './platform-monitoring.component';
+import { PlatformAuditComponent } from './platform-audit.component';
+import { PlatformModulesComponent } from './platform-modules.component';
 import { AdminLayoutComponent } from './admin-layout.component';
 import { AdminSectionComponent } from './admin-section.component';
 import { InvitationAcceptComponent, RecoveryComponent } from './auth-pages.component';
@@ -47,6 +55,20 @@ export const routes: Routes = [
       })),
     ],
   },
-  { path: 'platform', component: PlatformComponent, canActivate: [authGuard, platformGuard] },
+  {
+    path: 'platform',
+    component: PlatformLayoutComponent,
+    canActivate: [authGuard, platformGuard],
+    children: [
+      { path: '', pathMatch: 'full', component: PlatformComponent },
+      { path: 'tenants', component: PlatformTenantsComponent },
+      { path: 'plans', component: PlatformPlansComponent },
+      { path: 'configuration', component: PlatformConfigurationComponent },
+      { path: 'support', component: PlatformSupportComponent },
+      { path: 'monitoring', component: PlatformMonitoringComponent },
+      { path: 'audit', component: PlatformAuditComponent },
+      { path: 'modules', component: PlatformModulesComponent },
+    ],
+  },
   { path: '**', redirectTo: 'dashboard' },
 ];

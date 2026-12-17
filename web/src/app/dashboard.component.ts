@@ -49,8 +49,8 @@ import { UsersService } from './proxy/api/users.service';
       <section class="panel-grid">
         <article class="card" id="users">
           <h2>{{ i18n.t('nav.users') }}</h2>
-          <p class="big">{{ users().length }}</p>
-          @if (users().length === 0) {
+          <p class="big">{{ userCount() }}</p>
+          @if (userCount() === 0) {
             <p class="muted">{{ i18n.t('dashboard.noData') }}</p>
           }
         </article>
@@ -102,6 +102,7 @@ export class DashboardComponent implements OnInit {
   private readonly usersProxy = inject(UsersService);
   readonly usage = signal<UsageInfo | null>(null);
   readonly users = signal<Array<{ id: string; displayName: string; email: string }>>([]);
+  readonly userCount = signal(0);
   readonly orgUnits = signal<Array<{ id: string; name: string; code: string }>>([]);
   readonly queue = signal<Array<{ id: string; subject: string; status: string }>>([]);
   readonly legalRules = signal<Array<{ id: string; name: string; jurisdiction: string }>>([]);
@@ -124,6 +125,7 @@ export class DashboardComponent implements OnInit {
         );
         this.usage.set(null);
         this.users.set([]);
+        this.userCount.set(0);
         this.orgUnits.set([]);
         this.queue.set([]);
         this.legalRules.set([]);
@@ -133,7 +135,7 @@ export class DashboardComponent implements OnInit {
       }
       const [usage, users, units, queue, legal, loc, memberships] = await Promise.all([
         firstValueFrom(this.tenantsProxy.getTenantsCurrentUsage()).catch(() => null),
-        firstValueFrom(this.usersProxy.getUsers()).catch(() => []),
+        firstValueFrom(this.usersProxy.getUsers(1, 5)).catch(() => ({ items: [], totalCount: 0 })),
         firstValueFrom(this.organizationProxy.getOrgUnits()).catch(() => []),
         firstValueFrom(this.communicationProxy.getEmailQueue(undefined, 1, 20)).catch(() => ({
           items: [],
@@ -145,7 +147,13 @@ export class DashboardComponent implements OnInit {
         firstValueFrom(this.authProxy.getAuthMemberships()).catch(() => []),
       ]);
       this.usage.set(usage as UsageInfo | null);
-      this.users.set(Array.isArray(users) ? users : []);
+      if (Array.isArray(users)) {
+        this.users.set(users);
+        this.userCount.set(users.length);
+      } else {
+        this.users.set(users?.items ?? []);
+        this.userCount.set(Number(users?.totalCount ?? users?.items?.length ?? 0));
+      }
       this.orgUnits.set(Array.isArray(units) ? units : []);
       this.queue.set(queue?.items ?? []);
       this.legalRules.set(Array.isArray(legal) ? legal : []);

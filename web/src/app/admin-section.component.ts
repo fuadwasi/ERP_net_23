@@ -4,6 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
 import { I18nService } from './i18n.service';
+import { PagerComponent } from './pager.component';
 import { AuthService as AbpAuthService } from './proxy/api/auth.service';
 import { AuditService } from './proxy/api/audit.service';
 import { AuthorizationService } from './proxy/api/authorization.service';
@@ -26,7 +27,7 @@ import { WorkflowService } from './proxy/api/workflow.service';
 
 @Component({
   selector: 'app-admin-section',
-  imports: [FormsModule],
+  imports: [FormsModule, PagerComponent],
   template: `
     <div class="page-content">
       <header class="section-head">
@@ -84,6 +85,7 @@ import { WorkflowService } from './proxy/api/workflow.service';
                 }
               </tbody>
             </table>
+            <app-pager [page]="usersPage()" [pageSize]="20" [totalCount]="usersTotal()" (pageChange)="changeUsersPage($event)" />
           </section>
         }
         @case ('organization') {
@@ -280,6 +282,7 @@ import { WorkflowService } from './proxy/api/workflow.service';
                   <td class="actions"><button type="button" class="secondary" (click)="cancelMail(m.id)">Cancel</button><button type="button" class="secondary" (click)="retryMail(m.id)">Retry</button></td></tr>
               }
             </tbody></table>
+            <app-pager [page]="queuePage()" [pageSize]="20" [totalCount]="queueTotal()" (pageChange)="changeQueuePage($event)" />
             <h3>Templates</h3>
             <form (ngSubmit)="saveTemplate()">
               <div class="form-grid">
@@ -533,6 +536,7 @@ import { WorkflowService } from './proxy/api/workflow.service';
             <table><thead><tr><th>#</th><th>Action</th><th>Resource</th><th>Outcome</th><th>Time (UTC)</th></tr></thead><tbody>
               @for (a of rows('audit'); track a.id) { <tr><td>{{ a.sequenceNumber }}</td><td>{{ a.action }}</td><td>{{ a.resourceType }}</td><td>{{ a.outcome }}</td><td>{{ a.occurredAtUtc }}</td></tr> }
             </tbody></table>
+            <app-pager [page]="auditPage()" [pageSize]="20" [totalCount]="auditTotal()" (pageChange)="changeAuditPage($event)" />
             <h3>Retention policies</h3>
             <form (ngSubmit)="saveRetention()">
               <div class="form-grid">
@@ -640,6 +644,12 @@ export class AdminSectionComponent implements OnInit {
   readonly error = signal('');
   readonly message = signal('');
   readonly data = signal<Record<string, any[]>>({});
+  readonly usersPage = signal(1);
+  readonly usersTotal = signal(0);
+  readonly queuePage = signal(1);
+  readonly queueTotal = signal(0);
+  readonly auditPage = signal(1);
+  readonly auditTotal = signal(0);
   readonly mfaEnrollment = signal('');
   readonly dataScopes = ['Own', 'Assigned', 'DirectReports', 'Team', 'Department', 'Branch', 'BusinessUnit', 'AllTenant', 'Explicit'];
 
@@ -714,10 +724,12 @@ export class AdminSectionComponent implements OnInit {
     try {
       switch (this.section()) {
         case 'users': {
-          const [users, roles] = await Promise.all([
-            firstValueFrom(this.usersProxy.getUsers()),
+          const [usersResult, roles] = await Promise.all([
+            firstValueFrom(this.usersProxy.getUsers(this.usersPage(), 20)),
             firstValueFrom(this.authorizationProxy.getRoles()),
           ]);
+          const users = Array.isArray(usersResult) ? usersResult : (usersResult?.items ?? []);
+          this.usersTotal.set(Array.isArray(usersResult) ? usersResult.length : Number(usersResult?.totalCount ?? users.length));
           await this.setRows({ users: users || [], roles: roles || [] });
           if (!this.inviteRoleId && roles?.length) this.inviteRoleId = roles[0].id;
           break;
@@ -757,10 +769,11 @@ export class AdminSectionComponent implements OnInit {
         }
         case 'email-queue': {
           const [queue, templates, secrets] = await Promise.all([
-            firstValueFrom(this.communicationProxy.getEmailQueue(undefined, 1, 50)),
+            firstValueFrom(this.communicationProxy.getEmailQueue(undefined, this.queuePage(), 20)),
             firstValueFrom(this.communicationProxy.getCommunicationsTemplates()),
             firstValueFrom(this.secretsProxy.getSecrets()).catch(() => []),
           ]);
+          this.queueTotal.set(Number(queue?.totalCount ?? queue?.items?.length ?? 0));
           await this.setRows({
             queue: queue?.items ?? [],
             templates: templates || [],
@@ -823,10 +836,12 @@ export class AdminSectionComponent implements OnInit {
           break;
         }
         case 'audit': {
-          const [audit, retention] = await Promise.all([
-            firstValueFrom(this.auditProxy.getAudit(200)),
+          const [auditResult, retention] = await Promise.all([
+            firstValueFrom(this.auditProxy.getAudit(this.auditPage(), 20)),
             firstValueFrom(this.governanceProxy.getRetentionPolicies()),
           ]);
+          const audit = Array.isArray(auditResult) ? auditResult : (auditResult?.items ?? []);
+          this.auditTotal.set(Array.isArray(auditResult) ? auditResult.length : Number(auditResult?.totalCount ?? audit.length));
           await this.setRows({ audit: audit || [], retention: retention || [] });
           break;
         }
@@ -857,6 +872,21 @@ export class AdminSectionComponent implements OnInit {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  changeUsersPage(page: number): void {
+    this.usersPage.set(page);
+    void this.load();
+  }
+
+  changeQueuePage(page: number): void {
+    this.queuePage.set(page);
+    void this.load();
+  }
+
+  changeAuditPage(page: number): void {
+    this.auditPage.set(page);
+    void this.load();
   }
 
   private async run(action: () => Promise<unknown>, success = 'Saved'): Promise<void> {

@@ -8,12 +8,12 @@ export class AuditService {
   private restService = inject(RestService);
   apiName = 'default';
 
-  getAudit = (limit: number = 200, config?: Partial<Rest.Config>) =>
+  getAudit = (page: number = 1, pageSize: number = 20, config?: Partial<Rest.Config>) =>
     this.restService.request<any, any>(
       {
         method: 'GET',
         url: '/api/app/audit/',
-        params: { limit },
+        params: { page, pageSize },
       },
       { apiName: this.apiName, ...config },
     );

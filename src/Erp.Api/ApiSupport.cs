@@ -273,6 +273,12 @@ public sealed class TenantContextMiddleware
     }
 }
 
+public static class PagingQuery
+{
+    public static bool WantsPaging(HttpContext context) =>
+        context.Request.Query.ContainsKey("page") || context.Request.Query.ContainsKey("pageSize");
+}
+
 public sealed class ApiMetrics
 {
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, long> _counters = new();

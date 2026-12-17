@@ -15,6 +15,25 @@ public sealed class TenantRepository : RepositoryBase<Tenant>, ITenantRepository
         return d is null ? null : await Set.FirstOrDefaultAsync(t => t.Id == d.TenantId, ct);
     }
     public async Task<IReadOnlyList<Tenant>> ListAsync(CancellationToken ct = default) => await Set.OrderBy(t => t.Code).ToListAsync(ct);
+    public async Task<PagedResult<Tenant>> ListPagedAsync(int page, int pageSize, string? search = null, string? status = null, CancellationToken ct = default)
+    {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 200);
+        var query = Set.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(t => t.Code.Contains(term) || t.Name.Contains(term) || t.LegalName.Contains(term));
+        }
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            var statusTerm = status.Trim();
+            query = query.Where(t => t.Status == statusTerm);
+        }
+        var total = await query.CountAsync(ct);
+        var items = await query.OrderBy(t => t.Code).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        return new PagedResult<Tenant>(items, page, pageSize, total);
+    }
 }
 public sealed class PlanRepository : RepositoryBase<Plan>, IPlanRepository
 {

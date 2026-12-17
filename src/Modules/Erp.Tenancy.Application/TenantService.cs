@@ -164,6 +164,7 @@ public sealed class TenantService
     }
 
     public async Task<IReadOnlyList<Tenant>> ListAsync(CancellationToken ct = default) => await _cache.GetOrCreateAsync("platform", "Tenants", "all", _ => _tenants.ListAsync(ct), new CachePolicy(300), ct);
+    public async Task<PagedResult<Tenant>> ListPagedAsync(int page, int pageSize, string? search = null, string? status = null, CancellationToken ct = default) => await _tenants.ListPagedAsync(page, pageSize, search, status, ct);
 
     public async Task<Tenant> GetAsync(Guid id, CancellationToken ct = default) => await _cache.GetOrCreateAsync(id.ToString("D"), "Tenants", "by-id", async token => await _tenants.GetByIdAsync(id, token) ?? throw new ErpException(404, ErrorCodes.NotFound, "Tenant not found."), new CachePolicy(300), ct);
 

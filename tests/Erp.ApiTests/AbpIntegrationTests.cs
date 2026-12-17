@@ -428,6 +428,37 @@ public class AbpIntegrationTests
     }
 
     [Fact]
+    public async Task Abp_WhenPagedListEndpointsRequested_ReturnsServerPagedEnvelopeAndLegacyArraysRemain()
+    {
+        var platform = await _fx.GetPlatformTokenAsync();
+        var tenants = await _fx.GetJsonAsync("/api/app/platform/tenants?page=1&pageSize=1", platform);
+        Assert.Equal(1, tenants.GetProperty("page").GetInt32());
+        Assert.Equal(1, tenants.GetProperty("pageSize").GetInt32());
+        Assert.Equal(1, tenants.GetProperty("items").GetArrayLength());
+        Assert.True(tenants.GetProperty("totalCount").GetInt32() >= 1);
+        Assert.True(tenants.GetProperty("totalPages").GetInt32() >= 1);
+
+        var platformAudit = await _fx.GetJsonAsync("/api/app/platform/audit?page=1&pageSize=1", platform);
+        Assert.Equal(1, platformAudit.GetProperty("items").GetArrayLength());
+        Assert.True(platformAudit.GetProperty("totalCount").GetInt32() >= 1);
+
+        var modules = await _fx.GetJsonAsync("/api/app/modules?page=1&pageSize=2", platform);
+        Assert.Equal(2, modules.GetProperty("items").GetArrayLength());
+        Assert.True(modules.GetProperty("totalCount").GetInt32() >= 2);
+
+        var demo = await _fx.GetDemoTokenAsync();
+        var users = await _fx.GetJsonAsync("/api/app/users?page=1&pageSize=1", demo);
+        Assert.Equal(1, users.GetProperty("items").GetArrayLength());
+        Assert.True(users.GetProperty("totalCount").GetInt32() >= 1);
+        var audit = await _fx.GetJsonAsync("/api/app/audit?page=1&pageSize=1", demo);
+        Assert.Equal(1, audit.GetProperty("items").GetArrayLength());
+        Assert.True(audit.GetProperty("totalCount").GetInt32() >= 1);
+
+        var legacy = await _fx.GetJsonAsync("/api/app/platform/tenants", platform);
+        Assert.Equal(JsonValueKind.Array, legacy.ValueKind);
+    }
+
+    [Fact]
     public void Abp_WhenDbContextModelBuilt_ModuleModelConfigurationsProvideEntityIndexesAndKeys()
     {
         using var scope = _fx.CreateScope();

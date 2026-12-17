@@ -32,6 +32,15 @@ public sealed class ModuleRepository : RepositoryBase<ModuleRegistration>, IModu
 {
     public ModuleRepository(ErpDbContext db) : base(db) { }
     public async Task<IReadOnlyList<ModuleRegistration>> ListAsync(CancellationToken ct = default) => await Set.OrderBy(m => m.ModuleId).ToListAsync(ct);
+    public async Task<PagedResult<ModuleRegistration>> ListPagedAsync(int page, int pageSize, CancellationToken ct = default)
+    {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 200);
+        var query = Set.AsQueryable();
+        var total = await query.CountAsync(ct);
+        var items = await query.OrderBy(m => m.ModuleId).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        return new PagedResult<ModuleRegistration>(items, page, pageSize, total);
+    }
     public async Task<ModuleRegistration?> GetByModuleIdAsync(string moduleId, CancellationToken ct = default) => await Set.FirstOrDefaultAsync(m => m.ModuleId == moduleId, ct);
     public async Task<TenantModuleEnablement?> GetTenantModuleAsync(Guid tenantId, string moduleId, CancellationToken ct = default) => await Db.TenantModuleEnablements.IgnoreQueryFilters().FirstOrDefaultAsync(m => m.TenantId == tenantId && m.ModuleId == moduleId, ct);
     public async Task AddTenantModuleAsync(TenantModuleEnablement enablement, CancellationToken ct = default) => await Db.TenantModuleEnablements.AddAsync(enablement, ct);

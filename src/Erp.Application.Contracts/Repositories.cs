@@ -17,6 +17,7 @@ public interface ITenantRepository
     Task<Tenant?> GetByCodeAsync(string code, CancellationToken ct = default);
     Task<Tenant?> GetByDomainAsync(string domain, CancellationToken ct = default);
     Task<IReadOnlyList<Tenant>> ListAsync(CancellationToken ct = default);
+    Task<PagedResult<Tenant>> ListPagedAsync(int page, int pageSize, string? search = null, string? status = null, CancellationToken ct = default);
     Task AddAsync(Tenant tenant, CancellationToken ct = default);
     Task UpdateAsync(Tenant tenant, CancellationToken ct = default);
 }
@@ -89,6 +90,7 @@ public interface ITenantMembershipRepository
     Task<TenantMembership?> GetByEmployeeReferenceAsync(Guid tenantId, string employeeReference, CancellationToken ct = default);
     Task<IReadOnlyList<TenantMembership>> ListByUserAsync(Guid userId, CancellationToken ct = default);
     Task<IReadOnlyList<TenantMembership>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default);
+    Task<PagedResult<TenantMembership>> ListPagedByTenantAsync(Guid tenantId, int page, int pageSize, string? search = null, CancellationToken ct = default);
     Task AddAsync(TenantMembership membership, CancellationToken ct = default);
     Task UpdateAsync(TenantMembership membership, CancellationToken ct = default);
 }
@@ -269,6 +271,7 @@ public interface ILocalizationResourceRepository
 public interface IAuditRepository
 {
     Task<IReadOnlyList<AuditEvent>> ListAsync(Guid? tenantId, int limit = 200, long? afterSequence = null, CancellationToken ct = default);
+    Task<PagedResult<AuditEvent>> ListPagedAsync(Guid? tenantId, int page, int pageSize, CancellationToken ct = default);
     Task<AuditEvent?> GetLastAsync(Guid? tenantId, CancellationToken ct = default);
     Task<IReadOnlyList<AuditEvent>> ListAllForVerifyAsync(Guid? tenantId, CancellationToken ct = default);
     Task AddAsync(AuditEvent auditEvent, CancellationToken ct = default);
@@ -349,6 +352,7 @@ public interface IEntitlementRepository
 public interface IModuleRepository
 {
     Task<IReadOnlyList<ModuleRegistration>> ListAsync(CancellationToken ct = default);
+    Task<PagedResult<ModuleRegistration>> ListPagedAsync(int page, int pageSize, CancellationToken ct = default);
     Task<ModuleRegistration?> GetByModuleIdAsync(string moduleId, CancellationToken ct = default);
     Task AddAsync(ModuleRegistration registration, CancellationToken ct = default);
     Task UpdateAsync(ModuleRegistration registration, CancellationToken ct = default);

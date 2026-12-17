@@ -17,6 +17,7 @@ public sealed class ModuleRegistry : IModuleRegistry
     { _modules = modules; _entitlements = entitlements; _invalidation = invalidation; _audit = audit; _uow = uow; _clock = clock; _cache = cache; }
 
     public async Task<IReadOnlyList<ModuleRegistration>> ListAsync(CancellationToken ct = default) => await _cache.GetOrCreateAsync("platform", "Modules", "all", token => _modules.ListAsync(token), new CachePolicy(600), ct);
+    public async Task<PagedResult<ModuleRegistration>> ListPagedAsync(int page, int pageSize, CancellationToken ct = default) => await _modules.ListPagedAsync(page, pageSize, ct);
 
     public async Task<ModuleRegistration> RegisterAsync(ModuleManifest manifest, CancellationToken ct = default)
     {

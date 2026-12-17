@@ -19,6 +19,12 @@ public static class EndpointsCore
         user.IsPlatformAdmin
     };
 
+    private static object SafeTenant(Tenant t) => new
+    {
+        t.Id, t.Code, t.Name, t.LegalName, t.Status, t.Country, t.Currency, t.TimeZone,
+        t.DefaultLanguage, t.SupportedLanguages, t.PlanCode, t.MaxUsers, t.CreatedAtUtc
+    };
+
     public static void MapCore(this WebApplication app)
     {
         app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "ERP_net_23" }));
@@ -54,20 +60,28 @@ public static class EndpointsCore
             var tenant = await svc.RegisterAsync(req.Code, req.Name, req.LegalName ?? req.Name, req.RegistrationDetails, req.Domain, tc.UserId, ct);
             return Results.Created($"/api/app/tenants/{tenant.Id}", tenant);
         });
-        tenants.MapGet("/platform/tenants", async (HttpContext ctx, TenantService svc, CancellationToken ct) =>
+        tenants.MapGet("/platform/tenants", async (HttpContext ctx, TenantService svc, int page = 1, int pageSize = 20, string? search = null, string? status = null, CancellationToken ct = default) =>
         {
             await ctx.RequirePermissionAsync(Permissions.TenantsManage);
+            if (PagingQuery.WantsPaging(ctx))
+            {
+                var paged = await svc.ListPagedAsync(page, pageSize, search, status, ct);
+                var items = paged.Items.Select(SafeTenant).ToList();
+                return Results.Ok(new PagedResult<object>(items, paged.Page, paged.PageSize, paged.TotalCount));
+            }
             var list = await svc.ListAsync(ct);
-            return Results.Ok(list.Select(t => new { t.Id, t.Code, t.Name, t.LegalName, t.Status, t.Country, t.Currency, t.TimeZone, t.DefaultLanguage, t.SupportedLanguages, t.PlanCode, t.MaxUsers, t.CreatedAtUtc }));
+            return Results.Ok(list.Select(SafeTenant));
         });
         tenants.MapGet("/platform/tenants/{id:guid}/usage", async (Guid id, HttpContext ctx, TenantService svc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.TenantsManage);
             return Results.Ok(await svc.GetUsageAsync(id, ct));
         });
-        tenants.MapGet("/platform/audit", async (HttpContext ctx, IAuditService audit, int limit = 200, CancellationToken ct = default) =>
+        tenants.MapGet("/platform/audit", async (HttpContext ctx, IAuditService audit, int limit = 200, int page = 1, int pageSize = 20, CancellationToken ct = default) =>
         {
             await ctx.RequirePermissionAsync(Permissions.TenantsManage);
+            if (PagingQuery.WantsPaging(ctx))
+                return Results.Ok(await audit.ListPagedAsync(null, page, pageSize, ct));
             return Results.Ok(await audit.ListAsync(null, Math.Clamp(limit, 1, 200), ct: ct));
         });
         tenants.MapPost("/tenants/{id:guid}/provision", async (Guid id, ProvisionTenantRequest req, HttpContext ctx, TenantService svc, ITenantContext tc, CancellationToken ct) =>
@@ -127,10 +141,13 @@ public static class EndpointsCore
         });
 
         var users = app.MapGroup("/api/app");
-        users.MapGet("/users", async (HttpContext ctx, AccountService svc, CancellationToken ct) =>
+        users.MapGet("/users", async (HttpContext ctx, AccountService svc, int page = 1, int pageSize = 20, string? search = null, CancellationToken ct = default) =>
         {
             await ctx.RequirePermissionAsync(Permissions.UsersRead);
-            return Results.Ok(await svc.ListUsersAsync(ctx.RequireTenant(), ct));
+            var tenantId = ctx.RequireTenant();
+            if (PagingQuery.WantsPaging(ctx))
+                return Results.Ok(await svc.ListUsersPagedAsync(tenantId, page, pageSize, search, ct));
+            return Results.Ok(await svc.ListUsersAsync(tenantId, ct));
         });
         users.MapPost("/invitations", async (CreateInvitationRequest req, HttpContext ctx, AccountService svc, ITenantContext tc, CancellationToken ct) =>
         {

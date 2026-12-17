@@ -2,6 +2,11 @@ using Erp.Domain.Entities;
 
 namespace Erp.Application;
 
+public sealed record PagedResult<T>(IReadOnlyList<T> Items, int Page, int PageSize, int TotalCount)
+{
+    public int TotalPages => PageSize <= 0 ? 0 : (int)Math.Ceiling(TotalCount / (double)PageSize);
+}
+
 public interface ITenantContext
 {
     Guid? TenantId { get; set; }
@@ -123,6 +128,7 @@ public interface IAuditService
     Task<AuditEvent> AppendAsync(Guid? tenantId, string action, string resourceType, string? resourceId, string outcome = "Success", object? details = null, Guid? actorUserId = null, Guid? actorMembershipId = null, CancellationToken ct = default);
     Task<AuditChainResult> VerifyChainAsync(Guid? tenantId, CancellationToken ct = default);
     Task<IReadOnlyList<AuditEvent>> ListAsync(Guid? tenantId, int limit = 200, long? afterSequence = null, CancellationToken ct = default);
+    Task<PagedResult<AuditEvent>> ListPagedAsync(Guid? tenantId, int page, int pageSize, CancellationToken ct = default);
 }
 
 public sealed record AuditChainResult(bool Valid, long EventsChecked, long? BrokenSequence, string? Message);
@@ -181,6 +187,7 @@ public sealed record LegalRuleValidationResult(bool Allowed, string Code, string
 public interface IModuleRegistry
 {
     Task<IReadOnlyList<ModuleRegistration>> ListAsync(CancellationToken ct = default);
+    Task<PagedResult<ModuleRegistration>> ListPagedAsync(int page, int pageSize, CancellationToken ct = default);
     Task<ModuleRegistration> RegisterAsync(ModuleManifest manifest, CancellationToken ct = default);
     Task<bool> IsModuleEnabledAsync(Guid tenantId, string moduleId, CancellationToken ct = default);
     Task SetTenantModuleAsync(Guid tenantId, string moduleId, bool enabled, CancellationToken ct = default);

@@ -46,6 +46,23 @@ public sealed class TenantMembershipRepository : RepositoryBase<TenantMembership
     public async Task<TenantMembership?> GetByEmployeeReferenceAsync(Guid tenantId, string employeeReference, CancellationToken ct = default) => await Set.IgnoreQueryFilters().FirstOrDefaultAsync(m => m.TenantId == tenantId && m.EmployeeReference == employeeReference, ct);
     public async Task<IReadOnlyList<TenantMembership>> ListByUserAsync(Guid userId, CancellationToken ct = default) => await Set.IgnoreQueryFilters().Where(m => m.UserId == userId).ToListAsync(ct);
     public async Task<IReadOnlyList<TenantMembership>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default) => await Set.IgnoreQueryFilters().Where(m => m.TenantId == tenantId).ToListAsync(ct);
+    public async Task<PagedResult<TenantMembership>> ListPagedByTenantAsync(Guid tenantId, int page, int pageSize, string? search = null, CancellationToken ct = default)
+    {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 200);
+        var query = Set.IgnoreQueryFilters().Where(m => m.TenantId == tenantId);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = from m in query
+                    join u in Db.Users on m.UserId equals u.Id
+                    where u.Email.Contains(term) || u.DisplayName.Contains(term) || (u.EmployeeId != null && u.EmployeeId.Contains(term))
+                    select m;
+        }
+        var total = await query.CountAsync(ct);
+        var items = await query.OrderByDescending(m => m.InvitedAtUtc).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        return new PagedResult<TenantMembership>(items, page, pageSize, total);
+    }
 }
 public sealed class InvitationRepository : RepositoryBase<Invitation>, IInvitationRepository
 {

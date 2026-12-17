@@ -23,6 +23,15 @@ test("platform administrator lands on platform console and tenant routes redirec
   await page.getByLabel("Email").fill("admin@erp.local");
   await page.getByLabel("Password").fill("E2eAdmin!2026");
   await page.getByRole("button", { name: "Sign in" }).click();
+  const mfaInput = page.getByLabel("MFA code or recovery code");
+  await Promise.race([
+    mfaInput.waitFor({ state: "visible", timeout: 10_000 }),
+    page.waitForURL(/\/platform$/, { timeout: 10_000 }),
+  ]).catch(() => undefined);
+  if (await mfaInput.isVisible().catch(() => false)) {
+    await mfaInput.fill(process.env.E2E_FIXED_MFA_CODE ?? "");
+    await page.getByRole("button", { name: "Verify MFA" }).click();
+  }
   await expect(page).toHaveURL(/\/platform$/);
   await expect(page.getByRole("heading", { level: 1, name: "Platform", exact: true })).toBeVisible();
   await page.goto("/users");

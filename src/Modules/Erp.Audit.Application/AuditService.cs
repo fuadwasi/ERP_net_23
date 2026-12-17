@@ -82,6 +82,7 @@ public sealed class AuditService : IAuditService
     }
 
     public async Task<IReadOnlyList<AuditEvent>> ListAsync(Guid? tenantId, int limit = 200, long? afterSequence = null, CancellationToken ct = default) => await _audit.ListAsync(tenantId, limit, afterSequence, ct);
+    public async Task<PagedResult<AuditEvent>> ListPagedAsync(Guid? tenantId, int page, int pageSize, CancellationToken ct = default) => await _audit.ListPagedAsync(tenantId, page, pageSize, ct);
 
     private static string ComputeHash(string previousHash, Guid? tenantId, long sequence, string action, string resourceType, string? resourceId, string outcome, DateTime occurredAtUtc, string detailsJson)
     {

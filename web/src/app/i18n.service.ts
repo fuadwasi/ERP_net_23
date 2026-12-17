@@ -130,6 +130,12 @@ export const translations: Record<string, Record<Locale, string>> = {
   'common.cancelItem': { 'bn-BD': 'বাতিল', en: 'Cancel' },
   'common.retry': { 'bn-BD': 'পুনঃচেষ্টা', en: 'Retry' },
   'common.search': { 'bn-BD': 'অনুসন্ধান', en: 'Search' },
+  'common.previous': { 'bn-BD': '????', en: 'Previous' },
+  'common.next': { 'bn-BD': '????', en: 'Next' },
+  'common.page': { 'bn-BD': '??????', en: 'Page' },
+  'common.of': { 'bn-BD': '??', en: 'of' },
+  'common.total': { 'bn-BD': '???', en: 'Total' },
+
 };
 
 @Injectable({ providedIn: 'root' })

@@ -8,11 +8,12 @@ export class ModulesService {
   private restService = inject(RestService);
   apiName = 'default';
 
-  getModules = (config?: Partial<Rest.Config>) =>
+  getModules = (page: number = 1, pageSize: number = 20, config?: Partial<Rest.Config>) =>
     this.restService.request<any, any>(
       {
         method: 'GET',
         url: '/api/app/modules/',
+        params: { page, pageSize },
       },
       { apiName: this.apiName, ...config },
     );
