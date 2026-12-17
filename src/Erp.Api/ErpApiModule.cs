@@ -2,6 +2,8 @@ using System.IdentityModel.Tokens.Jwt;
 using Erp.Application;
 using Erp.Infrastructure;
 using Erp.Modules.Core.Infrastructure;
+using Erp.Modules.Audit.Infrastructure;
+using Erp.Modules.Identity.Infrastructure;
 using Erp.Modules.Communication.Infrastructure;
 using Erp.Modules.Documents.Infrastructure;
 using Erp.Modules.Operations.Infrastructure;
@@ -28,6 +30,8 @@ namespace Erp.Api;
     typeof(AbpAspNetCoreMultiTenancyModule),
     typeof(ErpInfrastructureModule),
     typeof(ErpCoreInfrastructureModule),
+    typeof(ErpAuditInfrastructureModule),
+    typeof(ErpIdentityInfrastructureModule),
     typeof(ErpCommunicationInfrastructureModule),
     typeof(ErpDocumentsInfrastructureModule),
     typeof(ErpOperationsInfrastructureModule),

@@ -6,6 +6,8 @@ using Erp.Domain.Entities;
 using Erp.Domain.Localization;
 using Erp.Infrastructure.Persistence;
 using Erp.Infrastructure.Services;
+using Erp.Modules.Audit.Infrastructure;
+using Erp.Modules.Identity.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -212,6 +214,57 @@ public class AbpIntegrationTests
         }
         Assert.Equal(tenantId, currentTenant.Id);
         Assert.Equal(tenantId, tenantContext.TenantId);
+    }
+
+    [Fact]
+    public async Task Abp_WhenAuditingStoreSaves_RecordsDiagnosticEntryWithoutPollutingHashChain()
+    {
+        var store = _fx.Services.GetRequiredService<IAuditingStore>();
+        Assert.IsType<ErpAbpAuditStore>(store);
+        var adapter = (ErpAbpAuditStore)store;
+        using var scope = _fx.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+        var before = await db.AuditEvents.IgnoreQueryFilters().CountAsync();
+        var info = new AuditLogInfo
+        {
+            ApplicationName = "ERP_net_23",
+            TenantId = Guid.NewGuid(),
+            UserId = Guid.NewGuid(),
+            CorrelationId = "abp-audit-store-test",
+            HttpMethod = "GET",
+            Url = "/api/v1/users",
+            HttpStatusCode = 200,
+            ExecutionTime = DateTime.UtcNow,
+            ExecutionDuration = 12
+        };
+        await store.SaveAsync(info);
+        Assert.True(adapter.SavedCount >= 1);
+        var recent = adapter.GetRecent(10);
+        Assert.Contains(recent, r => r.CorrelationId == "abp-audit-store-test" && r.HttpStatusCode == 200 && r.ApplicationName == "ERP_net_23");
+        var after = await db.AuditEvents.IgnoreQueryFilters().CountAsync();
+        Assert.Equal(before, after);
+    }
+
+    [Fact]
+    public async Task Abp_WhenIdentityProjectionRequested_MapsExistingIdentityTablesWithoutDuplicatingStorage()
+    {
+        using var scope = _fx.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+        var adapter = scope.ServiceProvider.GetRequiredService<ErpIdentityStoreAdapter>();
+        var beforeUsers = await db.Users.IgnoreQueryFilters().CountAsync();
+        var identityUser = await adapter.FindByEmailAsync("demo@erp.local");
+        Assert.NotNull(identityUser);
+        Assert.Equal("demo@erp.local", identityUser!.Email);
+        Assert.Equal("Demo Administrator", identityUser.Name);
+        Assert.True(identityUser.IsActive);
+        Assert.Equal("en", identityUser.ExtraProperties["ErpPreferredLanguage"]);
+        var demo = await db.Tenants.IgnoreQueryFilters().SingleAsync(t => t.Code == "DEMO");
+        var roleNames = await adapter.GetRoleNamesAsync(identityUser.Id, demo.Id);
+        Assert.Contains("DemoAdministrator", roleNames);
+        var roles = await adapter.ListRolesAsync(demo.Id);
+        Assert.Contains(roles, r => r.ExtraProperties["ErpRoleCode"] as string == "DemoAdministrator");
+        var afterUsers = await db.Users.IgnoreQueryFilters().CountAsync();
+        Assert.Equal(beforeUsers, afterUsers);
     }
 
     [Fact]

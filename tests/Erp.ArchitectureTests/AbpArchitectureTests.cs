@@ -125,7 +125,9 @@ public class AbpArchitectureTests
             ["Communication.Infrastructure"] = ["EmailInfrastructure.cs", "ErpEmailDispatchWorker.cs"],
             ["Documents.Infrastructure"] = ["LocalDocumentStorage.cs"],
             ["Operations.Infrastructure"] = ["ImportExportAndQueueServices.cs"],
-            ["Localization.Infrastructure"] = ["QuestPdfRenderer.cs"]
+            ["Localization.Infrastructure"] = ["QuestPdfRenderer.cs"],
+            ["Audit.Infrastructure"] = ["ErpAbpAuditStore.cs"],
+            ["Identity.Infrastructure"] = ["ErpIdentityStoreAdapter.cs"]
         };
         foreach (var (name, files) in migratedInfrastructure)
         {
