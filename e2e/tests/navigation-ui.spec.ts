@@ -1,0 +1,70 @@
+import { test, expect } from "@playwright/test";
+
+const DEMO_EMAIL = "demo@erp.local";
+const DEMO_PASSWORD = "E2eDemo!2026";
+
+async function signIn(page: import("@playwright/test").Page) {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(DEMO_EMAIL);
+  await page.getByLabel("Password").fill(DEMO_PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByRole("heading", { name: "Summary" })).toBeVisible();
+}
+
+test("desktop shows a labeled left navigation sidebar with active route state", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page);
+  const sidebar = page.locator("#erp-sidebar");
+  await expect(sidebar).toBeVisible();
+  const links = sidebar.locator(".erp-nav a");
+  await expect(links).toHaveCount(20);
+  await expect(sidebar.getByRole("link", { name: "Dashboard" })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Users & Invitations" })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Organization" })).toBeVisible();
+  await expect(
+    sidebar.locator('.erp-nav').getByRole('link', { name: 'Platform', exact: true }),
+  ).toHaveCount(0);
+  await expect(sidebar.getByRole("link", { name: "Dashboard" })).toHaveClass(/active/);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+  );
+  expect(overflow).toBeTruthy();
+
+  await sidebar.getByRole("link", { name: "Organization" }).click();
+  await expect(page).toHaveURL(/\/organization$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Organization" })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Organization" })).toHaveClass(/active/);
+});
+
+test("mobile navigation drawer opens, navigates and closes without horizontal overflow", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page);
+  const sidebar = page.locator("#erp-sidebar");
+  const toggle = page.locator(".erp-menu-toggle");
+  await expect(toggle).toBeVisible();
+  await expect
+    .poll(async () => (await sidebar.boundingBox())?.x ?? 0)
+    .toBeLessThan(0);
+
+  await toggle.click();
+  await expect
+    .poll(async () => (await sidebar.boundingBox())?.x ?? -1)
+    .toBeGreaterThanOrEqual(0);
+  await expect(sidebar.getByRole("link", { name: "Users & Invitations" })).toBeVisible();
+
+  await sidebar.getByRole("link", { name: "Users & Invitations" }).click();
+  await expect(page).toHaveURL(/\/users$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Users & Invitations" })).toBeVisible();
+  await expect
+    .poll(async () => (await sidebar.boundingBox())?.x ?? 0)
+    .toBeLessThan(0);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+  );
+  expect(overflow).toBeTruthy();
+});

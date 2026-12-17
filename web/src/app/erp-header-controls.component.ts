@@ -45,13 +45,18 @@ import { AuthService as AbpAuthService } from './proxy/api/auth.service';
       :host {
         display: flex;
         align-items: center;
+        justify-content: flex-end;
+        width: 100%;
+        min-width: 0;
       }
       .erp-header-controls {
         display: flex;
         gap: 0.5rem;
         align-items: center;
+        justify-content: flex-end;
         flex-wrap: wrap;
         padding: 0.35rem 0;
+        min-width: 0;
       }
       .erp-header-controls select {
         width: auto;
@@ -67,6 +72,25 @@ import { AuthService as AbpAuthService } from './proxy/api/auth.service';
         color: inherit;
         font-size: 0.85rem;
         white-space: nowrap;
+      }
+      .erp-header-controls button {
+        padding: 0.45rem 0.7rem;
+        font-size: 0.85rem;
+        white-space: nowrap;
+      }
+      @media (max-width: 720px) {
+        .erp-header-controls {
+          gap: 0.35rem;
+          flex-wrap: nowrap;
+        }
+        .erp-header-controls .erp-welcome,
+        .erp-header-controls .inline-label {
+          display: none;
+        }
+        .erp-header-controls button {
+          padding: 0.4rem 0.55rem;
+          font-size: 0.8rem;
+        }
       }
     `,
   ],
