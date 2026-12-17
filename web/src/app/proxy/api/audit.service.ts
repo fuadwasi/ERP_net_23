@@ -12,7 +12,7 @@ export class AuditService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/audit/',
+        url: '/api/app/audit/',
         params: { limit },
       },
       { apiName: this.apiName, ...config },
@@ -22,7 +22,7 @@ export class AuditService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/audit/verify',
+        url: '/api/app/audit/verify',
       },
       { apiName: this.apiName, ...config },
     );

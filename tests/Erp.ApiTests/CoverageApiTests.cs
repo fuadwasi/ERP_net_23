@@ -22,7 +22,7 @@ public class CoverageApiTests
     {
         var demo = await _fx.GetDemoTokenAsync();
         var email = $"managed-{Guid.NewGuid():N}@example.test";
-        var roles = await _fx.GetJsonAsync("/api/v1/roles", demo);
+        var roles = await _fx.GetJsonAsync("/api/app/roles", demo);
         var employeeRole = roles.EnumerateArray().First(r => r.GetProperty("code").GetString() == "Employee").GetProperty("id").GetString()!;
         var invitation = await _fx.PostJsonAsync("/api/v1/invitations", new { email, roleId = employeeRole, dataScope = "Own" }, demo);
         var invitationId = invitation.GetProperty("id").GetString()!;
@@ -88,31 +88,31 @@ public class CoverageApiTests
     {
         var demo = await _fx.GetDemoTokenAsync();
         var suffix = Guid.NewGuid().ToString("N")[..5].ToUpperInvariant();
-        var role = await _fx.PostJsonAsync("/api/v1/roles", new { code = "CUSTOM" + suffix, name = "Custom Role", permissionCodes = new[] { Permissions.UsersRead, Permissions.OrganizationRead } }, demo);
+        var role = await _fx.PostJsonAsync("/api/app/roles", new { code = "CUSTOM" + suffix, name = "Custom Role", permissionCodes = new[] { Permissions.UsersRead, Permissions.OrganizationRead } }, demo);
         var roleId = role.GetProperty("id").GetString()!;
-        var duplicate = await _fx.SendAsync(HttpMethod.Post, "/api/v1/roles", new { code = "CUSTOM" + suffix, name = "Duplicate", permissionCodes = new[] { Permissions.UsersRead } }, demo);
+        var duplicate = await _fx.SendAsync(HttpMethod.Post, "/api/app/roles", new { code = "CUSTOM" + suffix, name = "Duplicate", permissionCodes = new[] { Permissions.UsersRead } }, demo);
         Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
-        var roles = await _fx.GetJsonAsync("/api/v1/roles", demo);
+        var roles = await _fx.GetJsonAsync("/api/app/roles", demo);
         Assert.Contains(roles.EnumerateArray(), r => r.GetProperty("code").GetString() == "CUSTOM" + suffix);
-        var permissions = await _fx.GetJsonAsync("/api/v1/permissions", demo);
+        var permissions = await _fx.GetJsonAsync("/api/app/permissions", demo);
         Assert.True(permissions.GetArrayLength() > 10);
         var memberships = await _fx.GetJsonAsync("/connect/memberships", demo);
         var membershipId = memberships.EnumerateArray().First().GetProperty("membershipId").GetString()!;
-        var assignment = await _fx.PostJsonAsync("/api/v1/roles/assignments", new { membershipId, roleId, dataScope = "AllTenant" }, demo);
+        var assignment = await _fx.PostJsonAsync("/api/app/roles/assignments", new { membershipId, roleId, dataScope = "AllTenant" }, demo);
         Assert.Equal("AllTenant", assignment.GetProperty("dataScope").GetString());
-        var assignments = await _fx.GetJsonAsync("/api/v1/roles/assignments", demo);
+        var assignments = await _fx.GetJsonAsync("/api/app/roles/assignments", demo);
         Assert.True(assignments.GetArrayLength() >= 1);
-        var limit = await _fx.PostJsonAsync("/api/v1/approval-limits", new { roleId, currency = "BDT", maxAmount = 125000m }, demo);
+        var limit = await _fx.PostJsonAsync("/api/app/approval-limits", new { roleId, currency = "BDT", maxAmount = 125000m }, demo);
         Assert.Equal(125000m, limit.GetProperty("maxAmount").GetDecimal());
-        var limits = await _fx.GetJsonAsync("/api/v1/approval-limits", demo);
+        var limits = await _fx.GetJsonAsync("/api/app/approval-limits", demo);
         Assert.True(limits.GetArrayLength() >= 1);
-        var delegation = await _fx.PostJsonAsync("/api/v1/delegations", new { delegatorMembershipId = membershipId, delegateMembershipId = membershipId, startsAtUtc = DateTime.UtcNow.AddMinutes(-1), endsAtUtc = DateTime.UtcNow.AddHours(1), scopeJson = "{}" }, demo);
+        var delegation = await _fx.PostJsonAsync("/api/app/delegations", new { delegatorMembershipId = membershipId, delegateMembershipId = membershipId, startsAtUtc = DateTime.UtcNow.AddMinutes(-1), endsAtUtc = DateTime.UtcNow.AddHours(1), scopeJson = "{}" }, demo);
         Assert.Equal(membershipId, delegation.GetProperty("delegateMembershipId").GetString());
-        var delegations = await _fx.GetJsonAsync("/api/v1/delegations", demo);
+        var delegations = await _fx.GetJsonAsync("/api/app/delegations", demo);
         Assert.True(delegations.GetArrayLength() >= 1);
-        var policy = await _fx.PostJsonAsync("/api/v1/data-access-policies", new { roleId, resourceType = "Document", dataScope = "Branch", conditionsJson = "{}" }, demo);
+        var policy = await _fx.PostJsonAsync("/api/app/data-access-policies", new { roleId, resourceType = "Document", dataScope = "Branch", conditionsJson = "{}" }, demo);
         Assert.Equal("Branch", policy.GetProperty("dataScope").GetString());
-        var invalidDelegation = await _fx.SendAsync(HttpMethod.Post, "/api/v1/delegations", new { delegatorMembershipId = membershipId, delegateMembershipId = membershipId, startsAtUtc = DateTime.UtcNow.AddHours(1), endsAtUtc = DateTime.UtcNow }, demo);
+        var invalidDelegation = await _fx.SendAsync(HttpMethod.Post, "/api/app/delegations", new { delegatorMembershipId = membershipId, delegateMembershipId = membershipId, startsAtUtc = DateTime.UtcNow.AddHours(1), endsAtUtc = DateTime.UtcNow }, demo);
         Assert.Equal(422, (int)invalidDelegation.StatusCode);
     }
 
@@ -199,13 +199,13 @@ public class CoverageApiTests
         var job = await _fx.PostJsonAsync("/api/app/jobs", new { name = "List Job", jobType = "Sample", nextRunUtc = DateTime.UtcNow.AddMinutes(5), recurring = false }, demo);
         var jobs = await _fx.GetJsonAsync("/api/app/jobs", demo);
         Assert.Contains(jobs.EnumerateArray(), j => j.GetProperty("id").GetString() == job.GetProperty("id").GetString());
-        var modules = await _fx.GetJsonAsync("/api/v1/modules", demo);
+        var modules = await _fx.GetJsonAsync("/api/app/modules", demo);
         Assert.True(modules.GetArrayLength() >= 10);
         var clients = await _fx.GetJsonAsync("/api/v1/api-clients", demo);
         Assert.True(clients.GetArrayLength() >= 0);
         var hooks = await _fx.GetJsonAsync("/api/v1/webhook-subscriptions", demo);
         Assert.True(hooks.GetArrayLength() >= 0);
-        var retention = await _fx.GetJsonAsync("/api/v1/retention-policies", demo);
+        var retention = await _fx.GetJsonAsync("/api/app/retention-policies", demo);
         Assert.True(retention.GetArrayLength() >= 1);
     }
 

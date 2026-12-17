@@ -12,7 +12,7 @@ export class AuthorizationService {
     this.restService.request<any, any>(
       {
         method: 'DELETE',
-        url: `/api/v1/roles/assignments/${id}`,
+        url: `/api/app/roles/assignments/${id}`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -21,7 +21,7 @@ export class AuthorizationService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/approval-limits',
+        url: '/api/app/approval-limits',
       },
       { apiName: this.apiName, ...config },
     );
@@ -30,7 +30,7 @@ export class AuthorizationService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/delegations',
+        url: '/api/app/delegations',
       },
       { apiName: this.apiName, ...config },
     );
@@ -39,7 +39,7 @@ export class AuthorizationService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/permissions',
+        url: '/api/app/permissions',
       },
       { apiName: this.apiName, ...config },
     );
@@ -48,7 +48,7 @@ export class AuthorizationService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/roles',
+        url: '/api/app/roles',
       },
       { apiName: this.apiName, ...config },
     );
@@ -57,7 +57,7 @@ export class AuthorizationService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/roles/assignments',
+        url: '/api/app/roles/assignments',
       },
       { apiName: this.apiName, ...config },
     );
@@ -66,7 +66,7 @@ export class AuthorizationService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/approval-limits',
+        url: '/api/app/approval-limits',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -76,7 +76,7 @@ export class AuthorizationService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/data-access-policies',
+        url: '/api/app/data-access-policies',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -86,7 +86,7 @@ export class AuthorizationService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/delegations',
+        url: '/api/app/delegations',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -96,7 +96,7 @@ export class AuthorizationService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/roles',
+        url: '/api/app/roles',
         body: req,
       },
       { apiName: this.apiName, ...config },
@@ -106,7 +106,7 @@ export class AuthorizationService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/roles/assignments',
+        url: '/api/app/roles/assignments',
         body: req,
       },
       { apiName: this.apiName, ...config },

@@ -217,9 +217,19 @@ public class AbpArchitectureTests
         Assert.Contains("/api/app/workflow", endpointsOps);
         Assert.Contains("/api/app/numbering", endpointsOps);
         Assert.Contains("/api/app/jobs", endpointsOps);
+        Assert.Contains("/api/app/audit", endpointsOps);
+        Assert.Contains("/api/app/modules", endpointsOps);
+        Assert.Contains("/retention-policies", endpointsOps);
         Assert.Contains("/api/app/config", endpointsCore);
         Assert.Contains("/api/app/secrets", endpointsCore);
-        foreach (var retired in new[] { "/api/v1/config", "/api/v1/secrets", "/api/v1/workflow", "/api/v1/numbering", "/api/v1/jobs" })
+        Assert.Contains("MapGroup(\"/api/app\")", endpointsCore);
+        Assert.DoesNotContain("/api/v1", endpointsCore);
+        foreach (var retired in new[]
+        {
+            "/api/v1/config", "/api/v1/secrets", "/api/v1/workflow", "/api/v1/numbering", "/api/v1/jobs",
+            "/api/v1/roles", "/api/v1/permissions", "/api/v1/approval-limits", "/api/v1/delegations",
+            "/api/v1/data-access-policies", "/api/v1/audit", "/api/v1/modules", "/api/v1/retention"
+        })
         {
             Assert.DoesNotContain(retired, endpointsOps);
             Assert.DoesNotContain(retired, endpointsCore);
@@ -231,7 +241,11 @@ public class AbpArchitectureTests
             ("secrets.service.ts", "/api/app/secrets"),
             ("workflow.service.ts", "/api/app/workflow"),
             ("numbering.service.ts", "/api/app/numbering"),
-            ("jobs.service.ts", "/api/app/jobs")
+            ("jobs.service.ts", "/api/app/jobs"),
+            ("authorization.service.ts", "/api/app/roles"),
+            ("audit.service.ts", "/api/app/audit"),
+            ("modules.service.ts", "/api/app/modules"),
+            ("governance.service.ts", "/api/app/retention")
         })
         {
             var text = File.ReadAllText(Path.Combine(proxyDir, file));

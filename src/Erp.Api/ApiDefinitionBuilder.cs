@@ -251,7 +251,12 @@ public static partial class ApiDefinitionBuilder
             || path.StartsWith("/api/v1/permissions", StringComparison.Ordinal)
             || path.StartsWith("/api/v1/approval-limits", StringComparison.Ordinal)
             || path.StartsWith("/api/v1/delegations", StringComparison.Ordinal)
-            || path.StartsWith("/api/v1/data-access-policies", StringComparison.Ordinal)) return "Authorization";
+            || path.StartsWith("/api/v1/data-access-policies", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/roles", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/permissions", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/approval-limits", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/delegations", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/data-access-policies", StringComparison.Ordinal)) return "Authorization";
         if (path.StartsWith("/api/v1/config", StringComparison.Ordinal)
             || path.StartsWith("/api/app/config", StringComparison.Ordinal)) return "Configuration";
         if (path.StartsWith("/api/v1/secrets", StringComparison.Ordinal)
@@ -260,7 +265,8 @@ public static partial class ApiDefinitionBuilder
             || path.StartsWith("/api/v1/communications", StringComparison.Ordinal)) return "Communication";
         if (path.StartsWith("/api/v1/localization", StringComparison.Ordinal)) return "Localization";
         if (path.StartsWith("/api/v1/legal", StringComparison.Ordinal)) return "Legal";
-        if (path.StartsWith("/api/v1/audit", StringComparison.Ordinal)) return "Audit";
+        if (path.StartsWith("/api/v1/audit", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/audit", StringComparison.Ordinal)) return "Audit";
         if (path.StartsWith("/api/v1/workflow", StringComparison.Ordinal)
             || path.StartsWith("/api/app/workflow", StringComparison.Ordinal)) return "Workflow";
         if (path.StartsWith("/api/v1/documents", StringComparison.Ordinal)) return "Documents";
@@ -273,10 +279,12 @@ public static partial class ApiDefinitionBuilder
             || path.StartsWith("/api/v1/entitlements", StringComparison.Ordinal)
             || path.StartsWith("/api/v1/search", StringComparison.Ordinal)
             || path.StartsWith("/api/v1/notifications", StringComparison.Ordinal)) return "Integrations";
-        if (path.StartsWith("/api/v1/modules", StringComparison.Ordinal)) return "Modules";
+        if (path.StartsWith("/api/v1/modules", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/modules", StringComparison.Ordinal)) return "Modules";
         if (path.StartsWith("/api/v1/imports", StringComparison.Ordinal)
             || path.StartsWith("/api/v1/exports", StringComparison.Ordinal)) return "Bulk";
-        if (path.StartsWith("/api/v1/retention", StringComparison.Ordinal)) return "Governance";
+        if (path.StartsWith("/api/v1/retention", StringComparison.Ordinal)
+            || path.StartsWith("/api/app/retention", StringComparison.Ordinal)) return "Governance";
         return "Core";
     }
 

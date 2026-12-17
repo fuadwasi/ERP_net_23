@@ -101,7 +101,7 @@ test("generated ABP proxies load tenant admin section data with ERP auth", async
   const proxiedResponses: string[] = [];
   page.on("response", (response) => {
     const pathname = new URL(response.url()).pathname;
-    if (pathname === "/api/v1/users" || pathname === "/api/v1/roles") {
+    if (pathname === "/api/v1/users" || pathname === "/api/app/roles") {
       proxiedResponses.push(`${response.status()} ${pathname}`);
     }
   });
@@ -116,7 +116,7 @@ test("generated ABP proxies load tenant admin section data with ERP auth", async
     .toBeTruthy();
   await expect
     .poll(() =>
-      proxiedResponses.some((r) => r.startsWith("200 /api/v1/roles")),
+      proxiedResponses.some((r) => r.startsWith("200 /api/app/roles")),
     )
     .toBeTruthy();
   await expect(page.locator("table").first()).toContainText(DEMO_EMAIL);

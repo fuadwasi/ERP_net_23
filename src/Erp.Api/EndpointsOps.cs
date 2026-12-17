@@ -260,7 +260,7 @@ public static class EndpointsOps
         });
 
         // Audit
-        var audit = app.MapGroup("/api/v1/audit");
+        var audit = app.MapGroup("/api/app/audit");
         audit.MapGet("", async (HttpContext ctx, IAuditService svc, int limit = 200, CancellationToken ct = default) =>
         {
             await ctx.RequirePermissionAsync(Permissions.AuditRead);
@@ -518,7 +518,7 @@ public static class EndpointsOps
         });
 
         // Modules
-        var modules = app.MapGroup("/api/v1/modules");
+        var modules = app.MapGroup("/api/app/modules");
         modules.MapGet("", async (HttpContext ctx, IModuleRegistry registry, CancellationToken ct) =>
         {
             await ctx.RequireAuthAsync();
@@ -613,7 +613,7 @@ public static class EndpointsOps
         });
 
         // Data governance
-        var dg = app.MapGroup("/api/v1");
+        var dg = app.MapGroup("/api/app");
         dg.MapGet("/retention-policies", async (HttpContext ctx, DataGovernanceService svc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.DataGovernanceManage);

@@ -74,7 +74,7 @@ public class EmailLegalLocalizationApiTests
         Assert.Equal("Cancelled", cancel.GetProperty("status").GetString());
         await _fx.Dispatcher.DispatchDueAsync();
         Assert.DoesNotContain(_fx.Captures.Captured, c => c.To == email);
-        var audit = await _fx.GetJsonAsync("/api/v1/audit?limit=500", demo);
+        var audit = await _fx.GetJsonAsync("/api/app/audit?limit=500", demo);
         Assert.Contains(audit.EnumerateArray(), e => e.GetProperty("action").GetString() == "email.queue.cancel");
     }
 
@@ -120,7 +120,7 @@ public class EmailLegalLocalizationApiTests
         var retried = await _fx.PostJsonAsync($"/api/v1/email-queue/{id}/retry", new { }, demo);
         Assert.Equal("Queued", retried.GetProperty("status").GetString());
         await _fx.WaitForCapturedAsync(email);
-        var audit = await _fx.GetJsonAsync("/api/v1/audit?limit=500", demo);
+        var audit = await _fx.GetJsonAsync("/api/app/audit?limit=500", demo);
         Assert.Contains(audit.EnumerateArray(), e => e.GetProperty("action").GetString() == "email.queue.retry");
     }
 
@@ -310,7 +310,7 @@ public class EmailLegalLocalizationApiTests
     {
         var demo = await _fx.GetDemoTokenAsync();
         await _fx.PostJsonAsync("/api/app/org/units", new { type = "Team", code = "AUD" + Guid.NewGuid().ToString("N")[..4].ToUpperInvariant(), name = "Audit Team" }, demo);
-        var before = await _fx.GetJsonAsync("/api/v1/audit/verify", demo);
+        var before = await _fx.GetJsonAsync("/api/app/audit/verify", demo);
         Assert.True(before.GetProperty("valid").GetBoolean());
         Guid eventId; string originalDetails;
         using (var scope = _fx.CreateScope())
@@ -321,7 +321,7 @@ public class EmailLegalLocalizationApiTests
             ev.DetailsJson = originalDetails + "{\"tampered\":true}";
             await db.SaveChangesAsync();
         }
-        var tampered = await _fx.GetJsonAsync("/api/v1/audit/verify", demo);
+        var tampered = await _fx.GetJsonAsync("/api/app/audit/verify", demo);
         Assert.False(tampered.GetProperty("valid").GetBoolean());
         using (var scope = _fx.CreateScope())
         {
@@ -330,7 +330,7 @@ public class EmailLegalLocalizationApiTests
             ev.DetailsJson = originalDetails;
             await db.SaveChangesAsync();
         }
-        var restored = await _fx.GetJsonAsync("/api/v1/audit/verify", demo);
+        var restored = await _fx.GetJsonAsync("/api/app/audit/verify", demo);
         Assert.True(restored.GetProperty("valid").GetBoolean());
     }
 
@@ -408,7 +408,7 @@ public class EmailLegalLocalizationApiTests
     public async Task EmailQueue_WhenTenantRetentionPolicyConfigured_DeletesOnlyRowsBeyondPolicy()
     {
         var demo = await _fx.GetDemoTokenAsync();
-        await _fx.PutJsonAsync("/api/v1/retention-policies", new { dataCategory = "EmailQueue", retentionDays = 10 }, demo);
+        await _fx.PutJsonAsync("/api/app/retention-policies", new { dataCategory = "EmailQueue", retentionDays = 10 }, demo);
         var oldEmail = $"retention-old-{Guid.NewGuid():N}@example.test";
         var recentEmail = $"retention-recent-{Guid.NewGuid():N}@example.test";
         var oldQueued = await _fx.PostJsonAsync("/api/v1/email/test", new { toAddress = oldEmail, locale = "en" }, demo);

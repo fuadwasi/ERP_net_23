@@ -12,7 +12,7 @@ export class ModulesService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/modules/',
+        url: '/api/app/modules/',
       },
       { apiName: this.apiName, ...config },
     );
@@ -21,7 +21,7 @@ export class ModulesService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: `/api/v1/modules/${moduleId}/enabled`,
+        url: `/api/app/modules/${moduleId}/enabled`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -30,7 +30,7 @@ export class ModulesService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/modules/${moduleId}/disable`,
+        url: `/api/app/modules/${moduleId}/disable`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -39,7 +39,7 @@ export class ModulesService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: `/api/v1/modules/${moduleId}/enable`,
+        url: `/api/app/modules/${moduleId}/enable`,
       },
       { apiName: this.apiName, ...config },
     );
@@ -48,7 +48,7 @@ export class ModulesService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/modules/register',
+        url: '/api/app/modules/register',
         body: req,
       },
       { apiName: this.apiName, ...config },

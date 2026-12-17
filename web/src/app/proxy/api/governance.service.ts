@@ -12,7 +12,7 @@ export class GovernanceService {
     this.restService.request<any, any>(
       {
         method: 'GET',
-        url: '/api/v1/retention-policies',
+        url: '/api/app/retention-policies',
       },
       { apiName: this.apiName, ...config },
     );
@@ -21,7 +21,7 @@ export class GovernanceService {
     this.restService.request<any, any>(
       {
         method: 'POST',
-        url: '/api/v1/retention/cleanup-documents',
+        url: '/api/app/retention/cleanup-documents',
         params: { asOfUtc },
       },
       { apiName: this.apiName, ...config },
@@ -31,7 +31,7 @@ export class GovernanceService {
     this.restService.request<any, any>(
       {
         method: 'PUT',
-        url: '/api/v1/retention-policies',
+        url: '/api/app/retention-policies',
         body: req,
       },
       { apiName: this.apiName, ...config },

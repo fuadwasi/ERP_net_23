@@ -262,11 +262,11 @@ public class SecurityAndCacheIsolationTests
     public async Task Retention_WhenTenantSetsOverrideOnSeededCategory_CreatesTenantOwnedPolicyWithoutMutatingPlatformRow()
     {
         var demo = await _fx.GetDemoTokenAsync();
-        var created = await _fx.PutJsonAsync("/api/v1/retention-policies", new { dataCategory = "Documents", retentionDays = 45 }, demo);
+        var created = await _fx.PutJsonAsync("/api/app/retention-policies", new { dataCategory = "Documents", retentionDays = 45 }, demo);
         var id = created.GetProperty("id").GetString()!;
         Assert.Equal(45, created.GetProperty("retentionDays").GetInt32());
         Assert.Equal("Documents", created.GetProperty("dataCategory").GetString());
-        var updated = await _fx.PutJsonAsync("/api/v1/retention-policies", new { dataCategory = "Documents", retentionDays = 46 }, demo);
+        var updated = await _fx.PutJsonAsync("/api/app/retention-policies", new { dataCategory = "Documents", retentionDays = 46 }, demo);
         Assert.Equal(id, updated.GetProperty("id").GetString());
         Assert.Equal(46, updated.GetProperty("retentionDays").GetInt32());
         using var scope = _fx.CreateScope();

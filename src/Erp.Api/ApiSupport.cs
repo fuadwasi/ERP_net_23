@@ -288,7 +288,7 @@ public sealed class EntitlementGateMiddleware
         ("/api/v1/documents", "module:core.documents"),
         ("/api/v1/legal", "module:core.legal"),
         ("/api/app/org", "module:core.organization"),
-        ("/api/v1/audit", "module:core.audit"),
+        ("/api/app/audit", "module:core.audit"),
         ("/api/v1/communications", "module:core.communication"),
         ("/api/v1/email-queue", "module:core.communication"),
         ("/api/v1/email", "module:core.communication"),

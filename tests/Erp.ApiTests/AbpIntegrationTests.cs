@@ -379,7 +379,14 @@ public class AbpIntegrationTests
             "/api/app/secrets",
             "/api/app/workflow/definitions",
             "/api/app/numbering/sequences",
-            "/api/app/jobs"
+            "/api/app/jobs",
+            "/api/app/roles",
+            "/api/app/permissions",
+            "/api/app/approval-limits",
+            "/api/app/delegations",
+            "/api/app/audit",
+            "/api/app/modules",
+            "/api/app/retention-policies"
         })
         {
             var appRoute = await _fx.SendAsync(HttpMethod.Get, path, null, demo);

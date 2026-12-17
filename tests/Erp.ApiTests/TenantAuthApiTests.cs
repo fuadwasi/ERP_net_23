@@ -46,7 +46,7 @@ public class TenantAuthApiTests
     public async Task Invitation_WhenCreated_QueuesLocalizedEmailAndStoresHashedToken()
     {
         var demo = await _fx.GetDemoTokenAsync();
-        var roles = await _fx.GetJsonAsync("/api/v1/roles", demo);
+        var roles = await _fx.GetJsonAsync("/api/app/roles", demo);
         var employeeRole = roles.EnumerateArray().First(r => r.GetProperty("code").GetString() == "Employee").GetProperty("id").GetString()!;
         var email = $"invite-{Guid.NewGuid():N}@example.test";
         var created = await _fx.PostJsonAsync("/api/v1/invitations", new { email, roleId = employeeRole, dataScope = "Own", locale = "bn-BD" }, demo);
@@ -80,7 +80,7 @@ public class TenantAuthApiTests
     public async Task Invitation_WhenExpired_RejectsAcceptance()
     {
         var demo = await _fx.GetDemoTokenAsync();
-        var roles = await _fx.GetJsonAsync("/api/v1/roles", demo);
+        var roles = await _fx.GetJsonAsync("/api/app/roles", demo);
         var employeeRole = roles.EnumerateArray().First(r => r.GetProperty("code").GetString() == "Employee").GetProperty("id").GetString()!;
         var email = $"expired-{Guid.NewGuid():N}@example.test";
         var created = await _fx.PostJsonAsync("/api/v1/invitations", new { email, roleId = employeeRole, dataScope = "Own" }, demo);
@@ -106,7 +106,7 @@ public class TenantAuthApiTests
     public async Task Invitation_WhenEmployeeIdOnly_SupportsNonEmailInvitationWithoutUnsafeRecovery()
     {
         var demo = await _fx.GetDemoTokenAsync();
-        var roles = await _fx.GetJsonAsync("/api/v1/roles", demo);
+        var roles = await _fx.GetJsonAsync("/api/app/roles", demo);
         var employeeRole = roles.EnumerateArray().First(r => r.GetProperty("code").GetString() == "Employee").GetProperty("id").GetString()!;
         var empId = "EMP-" + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
         var placeholder = $"{empId}@employees.local";

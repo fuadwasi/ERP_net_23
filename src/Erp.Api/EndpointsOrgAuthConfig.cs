@@ -68,7 +68,7 @@ public static class EndpointsOrgAuthConfig
             return Results.Ok(await svc.GetReportingAsOfAsync(ctx.RequireTenant(), reference, asOf ?? DateOnly.FromDateTime(DateTime.UtcNow), ct));
         });
 
-        var authz = app.MapGroup("/api/v1");
+        var authz = app.MapGroup("/api/app");
         authz.MapGet("/roles", async (HttpContext ctx, AuthorizationService svc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.AuthorizationRead);
@@ -78,7 +78,7 @@ public static class EndpointsOrgAuthConfig
         {
             await ctx.RequirePermissionAsync(Permissions.AuthorizationManage);
             var role = await svc.CreateRoleAsync(ctx.RequireTenant(), req.Code, req.Name, req.PermissionCodes ?? [], tc.UserId, ct);
-            return Results.Created($"/api/v1/roles/{role.Id}", role);
+            return Results.Created($"/api/app/roles/{role.Id}", role);
         });
         authz.MapGet("/permissions", async (HttpContext ctx, AuthorizationService svc, CancellationToken ct) =>
         {

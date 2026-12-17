@@ -166,7 +166,7 @@ public sealed class ApiTestFixture : WebApplicationFactory<Program>
     {
         var platform = await GetPlatformTokenAsync();
         var demo = await GetDemoTokenAsync();
-        var roles = await GetJsonAsync("/api/v1/roles", demo);
+        var roles = await GetJsonAsync("/api/app/roles", demo);
         var roleId = roles.EnumerateArray().First(r => r.GetProperty("code").GetString() == roleCode).GetProperty("id").GetString()!;
         var created = await PostJsonAsync("/api/v1/invitations", new { email, roleId, dataScope = "AllTenant" }, demo);
         var invitationId = created.GetProperty("id").GetString()!;
@@ -234,7 +234,7 @@ public sealed class ApiTestFixture : WebApplicationFactory<Program>
     public async Task<string> CreateDemoTenantUserTokenAsync(string email, string roleCode = "DemoAdministrator", string password = "UserPass!2026")
     {
         var demo = await GetDemoTokenAsync();
-        var roles = await GetJsonAsync("/api/v1/roles", demo);
+        var roles = await GetJsonAsync("/api/app/roles", demo);
         var roleId = roles.EnumerateArray().First(r => r.GetProperty("code").GetString() == roleCode).GetProperty("id").GetString()!;
         await PostJsonAsync("/api/v1/invitations", new { email, roleId, dataScope = "AllTenant" }, demo);
         var captured = await WaitForCapturedAsync(email);

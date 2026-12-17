@@ -42,7 +42,7 @@ public class DocumentsBulkIntegrationsApiTests
         Assert.True(hold.GetProperty("legalHold").GetBoolean());
         var deleteHeld = await _fx.SendAsync(HttpMethod.Delete, $"/api/v1/documents/{v2Id}", null, demo);
         Assert.Equal(HttpStatusCode.Conflict, deleteHeld.StatusCode);
-        var audit = await _fx.GetJsonAsync("/api/v1/audit?limit=500", demo);
+        var audit = await _fx.GetJsonAsync("/api/app/audit?limit=500", demo);
         Assert.Contains(audit.EnumerateArray(), e => e.GetProperty("action").GetString() == "document.upload");
     }
 
@@ -161,18 +161,18 @@ public class DocumentsBulkIntegrationsApiTests
         var platform = await _fx.GetPlatformTokenAsync();
         var demo = await _fx.GetDemoTokenAsync();
         var moduleId = "ext.test." + Guid.NewGuid().ToString("N")[..5];
-        var bad = await _fx.SendAsync(HttpMethod.Post, "/api/v1/modules/register", new { manifest = new { moduleId, displayName = "Bad Module", version = "1.0.0", coreCompatibilityRange = ">=1.0.0 <2.0.0", localizationLocales = new[] { "en" } } }, platform);
+        var bad = await _fx.SendAsync(HttpMethod.Post, "/api/app/modules/register", new { manifest = new { moduleId, displayName = "Bad Module", version = "1.0.0", coreCompatibilityRange = ">=1.0.0 <2.0.0", localizationLocales = new[] { "en" } } }, platform);
         Assert.Equal(422, (int)bad.StatusCode);
-        var valid = await _fx.PostJsonAsync("/api/v1/modules/register", new { manifest = new { moduleId, displayName = "Good Module", version = "1.0.0", coreCompatibilityRange = ">=1.0.0 <2.0.0", localizationLocales = new[] { "bn-BD", "en" }, permissions = new[] { "ext.thing.read" }, entitlementFeatureKey = "module:" + moduleId, dataOwnership = moduleId } }, platform);
+        var valid = await _fx.PostJsonAsync("/api/app/modules/register", new { manifest = new { moduleId, displayName = "Good Module", version = "1.0.0", coreCompatibilityRange = ">=1.0.0 <2.0.0", localizationLocales = new[] { "bn-BD", "en" }, permissions = new[] { "ext.thing.read" }, entitlementFeatureKey = "module:" + moduleId, dataOwnership = moduleId } }, platform);
         Assert.Equal(moduleId, valid.GetProperty("moduleId").GetString());
-        var dup = await _fx.SendAsync(HttpMethod.Post, "/api/v1/modules/register", new { manifest = new { moduleId, displayName = "Dup", version = "1.0.0", coreCompatibilityRange = ">=1.0.0 <2.0.0", localizationLocales = new[] { "bn-BD", "en" } } }, platform);
+        var dup = await _fx.SendAsync(HttpMethod.Post, "/api/app/modules/register", new { manifest = new { moduleId, displayName = "Dup", version = "1.0.0", coreCompatibilityRange = ">=1.0.0 <2.0.0", localizationLocales = new[] { "bn-BD", "en" } } }, platform);
         Assert.Equal(HttpStatusCode.Conflict, dup.StatusCode);
-        var disable = await _fx.PostJsonAsync($"/api/v1/modules/{moduleId}/disable", new { }, demo);
+        var disable = await _fx.PostJsonAsync($"/api/app/modules/{moduleId}/disable", new { }, demo);
         Assert.False(disable.GetProperty("enabled").GetBoolean());
-        var enabledCheck = await _fx.GetJsonAsync($"/api/v1/modules/{moduleId}/enabled", demo);
+        var enabledCheck = await _fx.GetJsonAsync($"/api/app/modules/{moduleId}/enabled", demo);
         Assert.False(enabledCheck.GetProperty("enabled").GetBoolean());
-        await _fx.PostJsonAsync($"/api/v1/modules/{moduleId}/enable", new { }, demo);
-        var enabledAgain = await _fx.GetJsonAsync($"/api/v1/modules/{moduleId}/enabled", demo);
+        await _fx.PostJsonAsync($"/api/app/modules/{moduleId}/enable", new { }, demo);
+        var enabledAgain = await _fx.GetJsonAsync($"/api/app/modules/{moduleId}/enabled", demo);
         Assert.True(enabledAgain.GetProperty("enabled").GetBoolean());
     }
 
@@ -307,7 +307,7 @@ public class DocumentsBulkIntegrationsApiTests
         var wrongTenantToken = await _fx.ProvisionTenantAsync("EXP");
         var crossTenant = await _fx.SendAsync(HttpMethod.Get, $"/api/v1/exports/{export2}/download?token={token2}", null, wrongTenantToken.Token);
         Assert.Equal(HttpStatusCode.NotFound, crossTenant.StatusCode);
-        var audit = await _fx.GetJsonAsync("/api/v1/audit?limit=500", demo);
+        var audit = await _fx.GetJsonAsync("/api/app/audit?limit=500", demo);
         Assert.Contains(audit.EnumerateArray(), e => e.GetProperty("action").GetString() == "data-export.download");
         Assert.Contains(audit.EnumerateArray(), e => e.GetProperty("action").GetString() == "data-export.download.denied");
     }
@@ -316,12 +316,12 @@ public class DocumentsBulkIntegrationsApiTests
     public async Task Retention_WhenLegalHoldActive_SkipsDeletionAndUpdatesPolicies()
     {
         var demo = await _fx.GetDemoTokenAsync();
-        var policy = await _fx.PutJsonAsync("/api/v1/retention-policies", new { dataCategory = "Documents-" + Guid.NewGuid().ToString("N")[..4], retentionDays = 30 }, demo);
+        var policy = await _fx.PutJsonAsync("/api/app/retention-policies", new { dataCategory = "Documents-" + Guid.NewGuid().ToString("N")[..4], retentionDays = 30 }, demo);
         Assert.Equal(30, policy.GetProperty("retentionDays").GetInt32());
         var upload = await _fx.UploadMultipartAsync("/api/v1/documents", new Dictionary<string, string> { ["category"] = "Retention" }, "held.pdf", "application/pdf", Encoding.UTF8.GetBytes("%PDF-1.4 held"), demo);
         var docId = JsonSerializer.Deserialize<JsonElement>(await upload.Content.ReadAsStringAsync()).GetProperty("id").GetString()!;
         await _fx.PostJsonAsync($"/api/v1/documents/{docId}/legal-hold", new { hold = true }, demo);
-        var cleanup = await _fx.PostJsonAsync("/api/v1/retention/cleanup-documents", new { }, demo);
+        var cleanup = await _fx.PostJsonAsync("/api/app/retention/cleanup-documents", new { }, demo);
         Assert.True(cleanup.GetProperty("legalHoldSkipped").GetInt32() >= 1);
     }
 }
