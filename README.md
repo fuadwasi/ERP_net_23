@@ -155,7 +155,8 @@ See `aidlc-docs/construction/build-and-test/` for detailed test evidence and `ai
 - Qualified Bangladesh legal/compliance sign-off, backup/restore drill, production-scale load/DR test and pre-release `agy` verification sweep status are tracked in `aidlc-docs/operations/release-checklist.md` and `aidlc-docs/reviews/agy/issue-log.md`.
 
 ## Documentation references
-- `docs/ERP_Core_Platform_Full_Execution_Pipeline.md` — end-to-end delivery pipeline
+- `docs/architecture/ERP_Core_Platform_Implemented_Features_Knowledge.md` - implemented features knowledge base with source/test references
+- `docs/ERP_Core_Platform_Full_Execution_Pipeline.md` - end-to-end delivery pipeline
 - `docs/ERP_Core_Platform_Work_Plan.md` — delivery work plan
 - `AGENTS.md` — repository rules, conventions and verification commands
 - `aidlc-docs/aidlc-state.md`, `aidlc-docs/audit.md` — AI-DLC stage/gate/audit history
