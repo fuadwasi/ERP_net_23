@@ -90,3 +90,12 @@
 - Live API verification: MFA code list returns initial hashed code from server env; localization matrix returns 2 language packs + 71 keys; platform config includes `Auth:RememberMeDays`; tenant detail/domains/users/address endpoints work; tanvir.ahmed@erp.local login returns 200.
 - Live UI verification: tenant detail route shows domains/countries/users; plans modal renders 16 module checkboxes; Global Config shows friendly names + MFA codes card; localization admin renders resource matrix; Event Logs page loads. Only console noise was a Cloudflare-injected beacon blocked by CSP (not app code).
 - `CREDENTIALS.md` updated locally and remains gitignored.
+
+
+## Migration Verification (2026-12-18, commit 31d2b65)
+
+- Fresh provisioning verified locally with `Erp.DbMigrator --recreate` against a clean database: all 3 migrations applied (`InitialCreate`, `PlatformAdministrationEnhancements`, `EnsurePlatformTenantRls`); seeded 249 countries, 1,956 states, 2 language packs, 2 demo tenants, 11 users, 10 addresses, 4 tenant domains.
+- Idempotent rerun verified: re-running the migrator without `--recreate` kept counts stable with no duplicate demo users/domains.
+- Upgrade path verified locally: applying `InitialCreate` then updating to latest applied both later migrations cleanly and added RLS predicates for `Addresses` and `EventLogs`.
+- SQL RLS verified: `TenantStrictPolicy` enabled with FILTER + BLOCK predicates for `Addresses` and `EventLogs`; without session context both tables return 0 rows (fail-closed), while platform-admin session context sees scoped rows.
+- Live deployment after migration (commit `31d2b65`, backup `/opt/erp-backups/abp-full-20261218133705`): live `__EFMigrationsHistory` contains all 3 migrations; `TenantStrictPolicy` includes FILTER + BLOCK for `Addresses` and `EventLogs`; live counts: 249 countries, 1,956 states, 2 language packs, 11 users, 10 addresses, 4 tenant domains, 3 event logs; API `/health/ready` ready.
