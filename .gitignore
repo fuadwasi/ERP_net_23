@@ -103,3 +103,6 @@ desktop.ini
 
 # --- Tenant black-box test reports (local artifacts) ---
 docs/testing/ERP_Core_Platform_Tenant_BlackBox_Test_Report*.md
+
+# --- CRM module black-box test reports (local artifacts) ---
+docs/testing/CRM_*_Test_Report*.md

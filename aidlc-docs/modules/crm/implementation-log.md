@@ -1,0 +1,15 @@
+# CRM Module Implementation Log
+
+Chronological working log for future reference: decisions, documents, verification results, commands, commits, tests and deployments. Secrets/credentials are never recorded here; reports are referenced only by path.
+
+## 2026-12-19
+
+### Phase 0 - Pre-flight & workspace setup
+- Verified branch `feature/crm-quotations-module`; existing HEAD `6c53df6`; untracked local input `docs/hr-common-mistakes.md` left uncommitted.
+- Tool check: `agy` 1.5.31 returns `AGY_OK`; .NET SDK 11.0.101 / net10.0; Node v26.14.0; Python 3.12.10; EF Core CLI available.
+- Initialized CRM AI-DLC workspace under `aidlc-docs/modules/crm/` (state, audit, tool report, review/agy README + issue log, inception/construction/operations folders).
+- Added `.gitignore` rule for `docs/testing/CRM_*_Test_Report*.md`.
+- Confirmed D-CRM-01 ERP multi-tenant module; remaining decisions applied per plan defaults and documented.
+
+### Inception
+- Requirements/stories/workflow/design/units execution tracked below.

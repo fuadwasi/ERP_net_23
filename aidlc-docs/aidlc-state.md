@@ -86,3 +86,9 @@
 
 ## Next Step
 Run mandatory pre-release `agy` verification sweep on complete BMAD document set/release evidence, resolve valid findings, then approve Build and Test / Release Readiness gates, merge `release/erp-core-v1` to `main`, tag `v1.0.0`, push, and complete post-release smoke checks; external prerequisites (qualified Bangladesh legal sign-off, production secret manager/SMTP adapter, Docker/make/CI/backup/load execution) remain explicitly disclosed in `operations/release-checklist.md`.
+
+## CRM Module (crm.quotations) - Started 2026-12-19
+
+- **Active module state:** idlc-docs/modules/crm/aidlc-state.md (append root entries at gates; core history above unchanged).
+- **Stage:** CRM Inception in progress on branch eature/crm-quotations-module; D-CRM-01 confirmed ERP tenant-scoped module; baseline core tests 134 API / 25 unit / 26 architecture / 25 Angular.
+- **Rules/skills:** .agents/rules/ incl. delivery hygiene; .agents/skills/ incl. erp-delivery-hygiene; AGENTS current baseline.
