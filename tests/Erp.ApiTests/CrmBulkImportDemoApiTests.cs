@@ -42,6 +42,9 @@ public class CrmBulkImportDemoApiTests
         Assert.Contains("INVALID_EMAIL", errorCsv);
         Assert.Contains("email", errorCsv);
 
+        // Populate the CRM metadata cache with an empty result before the import to prove invalidation on commit.
+        var beforeImport = await _fx.OkJsonAsync(HttpMethod.Get, $"/api/app/crm/customers?search={Uri.EscapeDataString(code)}", null, adminToken);
+        Assert.Empty(beforeImport.EnumerateArray());
         var commitKey = "crm-import-commit-" + suffix;
         var commit = await _fx.UploadMultipartAsync("/api/app/imports",
             new Dictionary<string, string> { ["importType"] = "crm-customers", ["mode"] = "PartialSuccess", ["dryRun"] = "false", ["locale"] = "en" },
@@ -61,6 +64,8 @@ public class CrmBulkImportDemoApiTests
         Assert.Equal(HttpStatusCode.Conflict, conflict.StatusCode);
 
         var customers = await _fx.OkJsonAsync(HttpMethod.Get, $"/api/app/crm/customers?search={Uri.EscapeDataString("বাংলা")}", null, adminToken);
+        var cachedNow = await _fx.OkJsonAsync(HttpMethod.Get, $"/api/app/crm/customers?search={Uri.EscapeDataString(code)}", null, adminToken);
+        Assert.Contains(cachedNow.EnumerateArray(), c => c.GetProperty("code").GetString() == code);
         var imported = customers.EnumerateArray().SingleOrDefault(c => c.GetProperty("code").GetString() == code);
         Assert.True(imported.ValueKind != JsonValueKind.Undefined);
         Assert.Contains("\u09ac\u09be\u0982\u09b2\u09be", imported.GetProperty("name").GetString());
@@ -79,6 +84,9 @@ public class CrmBulkImportDemoApiTests
     public async Task BulkVolume_WhenSeeded_CreatesConfigurableVolumeIsIdempotentAndIsolatesFromOtherTenants()
     {
         var (tenantId, _, ownerToken) = await _fx.ProvisionTenantAsync("BULK");
+        // Prime the CRM metadata cache before seeding to prove the guarded seed invalidates cached reads.
+        var preSeedCustomers = await _fx.OkJsonAsync(HttpMethod.Get, "/api/app/crm/customers?search=BLK-CUST", null, ownerToken);
+        Assert.Empty(preSeedCustomers.EnumerateArray());
         var seed = await _fx.OkJsonAsync(HttpMethod.Post, "/api/app/crm/admin/demo-data", new { profile = "BulkVolume", reset = false }, ownerToken);
         Assert.False(seed.GetProperty("alreadySeeded").GetBoolean());
         var created = seed.GetProperty("created");
@@ -93,6 +101,8 @@ public class CrmBulkImportDemoApiTests
         Assert.Equal(100, created.GetProperty("evidence").GetInt32());
         Assert.True(created.GetProperty("auditEvents").GetInt32() >= 900);
 
+        var postSeedCustomers = await _fx.OkJsonAsync(HttpMethod.Get, "/api/app/crm/customers?search=BLK-CUST", null, ownerToken);
+        Assert.NotEmpty(postSeedCustomers.EnumerateArray());
         var again = await _fx.OkJsonAsync(HttpMethod.Post, "/api/app/crm/admin/demo-data", new { profile = "BulkVolume", reset = false }, ownerToken);
         Assert.True(again.GetProperty("alreadySeeded").GetBoolean());
         Assert.Equal(0, again.GetProperty("created").EnumerateObject().Sum(p => p.Value.GetInt32()));

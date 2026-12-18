@@ -34,6 +34,17 @@ public sealed class CrmPdfRenderer : ICrmPdfRenderer
         var bn = model.Locale == "bn-BD";
         string T(string en, string bnText) => bn ? bnText : en;
         var font = "Noto Sans Bengali";
+        string StatusLabel(string status) => status switch
+        {
+            "Draft" => T("Draft", "খসড়া"),
+            "Sent" => T("Sent", "প্রেরিত"),
+            "Accepted" => T("Accepted", "গৃহীত"),
+            "Rejected" => T("Rejected", "প্রত্যাখ্যাত"),
+            "Withdrawn" => T("Withdrawn", "প্রত্যাহৃত"),
+            "Expired" => T("Expired", "মেয়াদোত্তীর্ণ"),
+            "Cancelled" => T("Cancelled", "বাতিল"),
+            _ => status
+        };
         return Document.Create(container =>
         {
             container.Page(page =>
@@ -45,7 +56,7 @@ public sealed class CrmPdfRenderer : ICrmPdfRenderer
                 {
                     col.Item().Text(model.CompanyName).Bold().FontSize(16);
                     col.Item().PaddingTop(4).Text(model.IsDraft ? T("QUOTATION (DRAFT)", "কোটেশন (খসড়া)") : T("QUOTATION", "কোটেশন")).Bold().FontSize(14);
-                    col.Item().PaddingTop(8).Text($"{T("Deal", "ডিল")}: {model.DealNumber}   {T("Version", "সংস্করণ")}: {model.VersionNumber}   {T("Status", "অবস্থা")}: {model.Status}");
+                    col.Item().PaddingTop(8).Text($"{T("Deal", "ডিল")}: {model.DealNumber}   {T("Version", "সংস্করণ")}: {model.VersionNumber}   {T("Status", "অবস্থা")}: {StatusLabel(model.Status)}");
                     col.Item().Text($"{T("Customer", "গ্রাহক")}: {model.CustomerName}{(string.IsNullOrWhiteSpace(model.CustomerContact) ? "" : " (" + model.CustomerContact + ")")}");
                     col.Item().Text($"{T("Salesperson", "বিক্রয়কর্মী")}: {model.OwnerName}");
                     col.Item().Text($"{T("Issued (Asia/Dhaka)", "প্রদানের তারিখ (এশিয়া/ঢাকা)")}: {model.IssuedDateDisplay}");

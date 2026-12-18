@@ -17,9 +17,13 @@ public sealed partial class CrmService
         var tenant = await _tenants.GetByIdAsync(tenantId, ct);
         var resolvedLocale = _formatter.ResolveLocale(locale, null, tenant?.DefaultLanguage);
         var terms = await GetSettingStringAsync(tenantId, "Crm:Quotation:PdfTermsText", string.Empty, ct);
-        // Include status, locale and terms hash so Draft watermarks never leak onto Sent/final copies
-        // and localized/term changes regenerate instead of returning a stale stored artifact.
-        var sourceKey = $"{quotation.ContentHash}|{quotation.Status}|{resolvedLocale}|{Sha256(terms)[..16]}";
+        var customer = await _customers.GetByIdAsync(tenantId, deal.CustomerId, ct);
+        var owner = await _salespeople.GetByIdAsync(tenantId, deal.OwnerSalespersonId, ct);
+        var companyName = tenant?.LegalName ?? tenant?.Name ?? "ERP_net_23";
+        var partySnapshot = Sha256($"{companyName}|{customer?.Name}|{customer?.ContactName}|{customer?.Email}|{owner?.DisplayName}")[..16];
+        // Include status, locale, terms and party display names so Draft watermarks never leak onto Sent/final
+        // copies and localized/term/name changes regenerate instead of returning a stale stored artifact.
+        var sourceKey = $"{quotation.ContentHash}|{quotation.Status}|{resolvedLocale}|{Sha256(terms)[..16]}|{partySnapshot}";
         var existing = await _quotations.GetPdfRecordAsync(tenantId, quotation.Id, ct);
         if (existing is not null && !string.IsNullOrWhiteSpace(existing.DocumentStorageKey) &&
             string.Equals(existing.SourceContentHash, sourceKey, StringComparison.Ordinal))
@@ -33,12 +37,10 @@ public sealed partial class CrmService
             catch (ErpException) { /* regenerate below */ }
         }
 
-        var customer = await _customers.GetByIdAsync(tenantId, deal.CustomerId, ct);
-        var owner = await _salespeople.GetByIdAsync(tenantId, deal.OwnerSalespersonId, ct);
         var lines = await _quotations.ListLinesAsync(tenantId, quotation.Id, ct);
         var issuedUtc = quotation.SentAtUtc ?? quotation.CreatedAtUtc;
         var model = new CrmPdfModel(
-            tenant?.LegalName ?? tenant?.Name ?? "ERP_net_23",
+            companyName,
             deal.DealNumber,
             quotation.VersionNumber,
             quotation.Status,
@@ -81,7 +83,6 @@ public sealed partial class CrmService
             existing.FileName = fileName; existing.GeneratedAtUtc = now; existing.GeneratedByUserId = userId;
             await _quotations.UpdatePdfRecordAsync(existing, ct);
         }
-        await _uow.SaveChangesAsync(ct);
         await AppendAuditAsync(tenantId, "crm.quotation.pdf.generate", "CrmQuotation", quotation.Id, new { pdfHash = hash, sourceContentHash = quotation.ContentHash, fileName, draft = quotation.Status == CrmConstants.QuotationStatuses.Draft, version = quotation.VersionNumber, locale = resolvedLocale }, userId, ct);
         return new CrmPdfResult(bytes, fileName, hash);
     }

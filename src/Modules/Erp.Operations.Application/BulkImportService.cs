@@ -174,6 +174,8 @@ public sealed class BulkImportService : IBulkImportFramework
         await _uow.SaveChangesAsync(ct);
         await _invalidation.InvalidateTenantAsync(batch.TenantId, "Organization", ct);
         await _invalidation.InvalidateTenantAsync(batch.TenantId, "Permissions", ct);
+        if (batch.ImportType.StartsWith("crm-", StringComparison.OrdinalIgnoreCase))
+            await _invalidation.InvalidateTenantAsync(batch.TenantId, "CrmMetadata", ct);
         await _audit.AppendAsync(batch.TenantId, "import.process", "ImportBatch", batch.Id.ToString(), actorUserId: batch.CreatedByUserId, details: new { batch.Status, batch.TotalRows, batch.ValidRows, batch.ErrorRows, batch.CommittedRows }, ct: ct);
     }
 

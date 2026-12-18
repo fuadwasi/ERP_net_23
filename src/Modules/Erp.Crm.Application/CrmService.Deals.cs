@@ -67,34 +67,36 @@ public sealed partial class CrmService
             if (owner is null) throw new ErpException(422, ErrorCodes.OwnerRequired, "OWNER_REQUIRED: an active salesperson profile is required to create a deal.", new { field = "ownerSalespersonId" });
             if (!owner.IsActive) throw new ErpException(422, ErrorCodes.OwnerInactive, "OWNER_INACTIVE: owner salesperson is inactive.", new { field = "ownerSalespersonId" });
         }
-        var now = _clock.UtcNow;
-        var sequence = (await _deals.CountAsync(tenantId, ct)) + 1;
-        string dealNumber;
-        // Short tenant-unique suffix avoids read-then-insert collisions when deals are created concurrently.
-        do { dealNumber = $"DEAL-{now:yyyy}-{sequence:D4}-{Guid.NewGuid().ToString("N")[..4].ToUpperInvariant()}"; sequence++; }
-        while (await _deals.GetByNumberAsync(tenantId, dealNumber, ct) is not null);
-        var entity = new CrmDeal
+        return await _uow.ExecuteInTransactionAsync(async token =>
         {
-            TenantId = tenantId,
-            DealNumber = dealNumber,
-            CustomerId = customer.Id,
-            OwnerSalespersonId = owner.Id,
-            Title = Optional(request.Title, 256, "title"),
-            ExpectedAmount = decimal.Round(request.ExpectedAmount.Value, 2, MidpointRounding.AwayFromZero),
-            Stage = CrmConstants.DealStages.Open,
-            ExpectedCloseDate = request.ExpectedCloseDate,
-            Notes = Optional(request.Notes, 1000, "notes"),
-            CreatedAtUtc = now,
-            UpdatedAtUtc = now
-        };
-        await _deals.AddAsync(entity, ct);
-        await _uow.SaveChangesAsync(ct);
-        await AppendAuditAsync(tenantId, "crm.deal.create", "CrmDeal", entity.Id, new
-        {
-            before = (object?)null,
-            after = new { entity.DealNumber, entity.CustomerId, entity.OwnerSalespersonId, entity.ExpectedAmount, entity.Stage }
-        }, userId, ct);
-        return await BuildDealDtoAsync(tenantId, entity, ct);
+            var now = _clock.UtcNow;
+            var sequence = (await _deals.CountAsync(tenantId, token)) + 1;
+            string dealNumber;
+            // Short tenant-unique suffix avoids read-then-insert collisions when deals are created concurrently.
+            do { dealNumber = $"DEAL-{now:yyyy}-{sequence:D4}-{Guid.NewGuid().ToString("N")[..4].ToUpperInvariant()}"; sequence++; }
+            while (await _deals.GetByNumberAsync(tenantId, dealNumber, token) is not null);
+            var entity = new CrmDeal
+            {
+                TenantId = tenantId,
+                DealNumber = dealNumber,
+                CustomerId = customer.Id,
+                OwnerSalespersonId = owner.Id,
+                Title = Optional(request.Title, 256, "title"),
+                ExpectedAmount = decimal.Round(request.ExpectedAmount.Value, 2, MidpointRounding.AwayFromZero),
+                Stage = CrmConstants.DealStages.Open,
+                ExpectedCloseDate = request.ExpectedCloseDate,
+                Notes = Optional(request.Notes, 1000, "notes"),
+                CreatedAtUtc = now,
+                UpdatedAtUtc = now
+            };
+            await _deals.AddAsync(entity, token);
+            await AppendAuditAsync(tenantId, "crm.deal.create", "CrmDeal", entity.Id, new
+            {
+                before = (object?)null,
+                after = new { entity.DealNumber, entity.CustomerId, entity.OwnerSalespersonId, entity.ExpectedAmount, entity.Stage }
+            }, userId, token);
+            return await BuildDealDtoAsync(tenantId, entity, token);
+        }, ct);
     }
 
     public async Task<PagedResult<CrmDealDto>> ListDealsAsync(Guid tenantId, int page, int pageSize, string? stage, Guid? customerId, string? search, string? sortBy, string? sortDir, CancellationToken ct = default)
@@ -183,6 +185,8 @@ public sealed partial class CrmService
     {
         await RequireAsync(tenantId, CrmPermissions.DealsMarkLost, resourceType: "CrmDeal", resourceId: id.ToString(), ct: ct);
         var (reasonCode, reasonText) = CrmLostReasonPolicy.Validate(request.ReasonCode, request.ReasonText);
+        if (reasonText is not null && reasonText.Length > 512)
+            throw new ErpException(422, ErrorCodes.ValidationFailed, "reasonText exceeds 512 characters.", new { field = "reasonText" });
         var (_, userId) = ActorIds();
         var director = await IsDirectorAsync(tenantId, _context.MembershipId, ct);
         var own = director ? null : await CurrentSalespersonAsync(tenantId, userId, _context.MembershipId, ct);
@@ -237,7 +241,7 @@ public sealed partial class CrmService
             if (!target.IsActive) throw new ErpException(422, ErrorCodes.OwnerInactive, "OWNER_INACTIVE: cannot reassign to an inactive salesperson.", new { field = "ownerSalespersonId" });
         }
         else throw new ErpException(422, ErrorCodes.ValidationFailed, "ownerSalespersonId is required.", new { field = "ownerSalespersonId" });
-        if (string.IsNullOrWhiteSpace(request.Reason)) throw new ErpException(422, ErrorCodes.ValidationFailed, "reason is required.", new { field = "reason" });
+        var reassignReason = Required(request.Reason, "reason", 1000);
         return await _uow.ExecuteInTransactionAsync(async token =>
         {
             var deal = await _deals.GetByIdForUpdateAsync(tenantId, id, token) ?? throw NotFound();
@@ -248,7 +252,7 @@ public sealed partial class CrmService
             deal.UpdatedAtUtc = _clock.UtcNow;
             await _deals.UpdateAsync(deal, token);
             await _uow.SaveChangesAsync(token);
-            await AppendAuditAsync(tenantId, "crm.deal.reassign", "CrmDeal", deal.Id, new { before = new { ownerSalespersonId = previousOwner }, after = new { ownerSalespersonId = deal.OwnerSalespersonId }, reason = request.Reason.Trim() }, userId, token);
+            await AppendAuditAsync(tenantId, "crm.deal.reassign", "CrmDeal", deal.Id, new { before = new { ownerSalespersonId = previousOwner }, after = new { ownerSalespersonId = deal.OwnerSalespersonId }, reason = reassignReason }, userId, token);
             return await BuildDealDtoAsync(tenantId, deal, token);
         }, ct);
     }

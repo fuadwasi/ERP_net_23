@@ -339,4 +339,107 @@ public class CrmAcceptanceExpiryApiTests
             Assert.Equal("DealLost", finalQuote.GetProperty("withdrawalReason").GetString());
         }
     }
+
+    [Fact]
+    public async Task Acceptance_WhenEvidenceDocumentBelongsToAnotherTenant_ReturnsNotFoundAndDoesNotAccept()
+    {
+        var (adminToken, _, _) = await _fx.CreateCrmUserAsync("crmadmin", "CrmAdmin");
+        var (rahimToken, _, _) = await _fx.CreateCrmUserAsync("rahim", "CrmSalesperson");
+        await CreateSalespersonAsync(adminToken, rahimToken, "Rahim");
+        var (customerId, productId, _) = await SetupReferenceAsync(adminToken);
+        var qid = await CreateSentVersionAsync(rahimToken, customerId, productId, "Cross tenant evidence");
+        Guid otherDocumentId;
+        using (var scope = _fx.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+            var otherTenant = await db.Tenants.IgnoreQueryFilters().FirstAsync(t => t.Code == "DEMO2");
+            var document = new DocumentMetadata
+            {
+                TenantId = otherTenant.Id,
+                FileName = "other-tenant-secret.pdf",
+                ContentType = "application/pdf",
+                SizeBytes = 128,
+                Sha256 = new string('a', 64),
+                Category = "CRM",
+                Version = 1,
+                StorageKey = "other/tenant/secret.pdf",
+                CreatedAtUtc = DateTime.UtcNow
+            };
+            db.DocumentMetadata.Add(document);
+            await db.SaveChangesAsync();
+            otherDocumentId = document.Id;
+        }
+
+        var denied = await _fx.ErrorJsonAsync(HttpMethod.Post, $"/api/app/crm/quotations/{qid}/accept",
+            new { evidenceType = "SignedCopy", evidenceReference = "FallbackRef", documentId = otherDocumentId, channel = "SignedCopy" }, rahimToken);
+        Assert.Equal(404, denied.Status);
+        var quote = await _fx.OkJsonAsync(HttpMethod.Get, $"/api/app/crm/quotations/{qid}", null, rahimToken);
+        Assert.Equal("Sent", quote.GetProperty("status").GetString());
+        using (var scope = _fx.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+            var tenantId = Guid.Parse(CrmApiTestKit.Claims(rahimToken).TenantId!);
+            Assert.Equal(0, await db.CrmQuotationEvidence.IgnoreQueryFilters().CountAsync(e => e.TenantId == tenantId && e.QuotationId == Guid.Parse(qid)));
+        }
+    }
+
+    [Fact]
+    public async Task Acceptance_WhenConcurrentRetryUsesSameIdempotencyKey_ReplaysSingleAtomicCommit()
+    {
+        var (adminToken, _, _) = await _fx.CreateCrmUserAsync("crmadmin", "CrmAdmin");
+        var (rahimToken, _, _) = await _fx.CreateCrmUserAsync("rahim", "CrmSalesperson");
+        await CreateSalespersonAsync(adminToken, rahimToken, "Rahim");
+        var (customerId, productId, _) = await SetupReferenceAsync(adminToken);
+        var qid = await CreateSentVersionAsync(rahimToken, customerId, productId, "Same key concurrency");
+        var body = new { evidenceType = "SignedCopy", evidenceReference = "SAME-KEY-EVIDENCE", channel = "SignedCopy" };
+        var key = "same-key-" + Guid.NewGuid().ToString("N")[..12];
+        var responses = await Task.WhenAll(
+            _fx.JsonAsync(HttpMethod.Post, $"/api/app/crm/quotations/{qid}/accept", body, rahimToken, key),
+            _fx.JsonAsync(HttpMethod.Post, $"/api/app/crm/quotations/{qid}/accept", body, rahimToken, key));
+        Assert.All(responses, r => Assert.Equal(200, (int)r.StatusCode));
+        var payloads = responses.Select(r => r.Content.ReadAsStringAsync().GetAwaiter().GetResult()).ToList();
+        Assert.Equal(payloads[0], payloads[1]);
+        using (var scope = _fx.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+            var tenantId = Guid.Parse(CrmApiTestKit.Claims(rahimToken).TenantId!);
+            Assert.Equal(1, await db.CrmQuotationEvidence.IgnoreQueryFilters().CountAsync(e => e.TenantId == tenantId && e.QuotationId == Guid.Parse(qid)));
+            Assert.Equal(1, await db.AuditEvents.IgnoreQueryFilters().CountAsync(a => a.TenantId == tenantId && a.Action == "crm.quotation.accept" && a.ResourceId == qid));
+            var dealId = await db.CrmQuotations.IgnoreQueryFilters().Where(q => q.Id == Guid.Parse(qid)).Select(q => q.DealId).FirstAsync();
+            Assert.Equal(1, await db.AuditEvents.IgnoreQueryFilters().CountAsync(a => a.TenantId == tenantId && a.Action == "crm.deal.won" && a.ResourceId == dealId.ToString()));
+        }
+    }
+
+    [Fact]
+    public async Task RefreshPrices_WhenNoDifferencesOnApprovedDraft_KeepsApprovalValidWithoutAudit()
+    {
+        var (adminToken, _, _) = await _fx.CreateCrmUserAsync("crmadmin", "CrmAdmin");
+        var (rahimToken, _, _) = await _fx.CreateCrmUserAsync("rahim", "CrmSalesperson");
+        var (directorToken, _, _) = await _fx.CreateCrmUserAsync("director", "CrmSalesDirector");
+        await CreateSalespersonAsync(adminToken, rahimToken, "Rahim");
+        var refs = await _fx.CreateReferenceAsync(adminToken, price: 60000m);
+        var customerId = refs.GetProperty("customer").GetProperty("id").GetString()!;
+        var productId = refs.GetProperty("product").GetProperty("id").GetString()!;
+        var deal = await _fx.OkJsonAsync(HttpMethod.Post, "/api/app/crm/deals", new { customerId, expectedAmount = 120000m, title = "No diff refresh" }, rahimToken);
+        var dealId = deal.GetProperty("id").GetString()!;
+        var quote = await _fx.OkJsonAsync(HttpMethod.Post, $"/api/app/crm/deals/{dealId}/quotations", new { }, rahimToken);
+        var qid = quote.GetProperty("id").GetString()!;
+        await _fx.OkJsonAsync(HttpMethod.Post, $"/api/app/crm/quotations/{qid}/lines", new { productId, quantity = 2 }, rahimToken);
+        var submitted = await _fx.OkJsonAsync(HttpMethod.Post, $"/api/app/crm/quotations/{qid}/submit-for-approval", new { comment = "Needs approval" }, rahimToken);
+        var hash = submitted.GetProperty("contentHash").GetString()!;
+        var approved = await _fx.OkJsonAsync(HttpMethod.Post, $"/api/app/crm/quotations/{qid}/approve", new { expectedContentHash = hash, comment = "Approved" }, directorToken);
+        Assert.Equal("Approved", approved.GetProperty("approvalStatus").GetString());
+
+        var refresh = await _fx.OkJsonAsync(HttpMethod.Post, $"/api/app/crm/quotations/{qid}/refresh-prices?apply=true", new { }, rahimToken);
+        Assert.Equal(0, refresh.GetProperty("differences").GetArrayLength());
+        var after = await _fx.OkJsonAsync(HttpMethod.Get, $"/api/app/crm/quotations/{qid}", null, rahimToken);
+        Assert.Equal("Approved", after.GetProperty("approvalStatus").GetString());
+        Assert.False(after.GetProperty("lastApprovalInvalidated").GetBoolean());
+        using (var scope = _fx.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+            var tenantId = Guid.Parse(CrmApiTestKit.Claims(rahimToken).TenantId!);
+            Assert.Equal(0, await db.AuditEvents.IgnoreQueryFilters().CountAsync(a => a.TenantId == tenantId && a.Action == "crm.quotation.refresh_prices" && a.ResourceId == qid));
+        }
+    }
 }

@@ -75,31 +75,36 @@ public sealed partial class CrmService
     {
         await RequireAsync(tenantId, CrmPermissions.QuotationsManage, resourceType: "CrmDeal", resourceId: dealId.ToString(), ct: ct);
         var (_, userId) = ActorIds();
-        var deal = await GetAccessibleDealAsync(tenantId, userId, _context.MembershipId, dealId, ct);
-        if (deal.Stage != CrmConstants.DealStages.Open)
-            throw new ErpException(409, ErrorCodes.DealAlreadyClosed, "DEAL_ALREADY_CLOSED: quotations can only be created for Open deals.");
-        var version = (await _quotations.MaxVersionAsync(tenantId, dealId, ct)) + 1;
-        var now = _clock.UtcNow;
-        var quotation = new CrmQuotation
+        var director = await IsDirectorAsync(tenantId, _context.MembershipId, ct);
+        var own = director ? null : await CurrentSalespersonAsync(tenantId, userId, _context.MembershipId, ct);
+        return await _uow.ExecuteInTransactionAsync(async token =>
         {
-            TenantId = tenantId,
-            DealId = dealId,
-            VersionNumber = version,
-            CreatedByUserId = userId,
-            UpdatedByUserId = userId,
-            Status = CrmConstants.QuotationStatuses.Draft,
-            ApprovalStatus = CrmConstants.ApprovalStatuses.NotRequired,
-            LastApprovalInvalidated = false,
-            Currency = "BDT",
-            TotalAmount = 0,
-            CreatedAtUtc = now,
-            UpdatedAtUtc = now
-        };
-        ApplyQuotationCalculations(quotation, Array.Empty<CrmQuotationLine>());
-        await _quotations.AddAsync(quotation, ct);
-        await _uow.SaveChangesAsync(ct);
-        await AppendAuditAsync(tenantId, "crm.quotation.create", "CrmQuotation", quotation.Id, new { dealId, version, quotation.TotalAmount, quotation.Status }, userId, ct);
-        return await BuildQuotationDtoAsync(tenantId, quotation, deal, ct);
+            var deal = await _deals.GetByIdForUpdateAsync(tenantId, dealId, token) ?? throw NotFound();
+            if (!director && (own is null || deal.OwnerSalespersonId != own.Id)) throw NotFound();
+            if (deal.Stage != CrmConstants.DealStages.Open)
+                throw new ErpException(409, ErrorCodes.DealAlreadyClosed, "DEAL_ALREADY_CLOSED: quotations can only be created for Open deals.");
+            var version = (await _quotations.MaxVersionAsync(tenantId, dealId, token)) + 1;
+            var now = _clock.UtcNow;
+            var quotation = new CrmQuotation
+            {
+                TenantId = tenantId,
+                DealId = dealId,
+                VersionNumber = version,
+                CreatedByUserId = userId,
+                UpdatedByUserId = userId,
+                Status = CrmConstants.QuotationStatuses.Draft,
+                ApprovalStatus = CrmConstants.ApprovalStatuses.NotRequired,
+                LastApprovalInvalidated = false,
+                Currency = "BDT",
+                TotalAmount = 0,
+                CreatedAtUtc = now,
+                UpdatedAtUtc = now
+            };
+            ApplyQuotationCalculations(quotation, Array.Empty<CrmQuotationLine>());
+            await _quotations.AddAsync(quotation, token);
+            await AppendAuditAsync(tenantId, "crm.quotation.create", "CrmQuotation", quotation.Id, new { dealId, version, quotation.TotalAmount, quotation.Status }, userId, token);
+            return await BuildQuotationDtoAsync(tenantId, quotation, deal, token);
+        }, ct);
     }
 
     public async Task<CrmQuotationDto> GetQuotationAsync(Guid tenantId, Guid id, CancellationToken ct = default)
@@ -172,6 +177,7 @@ public sealed partial class CrmService
             var lines = (await _quotations.ListLinesAsync(tenantId, quotation.Id, token)).ToList();
             lines.Add(line);
             var beforeTotal = quotation.TotalAmount;
+            var beforeApprovalStatus = quotation.ApprovalStatus;
             ApplyQuotationCalculations(quotation, lines);
             InvalidateApprovalOnContentChange(quotation);
             quotation.UpdatedAtUtc = now;
@@ -179,7 +185,7 @@ public sealed partial class CrmService
             await _uow.SaveChangesAsync(token);
             await AppendAuditAsync(tenantId, "crm.quotation.line.add", "CrmQuotation", quotation.Id, new
             {
-                before = new { totalAmount = beforeTotal, approvalStatus = quotation.ApprovalStatus },
+                before = new { totalAmount = beforeTotal, approvalStatus = beforeApprovalStatus },
                 after = new { lineId = line.Id, productId = line.ProductId, line.Quantity, line.UnitPriceSnapshot, line.LineTotal, quotation.TotalAmount, quotation.ContentHash, quotation.ApprovalStatus }
             }, userId, token);
             return await BuildQuotationDtoAsync(tenantId, quotation, deal, token);
@@ -199,6 +205,7 @@ public sealed partial class CrmService
             var deal = await _deals.GetByIdAsync(tenantId, quotation.DealId, token) ?? throw NotFound();
             if (!director && (own is null || deal.OwnerSalespersonId != own.Id)) throw NotFound();
             CrmStatePolicy.EnsureDraft(quotation);
+            if (deal.Stage != CrmConstants.DealStages.Open) throw new ErpException(409, ErrorCodes.DealAlreadyClosed, "DEAL_ALREADY_CLOSED: deal is not Open.");
             var line = await _quotations.GetLineAsync(tenantId, quotationId, lineId, token) ?? throw NotFound();
             var before = new { line.Quantity, line.LineTotal, quotation.TotalAmount };
             line.Quantity = quantity;
@@ -227,6 +234,7 @@ public sealed partial class CrmService
             var deal = await _deals.GetByIdAsync(tenantId, quotation.DealId, token) ?? throw NotFound();
             if (!director && (own is null || deal.OwnerSalespersonId != own.Id)) throw NotFound();
             CrmStatePolicy.EnsureDraft(quotation);
+            if (deal.Stage != CrmConstants.DealStages.Open) throw new ErpException(409, ErrorCodes.DealAlreadyClosed, "DEAL_ALREADY_CLOSED: deal is not Open.");
             var line = await _quotations.GetLineAsync(tenantId, quotationId, lineId, token) ?? throw NotFound();
             var before = new { line.Quantity, line.LineTotal, quotation.TotalAmount };
             await _quotations.DeleteLineAsync(line, token);
@@ -253,6 +261,7 @@ public sealed partial class CrmService
             var deal = await _deals.GetByIdAsync(tenantId, quotation.DealId, token) ?? throw NotFound();
             if (!director && (own is null || deal.OwnerSalespersonId != own.Id)) throw NotFound();
             CrmStatePolicy.EnsureDraft(quotation);
+            if (deal.Stage != CrmConstants.DealStages.Open) throw new ErpException(409, ErrorCodes.DealAlreadyClosed, "DEAL_ALREADY_CLOSED: deal is not Open.");
             var lines = (await _quotations.ListLinesAsync(tenantId, quotation.Id, token)).ToList();
             var totalBefore = quotation.TotalAmount;
             var differences = new List<CrmRefreshPriceDifference>();
@@ -280,15 +289,14 @@ public sealed partial class CrmService
                 }
             }
             var totalAfter = apply ? decimal.Round(lines.Sum(l => l.LineTotal), 2, MidpointRounding.AwayFromZero) : decimal.Round(totalBefore + differences.Sum(d => d.NewLineTotal - d.OldLineTotal), 2, MidpointRounding.AwayFromZero);
-            if (apply)
+            if (apply && differences.Count > 0)
             {
                 ApplyQuotationCalculations(quotation, lines);
                 InvalidateApprovalOnContentChange(quotation);
                 quotation.UpdatedAtUtc = _clock.UtcNow;
                 await _quotations.UpdateAsync(quotation, token);
                 await _uow.SaveChangesAsync(token);
-                if (differences.Count > 0)
-                    await AppendAuditAsync(tenantId, "crm.quotation.refresh_prices", "CrmQuotation", quotation.Id, new { before = new { totalAmount = totalBefore }, after = new { quotation.TotalAmount, quotation.ContentHash }, differences = differences.Count, unavailable = unavailable.Count }, userId, token);
+                await AppendAuditAsync(tenantId, "crm.quotation.refresh_prices", "CrmQuotation", quotation.Id, new { before = new { totalAmount = totalBefore }, after = new { quotation.TotalAmount, quotation.ContentHash }, differences = differences.Count, unavailable = unavailable.Count }, userId, token);
             }
             var dto = apply ? await BuildQuotationDtoAsync(tenantId, quotation, deal, token) : null;
             return new CrmRefreshPricesResult(apply, totalBefore, totalAfter, differences, unavailable, dto);
@@ -326,7 +334,7 @@ public sealed partial class CrmService
         return await _uow.ExecuteInTransactionAsync(async token =>
         {
             var source = await _quotations.GetByIdAsync(tenantId, quotationId, token) ?? throw NotFound();
-            var deal = await _deals.GetByIdAsync(tenantId, source.DealId, token) ?? throw NotFound();
+            var deal = await _deals.GetByIdForUpdateAsync(tenantId, source.DealId, token) ?? throw NotFound();
             if (!director && (own is null || deal.OwnerSalespersonId != own.Id)) throw NotFound();
             if (deal.Stage != CrmConstants.DealStages.Open) throw new ErpException(409, ErrorCodes.DealAlreadyClosed, "DEAL_ALREADY_CLOSED: a new version requires an Open deal.");
             var sourceLines = await _quotations.ListLinesAsync(tenantId, source.Id, token);

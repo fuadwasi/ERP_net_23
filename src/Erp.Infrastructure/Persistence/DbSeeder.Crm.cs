@@ -74,7 +74,9 @@ public static partial class DbSeeder
         ["crm.notification.dealWon.title"] = ("crm.notification.dealWon.title", "ডিল জয়ী হয়েছে", "Deal won"),
         ["crm.notification.dealWon.body"] = ("crm.notification.dealWon.body", "ডিল {{deal}} জয়ী হয়েছে; কোটেশন {{quote}}, {{amount}}, গ্রাহক {{customer}}।", "Deal {{deal}} is Won via quotation {{quote}}, {{amount}}, customer {{customer}}."),
         ["crm.notification.expirySoon.title"] = ("crm.notification.expirySoon.title", "কোটেশনের মেয়াদ শেষ হচ্ছে", "Quotation expiring soon"),
-        ["crm.notification.expirySoon.body"] = ("crm.notification.expirySoon.body", "কোটেশন {{quote}} {{validUntil}} তারিখে মেয়াদ শেষ হবে; পরিমাণ {{amount}}।", "Quotation {{quote}} expires at {{validUntil}}; amount {{amount}}.")
+        ["crm.notification.expirySoon.body"] = ("crm.notification.expirySoon.body", "কোটেশন {{quote}} {{validUntil}} তারিখে মেয়াদ শেষ হবে; পরিমাণ {{amount}}।", "Quotation {{quote}} expires at {{validUntil}}; amount {{amount}}."),
+        ["crm.decision.approved"] = ("crm.decision.approved", "অনুমোদিত", "Approved"),
+        ["crm.decision.rejected"] = ("crm.decision.rejected", "প্রত্যাখ্যাত", "Rejected")
     };
 
     public static async Task SeedCrmCatalogAsync(ErpDbContext db, CancellationToken ct = default)

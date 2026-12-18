@@ -92,7 +92,7 @@ public sealed partial class CrmService
                 quotation.TotalAmount,
                 quotation.VersionNumber,
                 dealId = deal.Id,
-                comment = string.IsNullOrWhiteSpace(request?.Comment) ? null : request!.Comment!.Trim()
+                comment = Optional(request?.Comment, 1000, "comment")
             }, userId, token);
             return await BuildQuotationDtoAsync(tenantId, quotation, deal, token);
         }, ct);
@@ -103,6 +103,8 @@ public sealed partial class CrmService
         await RequireAsync(tenantId, CrmPermissions.QuotationsApprove, resourceType: "CrmQuotation", resourceId: quotationId.ToString(), ct: ct);
         var (_, userId) = ActorIds();
         request ??= new CrmApprovalDecisionRequest();
+        if (request.Comment is not null && request.Comment.Trim().Length > 1000)
+            throw new ErpException(422, ErrorCodes.ValidationFailed, "comment exceeds 1000 characters.", new { field = "comment" });
         var requestHash = Sha256($"approve|{quotationId:D}|{request.Comment}|{request.ExpectedContentHash}");
         return await ExecuteIdempotentTransactionalAsync(tenantId, userId, idempotencyKey, "approve", requestHash, async token =>
         {
@@ -131,6 +133,7 @@ public sealed partial class CrmService
             var now = _clock.UtcNow;
             pending.Decision = "Approved"; pending.DecidedByUserId = userId; pending.DecidedAtUtc = now;
             pending.Comment = string.IsNullOrWhiteSpace(request.Comment) ? pending.Comment : request.Comment!.Trim();
+            var approvedLabel = (await LocalizeForUserAsync(tenantId, pending.RequestedByUserId, "crm.decision.approved", token)).Text;
             await _quotations.UpdateApprovalAsync(pending, token);
             quotation.ApprovalStatus = CrmConstants.ApprovalStatuses.Approved;
             quotation.LastApprovalInvalidated = false;
@@ -143,7 +146,7 @@ public sealed partial class CrmService
                 {
                     ["quote"] = $"{deal.DealNumber}-v{quotation.VersionNumber}",
                     ["deal"] = deal.DealNumber,
-                    ["decision"] = "Approved",
+                    ["decision"] = approvedLabel,
                     ["comment"] = pending.Comment ?? string.Empty
                 },
                 $"/crm/deals/{deal.Id}/quotations/{quotation.Id}", $"approval-decided:{pending.Id}", userId, token);
@@ -169,6 +172,7 @@ public sealed partial class CrmService
         var (_, userId) = ActorIds();
         if (request is null || string.IsNullOrWhiteSpace(request.Comment))
             throw new ErpException(422, ErrorCodes.ValidationFailed, "A rejection comment is required.", new { field = "comment" });
+        var rejectionComment = Required(request.Comment, "comment", 1000);
         return await _uow.ExecuteInTransactionAsync(async token =>
         {
             var quotation = await _quotations.GetByIdForUpdateAsync(tenantId, quotationId, token) ?? throw NotFound();
@@ -182,7 +186,8 @@ public sealed partial class CrmService
             if (!string.IsNullOrWhiteSpace(request.ExpectedContentHash) && !string.Equals(request.ExpectedContentHash, quotation.ContentHash, StringComparison.Ordinal))
                 throw new ErpException(409, ErrorCodes.ApprovalStale, "APPROVAL_STALE: approval hash is stale.");
             var now = _clock.UtcNow;
-            pending.Decision = "Rejected"; pending.DecidedByUserId = userId; pending.DecidedAtUtc = now; pending.Comment = request.Comment!.Trim();
+            pending.Decision = "Rejected"; pending.DecidedByUserId = userId; pending.DecidedAtUtc = now; pending.Comment = rejectionComment;
+            var rejectedLabel = (await LocalizeForUserAsync(tenantId, pending.RequestedByUserId, "crm.decision.rejected", token)).Text;
             await _quotations.UpdateApprovalAsync(pending, token);
             quotation.ApprovalStatus = CrmConstants.ApprovalStatuses.Rejected;
             quotation.LastApprovalInvalidated = false;
@@ -195,7 +200,7 @@ public sealed partial class CrmService
                 {
                     ["quote"] = $"{deal.DealNumber}-v{quotation.VersionNumber}",
                     ["deal"] = deal.DealNumber,
-                    ["decision"] = "Rejected",
+                    ["decision"] = rejectedLabel,
                     ["comment"] = pending.Comment
                 },
                 $"/crm/deals/{deal.Id}/quotations/{quotation.Id}", $"approval-decided:{pending.Id}", userId, token);
@@ -256,6 +261,7 @@ public sealed partial class CrmService
         await RequireAsync(tenantId, CrmPermissions.QuotationsManage, resourceType: "CrmQuotation", resourceId: quotationId.ToString(), ct: ct);
         if (request is null || string.IsNullOrWhiteSpace(request.Note))
             throw new ErpException(422, ErrorCodes.ValidationFailed, "A rejection note is required.", new { field = "note" });
+        var rejectionNote = Required(request.Note, "note", 1000);
         var (_, userId) = ActorIds();
         var director = await IsDirectorAsync(tenantId, _context.MembershipId, ct);
         var own = director ? null : await CurrentSalespersonAsync(tenantId, userId, _context.MembershipId, ct);
@@ -267,7 +273,7 @@ public sealed partial class CrmService
             CrmStatePolicy.EnsureSent(quotation);
             var now = _clock.UtcNow;
             quotation.Status = CrmConstants.QuotationStatuses.Rejected;
-            quotation.RejectedAtUtc = now; quotation.RejectedByUserId = userId; quotation.RejectionNote = request.Note!.Trim();
+            quotation.RejectedAtUtc = now; quotation.RejectedByUserId = userId; quotation.RejectionNote = rejectionNote;
             quotation.UpdatedAtUtc = now; quotation.UpdatedByUserId = userId;
             await _quotations.UpdateAsync(quotation, token);
             await _uow.SaveChangesAsync(token);
@@ -281,6 +287,7 @@ public sealed partial class CrmService
         await RequireAsync(tenantId, CrmPermissions.QuotationsManage, resourceType: "CrmQuotation", resourceId: quotationId.ToString(), ct: ct);
         if (request is null || string.IsNullOrWhiteSpace(request.Reason))
             throw new ErpException(422, ErrorCodes.ValidationFailed, "A withdrawal reason is required.", new { field = "reason" });
+        var withdrawalReason = Required(request.Reason, "reason", 1000);
         var (_, userId) = ActorIds();
         var director = await IsDirectorAsync(tenantId, _context.MembershipId, ct);
         var own = director ? null : await CurrentSalespersonAsync(tenantId, userId, _context.MembershipId, ct);
@@ -293,7 +300,7 @@ public sealed partial class CrmService
             if (deal.Stage != CrmConstants.DealStages.Open) throw new ErpException(409, ErrorCodes.DealAlreadyClosed, "DEAL_ALREADY_CLOSED: deal is not Open.");
             var now = _clock.UtcNow;
             quotation.Status = CrmConstants.QuotationStatuses.Withdrawn;
-            quotation.WithdrawnAtUtc = now; quotation.WithdrawnByUserId = userId; quotation.WithdrawalReason = request.Reason!.Trim();
+            quotation.WithdrawnAtUtc = now; quotation.WithdrawnByUserId = userId; quotation.WithdrawalReason = withdrawalReason;
             quotation.UpdatedAtUtc = now; quotation.UpdatedByUserId = userId;
             await _quotations.UpdateAsync(quotation, token);
             await _uow.SaveChangesAsync(token);
@@ -373,13 +380,14 @@ public sealed partial class CrmService
             if (deal is null) continue;
             var owner = await _salespeople.GetByIdAsync(tenantId, deal.OwnerSalespersonId, ct);
             if (owner?.UserId is not { } ownerUserId) continue;
+            var ownerLocale = await ResolveRecipientLocaleAsync(tenantId, ownerUserId, ct);
             await NotifyAsync(tenantId, ownerUserId, "CrmExpirySoon",
                 "crm.notification.expirySoon.title", "crm.notification.expirySoon.body",
                 new Dictionary<string, string>
                 {
                     ["quote"] = $"{deal.DealNumber}-v{q.VersionNumber}",
                     ["deal"] = deal.DealNumber,
-                    ["validUntil"] = q.ValidUntilUtc?.ToString("u") ?? string.Empty,
+                    ["validUntil"] = q.ValidUntilUtc.HasValue ? _formatter.FormatDate(q.ValidUntilUtc.Value, ownerLocale) : string.Empty,
                     ["amount"] = CrmCurrencyFormatter.FormatLakh(q.TotalAmount)
                 },
                 $"/crm/deals/{deal.Id}/quotations/{q.Id}", dedupe, null, ct);

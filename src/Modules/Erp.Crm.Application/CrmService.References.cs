@@ -63,7 +63,6 @@ public sealed partial class CrmService
             UpdatedAtUtc = now
         };
         await _customers.AddAsync(entity, ct);
-        await _uow.SaveChangesAsync(ct);
         await AppendAuditAsync(tenantId, "crm.customer.create", "CrmCustomer", entity.Id, new { entity.Code, entity.Name, entity.IsActive }, ct: ct);
         await InvalidateMetadataAsync(tenantId, ct);
         return ToDto(entity);
@@ -88,7 +87,6 @@ public sealed partial class CrmService
         if (request.IsActive.HasValue) entity.IsActive = request.IsActive.Value;
         entity.UpdatedAtUtc = _clock.UtcNow;
         await _customers.UpdateAsync(entity, ct);
-        await _uow.SaveChangesAsync(ct);
         await AppendAuditAsync(tenantId, "crm.customer.update", "CrmCustomer", entity.Id, new { before, after = ToDto(entity) }, ct: ct);
         await InvalidateMetadataAsync(tenantId, ct);
         return ToDto(entity);
@@ -100,7 +98,6 @@ public sealed partial class CrmService
         var entity = await _customers.GetByIdAsync(tenantId, id, ct) ?? throw NotFound();
         if (await _customers.IsReferencedByDealAsync(tenantId, id, ct)) throw new ErpException(409, ErrorCodes.Conflict, "Customer is referenced by deals.");
         await _customers.DeleteAsync(entity, ct);
-        await _uow.SaveChangesAsync(ct);
         await AppendAuditAsync(tenantId, "crm.customer.delete", "CrmCustomer", entity.Id, new { entity.Code, entity.Name }, ct: ct);
         await InvalidateMetadataAsync(tenantId, ct);
     }
@@ -121,7 +118,6 @@ public sealed partial class CrmService
         var now = _clock.UtcNow;
         var entity = new CrmProduct { TenantId = tenantId, Code = code, Name = name, IsActive = request.IsActive ?? true, CreatedAtUtc = now, UpdatedAtUtc = now };
         await _products.AddAsync(entity, ct);
-        await _uow.SaveChangesAsync(ct);
         await AppendAuditAsync(tenantId, "crm.product.create", "CrmProduct", entity.Id, new { entity.Code, entity.Name }, ct: ct);
         await InvalidateMetadataAsync(tenantId, ct);
         return ToDto(entity);
@@ -138,7 +134,6 @@ public sealed partial class CrmService
         var before = ToDto(entity);
         entity.Code = code; entity.Name = name; if (request.IsActive.HasValue) entity.IsActive = request.IsActive.Value; entity.UpdatedAtUtc = _clock.UtcNow;
         await _products.UpdateAsync(entity, ct);
-        await _uow.SaveChangesAsync(ct);
         await AppendAuditAsync(tenantId, "crm.product.update", "CrmProduct", entity.Id, new { before, after = ToDto(entity) }, ct: ct);
         await InvalidateMetadataAsync(tenantId, ct);
         return ToDto(entity);
@@ -150,7 +145,6 @@ public sealed partial class CrmService
         var entity = await _products.GetByIdAsync(tenantId, id, ct) ?? throw NotFound();
         if (await _products.IsReferencedByQuotationAsync(tenantId, id, ct)) throw new ErpException(409, ErrorCodes.Conflict, "Product is referenced by quotations.");
         await _products.DeleteAsync(entity, ct);
-        await _uow.SaveChangesAsync(ct);
         await AppendAuditAsync(tenantId, "crm.product.delete", "CrmProduct", entity.Id, new { entity.Code }, ct: ct);
         await InvalidateMetadataAsync(tenantId, ct);
     }
@@ -173,7 +167,6 @@ public sealed partial class CrmService
         var now = _clock.UtcNow;
         var entity = new CrmPriceList { TenantId = tenantId, Code = code, Name = name, Currency = currency, IsActive = request.IsActive ?? true, CreatedAtUtc = now, UpdatedAtUtc = now };
         await _priceLists.AddAsync(entity, ct);
-        await _uow.SaveChangesAsync(ct);
         await AppendAuditAsync(tenantId, "crm.pricelist.create", "CrmPriceList", entity.Id, new { entity.Code, entity.Name }, ct: ct);
         await InvalidateMetadataAsync(tenantId, ct);
         return ToDto(entity);
@@ -192,7 +185,6 @@ public sealed partial class CrmService
         var before = ToDto(entity);
         entity.Code = code; entity.Name = name; entity.Currency = currency; if (request.IsActive.HasValue) entity.IsActive = request.IsActive.Value; entity.UpdatedAtUtc = _clock.UtcNow;
         await _priceLists.UpdateAsync(entity, ct);
-        await _uow.SaveChangesAsync(ct);
         await AppendAuditAsync(tenantId, "crm.pricelist.update", "CrmPriceList", entity.Id, new { before, after = ToDto(entity) }, ct: ct);
         await InvalidateMetadataAsync(tenantId, ct);
         return ToDto(entity);
@@ -205,7 +197,6 @@ public sealed partial class CrmService
         var items = await _priceLists.ListItemsAsync(tenantId, id, null, true, ct);
         foreach (var item in items) await _priceLists.DeleteItemAsync(item, ct);
         await _priceLists.DeleteAsync(entity, ct);
-        await _uow.SaveChangesAsync(ct);
         await AppendAuditAsync(tenantId, "crm.pricelist.delete", "CrmPriceList", entity.Id, new { entity.Code }, ct: ct);
         await InvalidateMetadataAsync(tenantId, ct);
     }
@@ -254,7 +245,6 @@ public sealed partial class CrmService
             CreatedAtUtc = _clock.UtcNow
         };
         await _priceLists.AddItemAsync(entity, ct);
-        await _uow.SaveChangesAsync(ct);
         await AppendAuditAsync(tenantId, "crm.pricelistitem.create", "CrmPriceListItem", entity.Id, new { entity.PriceListId, entity.ProductId, entity.Version, entity.UnitPrice }, ct: ct);
         await InvalidateMetadataAsync(tenantId, ct);
         return ToDto(entity, await _priceLists.GetByIdAsync(tenantId, entity.PriceListId, ct), await _products.GetByIdAsync(tenantId, entity.ProductId, ct));
@@ -269,7 +259,9 @@ public sealed partial class CrmService
             PriceListId = request.PriceListId == Guid.Empty ? entity.PriceListId : request.PriceListId,
             ProductId = request.ProductId == Guid.Empty ? entity.ProductId : request.ProductId,
             Version = request.Version ?? entity.Version,
-            UnitPrice = request.UnitPrice ?? entity.UnitPrice
+            UnitPrice = request.UnitPrice ?? entity.UnitPrice,
+            EffectiveFromUtc = request.EffectiveFromUtc ?? entity.EffectiveFromUtc,
+            EffectiveToUtc = request.EffectiveToUtc ?? entity.EffectiveToUtc
         };
         await ValidatePriceListItemAsync(tenantId, merged, ct);
         if (merged.PriceListId != entity.PriceListId || merged.Version != entity.Version || merged.ProductId != entity.ProductId)
@@ -284,7 +276,6 @@ public sealed partial class CrmService
         if (request.EffectiveFromUtc.HasValue) entity.EffectiveFromUtc = request.EffectiveFromUtc;
         if (request.EffectiveToUtc.HasValue) entity.EffectiveToUtc = request.EffectiveToUtc;
         await _priceLists.UpdateItemAsync(entity, ct);
-        await _uow.SaveChangesAsync(ct);
         await AppendAuditAsync(tenantId, "crm.pricelistitem.update", "CrmPriceListItem", entity.Id, new { before, after = new { entity.UnitPrice, entity.Version, entity.IsActive } }, ct: ct);
         await InvalidateMetadataAsync(tenantId, ct);
         return ToDto(entity, await _priceLists.GetByIdAsync(tenantId, entity.PriceListId, ct), await _products.GetByIdAsync(tenantId, entity.ProductId, ct));
@@ -295,7 +286,6 @@ public sealed partial class CrmService
         await RequireAsync(tenantId, CrmPermissions.PriceListsManage, ct: ct);
         var entity = await _priceLists.GetItemAsync(tenantId, id, ct) ?? throw NotFound();
         await _priceLists.DeleteItemAsync(entity, ct);
-        await _uow.SaveChangesAsync(ct);
         await AppendAuditAsync(tenantId, "crm.pricelistitem.delete", "CrmPriceListItem", entity.Id, new { entity.PriceListId, entity.ProductId, entity.Version }, ct: ct);
         await InvalidateMetadataAsync(tenantId, ct);
     }
@@ -354,7 +344,6 @@ public sealed partial class CrmService
             UpdatedAtUtc = now
         };
         await _salespeople.AddAsync(entity, ct);
-        await _uow.SaveChangesAsync(ct);
         await AppendAuditAsync(tenantId, "crm.salesperson.create", "CrmSalesperson", entity.Id, new { entity.Code, entity.DisplayName, entity.UserId, entity.IsActive }, ct: ct);
         await InvalidateMetadataAsync(tenantId, ct);
         return ToDto(entity);
@@ -385,7 +374,6 @@ public sealed partial class CrmService
         if (request.IsActive.HasValue) entity.IsActive = request.IsActive.Value;
         entity.UpdatedAtUtc = _clock.UtcNow;
         await _salespeople.UpdateAsync(entity, ct);
-        await _uow.SaveChangesAsync(ct);
         await AppendAuditAsync(tenantId, "crm.salesperson.update", "CrmSalesperson", entity.Id, new { before, after = ToDto(entity) }, ct: ct);
         await InvalidateMetadataAsync(tenantId, ct);
         return ToDto(entity);
@@ -397,7 +385,6 @@ public sealed partial class CrmService
         var entity = await _salespeople.GetByIdAsync(tenantId, id, ct) ?? throw NotFound();
         if (await _salespeople.IsReferencedByDealAsync(tenantId, id, ct)) throw new ErpException(409, ErrorCodes.Conflict, "Salesperson is referenced by deals.");
         await _salespeople.DeleteAsync(entity, ct);
-        await _uow.SaveChangesAsync(ct);
         await AppendAuditAsync(tenantId, "crm.salesperson.delete", "CrmSalesperson", entity.Id, new { entity.Code }, ct: ct);
         await InvalidateMetadataAsync(tenantId, ct);
     }
@@ -480,7 +467,6 @@ public sealed partial class CrmService
             }
             changed[kv.Key] = kv.Value;
         }
-        await _uow.SaveChangesAsync(ct);
         await AppendAuditAsync(tenantId, "crm.settings.update", "CrmSetting", tenantId, new { before = beforeRaw, after = raw, changed }, ct: ct);
         await InvalidateMetadataAsync(tenantId, ct);
         return BuildSettingsDto(raw);

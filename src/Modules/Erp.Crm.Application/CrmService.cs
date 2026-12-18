@@ -155,6 +155,22 @@ public sealed partial class CrmService
         await _cache.CacheMetricsAsync("invalidation", "CrmMetadata");
     }
 
+    private async Task<string> ResolveRecipientLocaleAsync(Guid tenantId, Guid recipientUserId, CancellationToken ct)
+    {
+        var user = await _users.GetByIdAsync(recipientUserId, ct);
+        var tenant = await _tenants.GetByIdAsync(tenantId, ct);
+        return _formatter.ResolveLocale(user?.PreferredLanguage, null, tenant?.DefaultLanguage);
+    }
+
+    private async Task<(string Locale, string Text)> LocalizeForUserAsync(Guid tenantId, Guid recipientUserId, string resourceKey, CancellationToken ct)
+    {
+        var user = await _users.GetByIdAsync(recipientUserId, ct);
+        var tenant = await _tenants.GetByIdAsync(tenantId, ct);
+        var locale = _formatter.ResolveLocale(user?.PreferredLanguage, null, tenant?.DefaultLanguage);
+        var text = await _localization.GetTextAsync(tenantId, "CRM", resourceKey, locale, user?.PreferredLanguage, tenant?.DefaultLanguage, ct);
+        return (locale, text);
+    }
+
     private async Task<Dictionary<string, string>> GetRawSettingsAsync(Guid tenantId, CancellationToken ct)
     {
         return await MetadataAsync(tenantId, "settings", async () =>
@@ -268,9 +284,10 @@ public sealed partial class CrmService
         {
             return await _uow.ExecuteInTransactionAsync(async token =>
             {
-                var result = await action(token);
-                var json = JsonSerializer.Serialize(result, JsonOpts);
-                var nowUtc = _clock.UtcNow;
+                // Reserve the key row inside the transaction before running the business action so that
+                // concurrent retries with the same key serialize on the unique index; the loser replays
+                // the winner's stored response in the catch block below instead of re-running the action.
+                var reservedAt = _clock.UtcNow;
                 if (existing is null)
                 {
                     existing = new CrmIdempotencyKey
@@ -281,18 +298,26 @@ public sealed partial class CrmService
                         ActorUserId = userId,
                         RequestHash = requestHash,
                         StatusCode = 200,
-                        ResponseJson = json,
-                        CreatedAtUtc = nowUtc,
-                        ExpiresAtUtc = nowUtc.AddDays(lifetimeDays)
+                        ResponseJson = "{}",
+                        CreatedAtUtc = reservedAt,
+                        ExpiresAtUtc = reservedAt.AddDays(lifetimeDays)
                     };
                     await _idempotency.AddAsync(existing, token);
                 }
                 else
                 {
-                    existing.RequestHash = requestHash; existing.StatusCode = 200; existing.ResponseJson = json;
-                    existing.CreatedAtUtc = nowUtc; existing.ExpiresAtUtc = nowUtc.AddDays(lifetimeDays);
+                    existing.RequestHash = requestHash; existing.StatusCode = 200; existing.ResponseJson = "{}";
+                    existing.CreatedAtUtc = reservedAt; existing.ExpiresAtUtc = reservedAt.AddDays(lifetimeDays);
                     await _idempotency.UpdateAsync(existing, token);
                 }
+                await _uow.SaveChangesAsync(token);
+
+                var result = await action(token);
+                var json = JsonSerializer.Serialize(result, JsonOpts);
+                var completedAt = _clock.UtcNow;
+                existing.RequestHash = requestHash; existing.StatusCode = 200; existing.ResponseJson = json;
+                existing.CreatedAtUtc = completedAt; existing.ExpiresAtUtc = completedAt.AddDays(lifetimeDays);
+                await _idempotency.UpdateAsync(existing, token);
                 await _uow.SaveChangesAsync(token);
                 return result;
             }, ct);

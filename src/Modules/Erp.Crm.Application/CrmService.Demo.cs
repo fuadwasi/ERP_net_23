@@ -34,6 +34,7 @@ public sealed partial class CrmService
             var profile = string.Equals(requested, "BulkVolume", StringComparison.OrdinalIgnoreCase) ? "BulkVolume" : "AcmeScenario";
             result = await _demoSeeder.SeedAsync(tenantId, profile, false, ct);
         }
+        await InvalidateMetadataAsync(tenantId, ct);
         await AppendAuditAsync(tenantId, "crm.demo_data.seed", "CrmDemoData", tenantId, new
         {
             result.Profile,

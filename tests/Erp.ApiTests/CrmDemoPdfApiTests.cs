@@ -23,10 +23,11 @@ public class CrmDemoPdfApiTests
         return deals.GetProperty("items").EnumerateArray().Single(d => d.GetProperty("title").GetString() == title).GetProperty("id").GetString()!;
     }
 
-    private async Task<(byte[] Bytes, HttpResponseMessage Response)> DownloadAsync(string token, string path)
+    private async Task<(byte[] Bytes, HttpResponseMessage Response)> DownloadAsync(string token, string path, string? locale = null)
     {
         var req = new HttpRequestMessage(HttpMethod.Get, path);
         req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        if (!string.IsNullOrWhiteSpace(locale)) req.Headers.TryAddWithoutValidation("X-Locale", locale);
         var res = await _fx.CreateClient().SendAsync(req);
         return (await res.Content.ReadAsByteArrayAsync(), res);
     }
@@ -123,6 +124,19 @@ public class CrmDemoPdfApiTests
             var text = pdf.GetPage(1).Text;
             Assert.DoesNotContain("DRAFT", text);
             Assert.Contains("1,20,000", text);
+        }
+        var bnPdf = await DownloadAsync(directorToken, $"/api/app/crm/quotations/{accepted.GetProperty("id").GetString()}/pdf", "bn-BD");
+        Assert.Equal(HttpStatusCode.OK, bnPdf.Response.StatusCode);
+        Assert.NotEqual(hashHeader, bnPdf.Response.Headers.GetValues("X-Content-Hash").Single());
+        using (var pdf = PdfDocument.Open(bnPdf.Bytes))
+            Assert.Matches("[\\u0980-\\u09FF]", pdf.GetPage(1).Text);
+        using (var scope = _fx.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+            var decisionText = await db.LocalizationResources.IgnoreQueryFilters()
+                .Where(r => r.Module == "CRM" && r.Locale == "bn-BD" && r.ResourceKey == "crm.decision.approved")
+                .Select(r => r.Text).FirstAsync();
+            Assert.Matches("[\\u0980-\\u09FF]", decisionText);
         }
 
         // Queued email/notifications exist (not sent inline).

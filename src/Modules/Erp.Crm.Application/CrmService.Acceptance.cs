@@ -36,9 +36,8 @@ public sealed partial class CrmService
             if (request.DocumentId.HasValue)
             {
                 var document = await _documents.GetByIdAsync(request.DocumentId.Value, token);
-                if (document is null && string.IsNullOrWhiteSpace(reference))
-                    throw new ErpException(422, ErrorCodes.EvidenceRequired, "EVIDENCE_REQUIRED: evidence reference or uploaded document is required.", new { field = "evidenceReference" });
-                if (document is not null && string.IsNullOrWhiteSpace(reference)) reference = document.FileName;
+                if (document is null || document.TenantId != tenantId) throw NotFound();
+                if (string.IsNullOrWhiteSpace(reference)) reference = document.FileName;
             }
             if (string.IsNullOrWhiteSpace(reference))
                 throw new ErpException(422, ErrorCodes.EvidenceRequired, "EVIDENCE_REQUIRED: evidence reference or uploaded document is required.", new { field = "evidenceReference" });
