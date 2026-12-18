@@ -4,6 +4,7 @@
 **Date:** 2026-12-18
 **Branch:** `feature/crm-quotations-module` (created from updated `main` at `91d4b9c`)
 **Governing specification:** `docs/CRM_Quotations_Deal_Management_Complete.md` (Revision 0.2 governs; Appendix Z is traceability only)
+**Companion delivery runbook:** `docs/CRM_Quotations_Deal_Management_Full_Execution_Pipeline.md` (phase-by-phase BMAD/AI-DLC prompts, commands, gates, `agy` verification, test-server/deploy/bulk-data runbook and common-mistake guardrails)
 **Delivery method:** AWS AI-DLC v1.0.0 rules (unchanged) + BMAD specialists + `bmad-review` + mandatory `agy` verification + real SQL Server/API/UI tests + controlled test-server deployment + bulk dummy data seeding
 **Current main status:** `main` synced to `origin/main` at `91d4b9c`; all completed ERP core/tenant work (including multi-tenant switcher and Bangla localization fixes) is merged and pushed. The CRM specification and this execution plan are committed there; CRM implementation work will happen on `feature/crm-quotations-module`. No CRM application code, migration, or schema has been created yet.
 **Confirmed architecture decision:** D-CRM-01 is confirmed by the Product Owner's instruction on 2026-12-18: add CRM as a **tenant-scoped module of `ERP_net_23`** (`crm.quotations`). The specification's D-01/OQ-02 standalone assumption is superseded.
