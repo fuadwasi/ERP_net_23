@@ -227,3 +227,7 @@ Append-only log of user inputs, AI responses, stage completions, gate approvals,
 ## CRM Application Design Gate - 2026-12-19
 
 **AI Response:** Completed architecture/ERD/contract/API/state/email/PDF/cache/localization/bulk-demo/security/UI/test design + ADRs; `bmad-review-design.md`; `agy` final2 verified all 14 design artifacts and review PASS with zero Blocking/Major (only issue-log citation Minor PO-accepted). Application Design gate approved under standing directive. Next: Units Generation.
+
+## CRM Units Generation Gate - 2026-12-19
+
+**AI Response:** Completed unit plan/ticket tree/trace closure for U-CRM-01..07; `agy` final (`20261219-units-final.md`) verified all 4 Units docs PASS with only issue-log citation metadata minor PO-accepted; Units gate approved under standing directive. Construction starts U-CRM-01.

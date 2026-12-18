@@ -27,3 +27,4 @@ Chronological working log for future reference: decisions, documents, verificati
 - Next: Workflow Planning gate.
 - Workflow Planning gate approved 2026-12-19 (execution-plan content `agy` verified `20261219-workflow-planning-final2.md`; issue-log citation metadata minors PO-accepted; no open content findings). Next: Application Design.
 - Application Design gate approved 2026-12-19 (`20261219-design-final2.md` content PASS; AGY-CRM-061 issue-log metadata minor PO-accepted). Next: Units Generation gate then code.
+- Units Generation gate approved 2026-12-19 (`20261219-units-final.md` content PASS; AGY-CRM-065 metadata minor PO-accepted). Construction authorized.

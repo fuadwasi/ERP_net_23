@@ -20,7 +20,7 @@
 - [x] User Stories (approved 2026-12-19; agy stories-final3.md content PASS, issue-log minors PO-accepted)
 - [x] Workflow Planning (approved 2026-12-19; agy content PASS workflow-planning-final2.md)
 - [x] Application Design (approved 2026-12-19; agy design-final2.md content PASS, citation minor PO-accepted)
-- [ ] Units Generation
+- [x] Units Generation (approved 2026-12-19; agy units-final.md content PASS, metadata minor PO-accepted)
 
 ### CONSTRUCTION
 - [ ] U-CRM-01 Module foundation, data model, reference data & settings
@@ -51,6 +51,7 @@
 
 ## Next Step
 Complete Inception artifacts (requirements, stories, workflow plan, design, units), run `bmad-review` and `agy` verification for each batch, then proceed to construction units after gates.
+
 
 
 
