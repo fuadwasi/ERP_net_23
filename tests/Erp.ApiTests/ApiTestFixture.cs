@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace Erp.ApiTests;
 
@@ -41,6 +42,32 @@ public sealed class ApiTestFixture : WebApplicationFactory<Program>
         builder.UseSetting("RateLimit:PermitLimit", "100000");
         builder.UseSetting("Storage:LocalPath", StoragePath);
         builder.UseSetting("Bulk:BackgroundWorkerEnabled", "true");
+    }
+
+    protected override IHost CreateHost(IHostBuilder builder)
+    {
+        var host = base.CreateHost(builder);
+        // The shared integration database accumulates DEMO test users across runs, so raise its
+        // seat cap in the test database only. Dedicated plan-limit tests create their own plans.
+        using var scope = host.Services.CreateScope();
+        scope.ServiceProvider.GetRequiredService<ITenantContext>().IsGlobalAccess = true;
+        var db = scope.ServiceProvider.GetRequiredService<ErpDbContext>();
+        const int testSeatCap = 5000;
+        var changed = false;
+        var demo = db.Tenants.FirstOrDefault(t => t.Code == "DEMO");
+        if (demo is not null && demo.MaxUsers < testSeatCap)
+        {
+            demo.MaxUsers = testSeatCap;
+            changed = true;
+        }
+        var standard = db.Plans.FirstOrDefault(p => p.Code == "Standard");
+        if (standard is not null && standard.MaxUsers < testSeatCap)
+        {
+            standard.MaxUsers = testSeatCap;
+            changed = true;
+        }
+        if (changed) db.SaveChanges();
+        return host;
     }
 
     private static string LoadConnectionString()

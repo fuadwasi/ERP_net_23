@@ -144,6 +144,56 @@ public class PlatformAdminEnhancementsTests
     }
 
     [Fact]
+    public async Task MultiTenantMembership_AfterSelectingTenant_ListsAllMembershipsAndAllowsSwitching()
+    {
+        var email = $"multitenant-{Guid.NewGuid():N}@example.test";
+        const string initialPassword = "InitialPass!2026";
+        const string multiPassword = "MultiPass!2026";
+        await _fx.CreateDemoTenantUserTokenAsync(email, "Employee", initialPassword);
+        // Ensure the previous DEMO invitation capture is outside WaitForCapturedAfterAsync's 1s lookback window.
+        await Task.Delay(1500);
+
+        var (secondTenantId, _, secondOwnerToken) = await _fx.ProvisionTenantAsync("MT");
+        var roles = await _fx.GetJsonAsync("/api/app/roles", secondOwnerToken);
+        var roleId = roles.EnumerateArray().First(r => r.GetProperty("code").GetString() == "Employee").GetProperty("id").GetString()!;
+        var since = DateTime.UtcNow;
+        var invited = await _fx.SendAsync(HttpMethod.Post, "/api/app/invitations", new { email, roleId, dataScope = "Own" }, secondOwnerToken);
+        Assert.True(invited.IsSuccessStatusCode, $"Invitation to second tenant failed: {invited.StatusCode} {await invited.Content.ReadAsStringAsync()}");
+        var captured = await _fx.WaitForCapturedAfterAsync(email, since);
+        var invitationToken = ApiTestFixture.ExtractToken(captured.Text);
+        var accept = await _fx.SendAsync(HttpMethod.Post, "/api/app/invitations/accept", new
+        {
+            token = invitationToken,
+            displayName = "Multi Tenant User",
+            password = multiPassword,
+            preferredLanguage = "en",
+            phoneNumber = "+8801711000088"
+        });
+        Assert.True(accept.IsSuccessStatusCode, $"Accepting second membership failed: {accept.StatusCode} {await accept.Content.ReadAsStringAsync()}");
+
+        var login = await _fx.LoginAsync(email, multiPassword);
+        var userToken = login.GetProperty("accessToken").GetString()!;
+        var beforeSelection = await _fx.GetJsonAsync("/connect/memberships", userToken);
+        Assert.Equal(2, beforeSelection.GetArrayLength());
+        var demoTenantId = beforeSelection.EnumerateArray().First(m => m.GetProperty("tenantCode").GetString() == "DEMO").GetProperty("tenantId").GetString()!;
+
+        // Selecting the first tenant must not hide the user's other active memberships from /connect/memberships.
+        var selectedDemo = await _fx.PostJsonAsync("/connect/session/tenant", new { tenantId = demoTenantId }, userToken);
+        var demoTenantToken = selectedDemo.GetProperty("accessToken").GetString()!;
+        var afterSelectingDemo = await _fx.GetJsonAsync("/connect/memberships", demoTenantToken);
+        Assert.Equal(2, afterSelectingDemo.GetArrayLength());
+
+        // The tenant-switcher endpoint must allow switching to the other active membership while tenant-scoped.
+        var selectedSecond = await _fx.PostJsonAsync("/connect/session/tenant", new { tenantId = secondTenantId }, demoTenantToken);
+        var secondTenantToken = selectedSecond.GetProperty("accessToken").GetString()!;
+        var afterSwitching = await _fx.GetJsonAsync("/connect/memberships", secondTenantToken);
+        Assert.Equal(2, afterSwitching.GetArrayLength());
+        var usage = await _fx.GetJsonAsync("/api/app/tenants/current/usage", secondTenantToken);
+        Assert.Equal(secondTenantId, usage.GetProperty("tenantId").GetString());
+        Assert.NotEqual(demoTenantId, usage.GetProperty("tenantId").GetString());
+    }
+
+    [Fact]
     public async Task PlatformConfigAndTheme_WhenSaved_AreListedAndResolved()
     {
         var platform = await _fx.GetPlatformTokenAsync();

@@ -281,9 +281,12 @@ public sealed class TenantContextMiddleware
                         return;
                     }
                 }
-                if (!tc.TenantId.HasValue && (path is "/connect/memberships" or "/connect/session/tenant" or "/connect/logout" or "/connect/userinfo" or "/api/app/users/me/preferences" || path.StartsWith("/connect/sessions") || path.StartsWith("/connect/mfa")))
+                if (path is "/connect/memberships" or "/connect/session/tenant" or "/connect/logout" or "/connect/userinfo" or "/api/app/users/me/preferences" || path.StartsWith("/connect/sessions") || path.StartsWith("/connect/mfa"))
                 {
-                    // Pre-tenant self-service auth/profile endpoints operate on the authenticated user's own account only.
+                    // Self-service auth/profile endpoints operate on the authenticated user's own
+                    // account only, so they must remain user-scoped even when the current token
+                    // carries a selected tenant (e.g. listing memberships for the tenant switcher
+                    // or switching to another active membership).
                     tc.IsGlobalAccess = true;
                 }
             }

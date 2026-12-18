@@ -72,7 +72,7 @@ public class PlatformAdminFeaturesTests
         Assert.Equal(HttpStatusCode.OK, deleteAddress.StatusCode);
 
         // Tenant users + admin edit/reset password/MFA toggle.
-        var users = await _fx.GetJsonAsync($"/api/app/platform/tenants/{demoId}/users?page=1&pageSize=100", platform);
+        var users = await _fx.GetJsonAsync($"/api/app/platform/tenants/{demoId}/users?page=1&pageSize=100&search=mahmudul.hasan%40erp.local", platform);
         var employee = users.GetProperty("items").EnumerateArray().First(u => u.GetProperty("email").GetString() == "mahmudul.hasan@erp.local");
         var employeeId = employee.GetProperty("id").GetString()!;
         var updated = await _fx.PutJsonAsync($"/api/app/platform/users/{employeeId}", new
