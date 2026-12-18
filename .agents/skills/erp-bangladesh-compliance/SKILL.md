@@ -39,3 +39,10 @@ When specifying or implementing workforce, HR, attendance, leave, or payroll beh
 - Verify Bangla/English resource completeness (missing keys fail build/tests), Bangla UTF-8 round-trip in CSV/XLSX bulk import/export, Bangla search/collation, Bangla font/PDF rendering and localized email template rendering (locale snapshot).
 - Record qualified Bangladesh legal/compliance sign-off for legal rule packs before production; tests must not invent legal rules without cited source/review.
 - Support independent `agy` document verification and `AGY-xxx` issue resolution after BMAD document batches (AMD-05).
+
+## 5. Delivery Hygiene & Common-Mistake Guards
+- Follow `.agents/rules/delivery-hygiene-and-common-mistakes.md` and skill `erp-delivery-hygiene`.
+- Keep compliance/localization requirement, design, QA and trace documents complete (no `<...>` placeholders; all `[Answer]:` filled; `BMAD agent:` lines; Given/When/Then acceptance criteria; update `aidlc-docs` state/audit and run `agy` after every BMAD batch).
+- Run linters, unit/integration/UI tests and coverage before push; verify a fresh clone with `make install && make test && make lint` and one-command Docker startup. Never disable a linter rule or skip tests.
+- Never commit course material, `.env`/secrets/credentials, local AI locks/caches or reports; use small typed commits (`docs:`, `feat:`, `fix:`, `test:`) with no AI co-author line.
+- Keep legal/localization functions and tests short, focused and non-duplicated; check dependency vulnerabilities before release.
