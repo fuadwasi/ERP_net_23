@@ -10,7 +10,7 @@
 |---|---:|---|
 | Unit (`tests/Erp.UnitTests`) | 37/37 | Baseline 25 + 12 CRM policy tests (pricing/hash/approval/validity/Lost/Dhaka month/lakh formatting/state) |
 | Architecture (`tests/Erp.ArchitectureTests`) | 30/30 | Baseline 26 + CRM layering/repository/cache/SMTP/RLS-migration/catalog/Angular-proxy-guard tests |
-| API integration (`tests/Erp.ApiTests`) | 145/145 | Baseline 134 + 11 real-SQL Server facts covering all CRM units incl. rollback injection, concurrent Lost-vs-Accept race, expiry-soon notice dedupe, Draft->Sent PDF regeneration; duration ~3m |
+| API integration (`tests/Erp.ApiTests`) | 148/148 | Baseline 134 + 14 real-SQL Server facts covering all CRM units incl. rollback injection, Lost-vs-Accept race, same-key concurrent idempotency replay, cross-tenant evidence document denial, zero-difference refresh approval retention, cache invalidation, expiry-soon notice dedupe, Draft->Sent PDF regeneration, bn-BD PDF/seed Unicode; clean full run 1m13s |
 | Angular Vitest (`web`) | 33/33 | Baseline 25 + 8 CRM formatting/guard/component tests; CRM folder line coverage 73.8% |
 | Angular production build | PASS | `npm run build` |
 | Repo lint/format | PASS | `dotnet format Erp.slnx --verify-no-changes`; web `npm run lint` + `npm run format:check`; e2e `npm run lint` + `npm run format:check` all pass |
@@ -29,7 +29,7 @@
 ## Evidence Artifacts
 
 - Implementation map and rules verification: `aidlc-docs/modules/crm/construction/crm-implementation-evidence.md`
-- Code review: `aidlc-docs/modules/crm/reviews/bmad-code-review-crm.md`
+- Code review: `aidlc-docs/modules/crm/reviews/bmad-code-review-crm.md` and independent fresh-context review `bmad-code-review-crm-independent.md` (initial FAIL on 3 Major findings fixed and re-reviewed PASS)
 - `agy` construction verification: `aidlc-docs/modules/crm/reviews/agy/20261219-construction*.md`
 - Test plan: `docs/testing/CRM_Quotations_Deal_Management_BlackBox_Test_Plan.md`
 - Live black-box report (gitignored; when deployment is executed): `docs/testing/CRM_Quotations_Deal_Management_BlackBox_Test_Report.md`

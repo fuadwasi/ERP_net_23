@@ -1,6 +1,6 @@
 # BMAD Code Review — CRM Module Implementation
 
-**Reviewer:** Independent bmad-code-review lens (architecture, security/tenant, correctness, tests, hygiene)  
+**Reviewer:** Independent bmad-code-review lens (fresh-context independent subagent review; see `bmad-code-review-crm-independent.md`)  
 **Date:** 2026-12-19  
 **Scope:** CRM module implementation on `feature/crm-quotations-module` (U-CRM-01..07)
 
@@ -12,6 +12,8 @@
 4. **Pricing/state invariants:** Server-computed line totals/total/hash; client `unitPrice` ignored; snapshots preserved on price-list changes; refresh preview/apply explicit; warnings for removed price-list products; manual Won refused; Lost requires valid reason/Other text and withdraws Sent/cancels Draft; versions sequential.
 5. **Demo/bulk seeding fixes found and corrected:** FK ordering (quotes inserted/committed before deal WonQuotationId updates), missing deal outcome dictionary entries for Open deals, date construction clamp for month days, and open-deal version numbering duplicate key. Final Acme dashboard exact `7 / BDT 420,000 / 7 of 18`, idempotent second seed, PDF DRAFT watermark/snapshot/hash and queued notification evidence pass; BulkVolume exact volume counts/isolation pass.
 6. **Tests/hygiene:** Added pure policy tests, architecture tests, real SQL API/integration tests, Angular specs and CRM Playwright flows. Typed commits, no secrets/reports/course material tracked; non-CRM baseline formatting issues noted but not introduced by CRM.
+7. **Independent re-review remediation:** A fresh independent review subagent initially returned FAIL for 3 Major issues (cross-tenant evidence document check, concurrent same-idempotency-key reservation/replay, zero-difference refresh-prices approval invalidation) plus valid minors; all Majors and valid minors were fixed with real-SQL regression tests, a localized-status encoding regression was caught and corrected with Unicode assertions, and the final independent re-review returned PASS. See `bmad-code-review-crm-independent.md`.
+8. **Final test counts:** Unit 37/37, Architecture 30/30, API 148/148 real SQL Server, Angular 33/33 + production build, CRM Playwright 3/3, fresh-DB CLI seed pass, lint/format clean.
 
 ## Residual Risk / Notes
 

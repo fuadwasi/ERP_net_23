@@ -31,7 +31,7 @@
 - `dotnet build Erp.slnx -c Release` — succeeded.
 - `dotnet test tests/Erp.UnitTests/Erp.UnitTests.csproj -c Release` — **37/37 passed** (baseline 25 + 12 CRM policy cases).
 - `dotnet test tests/Erp.ArchitectureTests/Erp.ArchitectureTests.csproj -c Release` — **30/30 passed** (baseline 26 + 4 CRM architecture tests).
-- `dotnet test tests/Erp.ApiTests/Erp.ApiTests.csproj -c Release` — **145/145 passed** (baseline 134 + 11 real-SQL CRM API/integration facts covering references/settings/entitlement, lifecycle/approval/SoD/idempotency, Lost/reassign/finality, atomic acceptance/concurrency/rollback injection/Lost race/expiry job notices/dedupe/ownership, Acme seed/dashboard/PDF status regeneration/notifications, bulk CSV import, BulkVolume seed/isolation).
+- `dotnet test tests/Erp.ApiTests/Erp.ApiTests.csproj -c Release` — **148/148 passed** (baseline 134 + 14 real-SQL CRM API/integration facts covering references/settings/entitlement, lifecycle/approval/SoD/idempotency, Lost/reassign/finality, atomic acceptance/concurrency/rollback injection/Lost race/same-key replay/cross-tenant document denial/zero-diff refresh retention/expiry job notices/dedupe/ownership, cache invalidation, Acme seed/dashboard/PDF status regeneration/bn-BD Unicode/notifications, bulk CSV import, BulkVolume seed/isolation).
 - `web`: `npm run build` succeeded; `npm test -- --watch=false` — **33/33 passed** (baseline 25 + 8 CRM specs); `npm run lint` — 0 errors; CRM folder line coverage **73.8%**; `npm run format:check` — our CRM/new files pass with `.prettierrc` `endOfLine: auto`; remaining baseline files still have pre-existing style differences (not introduced by CRM).
 - `e2e`: `npx playwright test tests/crm-flows.spec.ts` — **2/2 passed** against real SQL Server-seeded API + Angular dev server; `npm run lint` — 0 errors.
 - `dotnet format whitespace Erp.slnx` applied repository-wide; `dotnet format Erp.slnx --verify-no-changes` passes.
@@ -41,4 +41,6 @@
 ## 4. Known Scope / Boundaries
 
 - Out-of-scope modules (invoices, payments, delivery, stock, discounts, taxes, customer portal, payroll/leads/marketing) remain absent.
+- Independent review remediation: fresh-context review initially found 3 Major defects (cross-tenant evidence document, concurrent same-key idempotency, zero-diff refresh approval invalidation) plus valid minors; all fixed with regression tests, localized-status encoding regression corrected, final re-review PASS (`reviews/bmad-code-review-crm-independent.md`).
+- Clean-clone `make install` equivalent (`dotnet restore`; `web`/`e2e` npm ci; Playwright Chromium), build, lint/format, suites and one-command Docker compose verification recorded under operations evidence; `web/.npmrc` (`legacy-peer-deps=true`) added so clean-clone `npm ci` succeeds and `web/Dockerfile` copies it.
 - Live test-server deployment and production release are tracked separately under operations/release in `aidlc-state.md`.
