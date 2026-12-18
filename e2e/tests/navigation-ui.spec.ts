@@ -33,7 +33,9 @@ test("platform administrator lands on platform console and tenant routes redirec
     await page.getByRole("button", { name: "Verify MFA" }).click();
   }
   await expect(page).toHaveURL(/\/platform$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Platform", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Platform", exact: true }),
+  ).toBeVisible();
   await page.goto("/users");
   await expect(page).toHaveURL(/\/platform$/);
   await page.goto("/dashboard");
@@ -48,14 +50,25 @@ test("desktop shows a labeled left navigation sidebar with active route state", 
   const sidebar = page.locator("#erp-sidebar");
   await expect(sidebar).toBeVisible();
   const links = sidebar.locator(".erp-nav a");
-  await expect(links).toHaveCount(20);
-  await expect(sidebar.getByRole("link", { name: "Dashboard" })).toBeVisible();
-  await expect(sidebar.getByRole("link", { name: "Users & Invitations" })).toBeVisible();
-  await expect(sidebar.getByRole("link", { name: "Organization" })).toBeVisible();
+  await expect(links).toHaveCount(21);
   await expect(
-    sidebar.locator('.erp-nav').getByRole('link', { name: 'Platform', exact: true }),
+    sidebar.getByRole("link", { name: "CRM Reference" }),
+  ).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Dashboard" })).toBeVisible();
+  await expect(
+    sidebar.getByRole("link", { name: "Users & Invitations" }),
+  ).toBeVisible();
+  await expect(
+    sidebar.getByRole("link", { name: "Organization" }),
+  ).toBeVisible();
+  await expect(
+    sidebar
+      .locator(".erp-nav")
+      .getByRole("link", { name: "Platform", exact: true }),
   ).toHaveCount(0);
-  await expect(sidebar.getByRole("link", { name: "Dashboard" })).toHaveClass(/active/);
+  await expect(sidebar.getByRole("link", { name: "Dashboard" })).toHaveClass(
+    /active/,
+  );
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth <= window.innerWidth + 1,
   );
@@ -63,8 +76,12 @@ test("desktop shows a labeled left navigation sidebar with active route state", 
 
   await sidebar.getByRole("link", { name: "Organization" }).click();
   await expect(page).toHaveURL(/\/organization$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Organization" })).toBeVisible();
-  await expect(sidebar.getByRole("link", { name: "Organization" })).toHaveClass(/active/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Organization" }),
+  ).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Organization" })).toHaveClass(
+    /active/,
+  );
 });
 
 test("mobile navigation drawer opens, navigates and closes without horizontal overflow", async ({
@@ -83,11 +100,15 @@ test("mobile navigation drawer opens, navigates and closes without horizontal ov
   await expect
     .poll(async () => (await sidebar.boundingBox())?.x ?? -1)
     .toBeGreaterThanOrEqual(0);
-  await expect(sidebar.getByRole("link", { name: "Users & Invitations" })).toBeVisible();
+  await expect(
+    sidebar.getByRole("link", { name: "Users & Invitations" }),
+  ).toBeVisible();
 
   await sidebar.getByRole("link", { name: "Users & Invitations" }).click();
   await expect(page).toHaveURL(/\/users$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Users & Invitations" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Users & Invitations" }),
+  ).toBeVisible();
   await expect
     .poll(async () => (await sidebar.boundingBox())?.x ?? 0)
     .toBeLessThan(0);

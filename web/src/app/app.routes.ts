@@ -22,6 +22,12 @@ import { MyWorkspaceComponent } from './my-workspace.component';
 import { AdminLayoutComponent } from './admin-layout.component';
 import { AdminSectionComponent } from './admin-section.component';
 import { InvitationAcceptComponent, RecoveryComponent } from './auth-pages.component';
+import { crmGuard } from './crm.guard';
+import { CrmDealsComponent } from './crm/crm-deals.component';
+import { CrmDealDetailComponent } from './crm/crm-deal-detail.component';
+import { CrmApprovalsComponent } from './crm/crm-approvals.component';
+import { CrmDashboardComponent } from './crm/crm-dashboard.component';
+import { CrmReferenceComponent } from './crm/crm-reference.component';
 
 const sections = [
   ['users', 'users'],
@@ -62,6 +68,42 @@ export const routes: Routes = [
       { path: 'users/:id', component: UserProfileComponent },
       { path: 'event-logs', component: PlatformEventLogsComponent },
       { path: 'event-logs/:id', component: PlatformEventLogDetailComponent },
+      {
+        path: 'crm/deals',
+        component: CrmDealsComponent,
+        canActivate: [crmGuard],
+        data: { crmPermission: 'crm.deals.read' },
+      },
+      {
+        path: 'crm/deals/:id',
+        component: CrmDealDetailComponent,
+        canActivate: [crmGuard],
+        data: { crmPermission: 'crm.deals.read' },
+      },
+      {
+        path: 'crm/deals/:id/quotations/:quotationId',
+        component: CrmDealDetailComponent,
+        canActivate: [crmGuard],
+        data: { crmPermission: 'crm.deals.read' },
+      },
+      {
+        path: 'crm/approvals',
+        component: CrmApprovalsComponent,
+        canActivate: [crmGuard],
+        data: { crmPermission: 'crm.quotations.approve' },
+      },
+      {
+        path: 'crm/dashboard',
+        component: CrmDashboardComponent,
+        canActivate: [crmGuard],
+        data: { crmPermission: 'crm.dashboard.director' },
+      },
+      {
+        path: 'crm/reference',
+        component: CrmReferenceComponent,
+        canActivate: [crmGuard],
+        data: { crmPermission: 'crm.settings.manage' },
+      },
       ...sections.map(([path, section]) => ({
         path,
         component: AdminSectionComponent,
