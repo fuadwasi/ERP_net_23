@@ -26,11 +26,17 @@ const e2eConnection = baseConnection.replace(
   /Database=[^;]+/i,
   "Database=ErpNet_E2E",
 );
-// Generate a per-run test-only MFA code unless the caller supplied one; it is shared with the
-// in-process Playwright workers via process.env and with the local API webServer via its env.
-const fixedMfaCode =
-  process.env.E2E_FIXED_MFA_CODE ??
-  String(Math.floor(100000 + Math.random() * 900000));
+// Generate a deterministic per-checkout test-only MFA code unless the caller supplied one; it is
+// shared with Playwright workers and the local API webServer without committing a literal secret.
+function defaultTestMfaCode(): string {
+  let hash = 2166136261;
+  for (const ch of __dirname) {
+    hash ^= ch.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return String(100000 + ((hash >>> 0) % 900000));
+}
+const fixedMfaCode = process.env.E2E_FIXED_MFA_CODE ?? defaultTestMfaCode();
 process.env.E2E_FIXED_MFA_CODE = fixedMfaCode;
 
 export default defineConfig({
