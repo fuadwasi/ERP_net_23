@@ -223,3 +223,7 @@ Append-only log of user inputs, AI responses, stage completions, gate approvals,
 ## CRM Workflow Planning Gate - 2026-12-19
 
 **AI Response:** Formalized `aidlc-docs/modules/crm/inception/plans/execution-plan.md`; `bmad-review` recorded; `agy` verification cycle AGY-CRM-037..048 closed/resolved for execution-plan content (`20261219-workflow-planning-final2.md` PASS on content; issue-log metadata minors PO-accepted). Workflow Planning gate approved under standing directive. Next: Application Design.
+
+## CRM Application Design Gate - 2026-12-19
+
+**AI Response:** Completed architecture/ERD/contract/API/state/email/PDF/cache/localization/bulk-demo/security/UI/test design + ADRs; `bmad-review-design.md`; `agy` final2 verified all 14 design artifacts and review PASS with zero Blocking/Major (only issue-log citation Minor PO-accepted). Application Design gate approved under standing directive. Next: Units Generation.
