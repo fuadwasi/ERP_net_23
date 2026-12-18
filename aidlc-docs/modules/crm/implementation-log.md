@@ -13,3 +13,9 @@ Chronological working log for future reference: decisions, documents, verificati
 
 ### Inception
 - Requirements/stories/workflow/design/units execution tracked below.
+
+### Requirements Gate (2026-12-19)
+
+- CRM BRD/PRD/SRS/questions/decisions/trace matrix produced under `aidlc-docs/modules/crm/inception/requirements/`.
+- `agy` verification cycle AGY-CRM-001..016 resolved; final PASS `aidlc-docs/modules/crm/reviews/agy/20261219-requirements-final2.md`; issue log closed; Requirements gate approved under Product Owner standing directive.
+- No CRM source code or migration created before Design/Units gates.

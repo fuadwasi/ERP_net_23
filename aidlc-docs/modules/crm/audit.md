@@ -21,3 +21,11 @@ Append-only log of CRM module stages, decisions, verification evidence, approval
 **Workspace state:** brownfield module extension on existing deployed ERP Core Platform. No CRM feature code/migration exists before gates.
 
 ---
+
+## 2026-12-19 - Requirements Analysis & Gate Approval
+
+- Requirements batch created: `inception/requirements/{brd,prd,srs,requirement-verification-questions,decisions,trace-matrix}.md` (BMAD Mary/John/Sofia).
+- `bmad-review` record: `reviews/bmad-review-requirements.md`.
+- `agy` verification cycle: `20261219-requirements.md` (FAIL: AGY-CRM-001..008), `20261219-requirements-reverify.md` (FAIL: AGY-CRM-009..013), `20261219-requirements-reverify2.md` (FAIL minors 014..016), `20261219-requirements-reverify3.md` (minor 015/016), final clean PASS in `20261219-requirements-final2.md` (issue log AGY-CRM-001..016 all Resolved; 0 open).
+- Requirements gate approved 2026-12-19 under Product Owner standing directive to execute the approved plan; no CRM application code/migration exists.
+- Commit pending.
