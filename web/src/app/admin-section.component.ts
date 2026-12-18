@@ -2231,6 +2231,7 @@ import { WorkflowService } from './proxy/api/workflow.service';
                         <td>
                           <input
                             [attr.name]="'calDate' + $index"
+                            aria-label="Holiday date"
                             type="date"
                             [(ngModel)]="h.date"
                             [ngModelOptions]="{ standalone: true }"
@@ -2240,6 +2241,7 @@ import { WorkflowService } from './proxy/api/workflow.service';
                         <td>
                           <input
                             [attr.name]="'calNameEn' + $index"
+                            aria-label="Holiday name (English)"
                             [(ngModel)]="h.nameEn"
                             [ngModelOptions]="{ standalone: true }"
                             required
@@ -2249,6 +2251,7 @@ import { WorkflowService } from './proxy/api/workflow.service';
                         <td>
                           <input
                             [attr.name]="'calNameBn' + $index"
+                            aria-label="Holiday name (Bangla)"
                             [(ngModel)]="h.nameBn"
                             [ngModelOptions]="{ standalone: true }"
                             placeholder="Holiday name (Bangla)"
@@ -2257,6 +2260,7 @@ import { WorkflowService } from './proxy/api/workflow.service';
                         <td>
                           <input
                             [attr.name]="'calType' + $index"
+                            aria-label="Holiday type"
                             [(ngModel)]="h.type"
                             [ngModelOptions]="{ standalone: true }"
                             placeholder="Statutory / Festival"
@@ -2265,6 +2269,7 @@ import { WorkflowService } from './proxy/api/workflow.service';
                         <td>
                           <input
                             [attr.name]="'calRest' + $index"
+                            aria-label="Rest day"
                             type="checkbox"
                             [(ngModel)]="h.isRestDay"
                             [ngModelOptions]="{ standalone: true }"

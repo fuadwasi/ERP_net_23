@@ -50,7 +50,7 @@ test("desktop shows a labeled left navigation sidebar with active route state", 
   const sidebar = page.locator("#erp-sidebar");
   await expect(sidebar).toBeVisible();
   const links = sidebar.locator(".erp-nav a");
-  await expect(links).toHaveCount(21);
+  await expect(links).toHaveCount(24);
   await expect(
     sidebar.getByRole("link", { name: "CRM Reference" }),
   ).toBeVisible();
