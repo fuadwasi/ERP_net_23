@@ -1,26 +1,34 @@
-# CRM Quotations & Deal Management — Full Execution Plan (Draft for Review)
+# CRM Quotations & Deal Management - Full Execution Plan (v1.1)
 
-**Status:** DRAFT — awaiting Product Owner review and decision confirmation before any AI-DLC design or application code
+**Status:** DRAFT v1.1 - READY FOR PRODUCT OWNER REVIEW; no CRM design, application code, or migration starts until this plan is approved
 **Date:** 2026-12-18
-**Branch:** `feature/crm-quotations-deal-management` (created from updated `main` at `7351b3b`)
+**Branch:** `feature/crm-quotations-module` (created from updated `main` at `91d4b9c`)
 **Governing specification:** `docs/CRM_Quotations_Deal_Management_Complete.md` (Revision 0.2 governs; Appendix Z is traceability only)
 **Delivery method:** AWS AI-DLC v1.0.0 rules (unchanged) + BMAD specialists + `bmad-review` + mandatory `agy` verification + real SQL Server/API/UI tests + controlled test-server deployment + bulk dummy data seeding
-**Current main status:** Local `main` synced to `origin/main` at `7351b3b` (all completed ERP core/tenant work pushed). No CRM application code, migration, or schema has been created yet.
+**Current main status:** `main` synced to `origin/main` at `91d4b9c`; all completed ERP core/tenant work (including multi-tenant switcher and Bangla localization fixes) is merged and pushed. The CRM specification and this execution plan are committed there; CRM implementation work will happen on `feature/crm-quotations-module`. No CRM application code, migration, or schema has been created yet.
+**Confirmed architecture decision:** D-CRM-01 is confirmed by the Product Owner's instruction on 2026-12-18: add CRM as a **tenant-scoped module of `ERP_net_23`** (`crm.quotations`). The specification's D-01/OQ-02 standalone assumption is superseded.
+
+### Reviewer quick guide
+
+- **Review first:** Section 4 (remaining decisions), Section 5 (ERP module architecture), Section 9 (bulk dummy data), Section 10 (test-server deploy/test runbook), Section 13 (approval checklist).
+- **Already confirmed:** CRM is a tenant-scoped ERP module (D-CRM-01), not the standalone single-company option.
+- **Needs your confirmation before P1:** acceptance actor/channels (D-CRM-02), validity semantics, separation-of-duties setting, other defaults, bulk-data profile/placement, and test-server target/accounts.
+- **No implementation before gates:** Requirements -> Stories -> Workflow Planning -> Application Design -> Units Generation, each with `bmad-review` + `agy` closure and Product Owner gate approval.
 
 ---
 
 ## 1. Executive Summary
 
-This plan delivers the CRM Quotations & Deal Management module end to end:
+This plan delivers the CRM Quotations & Deal Management module end to end as a tenant-scoped ERP module:
 
 1. Convert the supplied CRM specification into AI-DLC/BMAD requirement, story, design, unit and test artifacts with recorded gates and `agy` evidence.
-2. Implement the module as a tenant-scoped ERP module (`crm.quotations`) integrated with the existing platform's identity, RBAC, localization, audit, email queue, PDF, numbering, caching, module registry and bulk-import foundations — unless the Product Owner selects the standalone option (see Decision D-CRM-01 below).
-3. Implement all 73 mandatory functional requirements, 22 business rules, 88 acceptance tests (`AT-*`), 25 edge cases and the required UI/API/PDF/dashboard behavior.
+2. Implement the module as a tenant-scoped ERP module (`crm.quotations`) integrated with the existing platform's identity, RBAC/ABAC, localization, audit, queued email, PDF, documents, numbering, configuration, caching, module registry/entitlements and bulk-import foundations (D-CRM-01 confirmed).
+3. Implement all 73 mandatory functional requirements, 22 business rules, 16 non-functional requirements, 25 edge cases and 88 acceptance tests (`AT-*`) — plus the 26 recommended functional requirements unless explicitly deferred by the Product Owner.
 4. Verify locally with pure unit tests, architecture tests, real SQL Server API/integration tests, Angular tests/build and Playwright E2E.
-5. Deploy to the existing test server (`demo.erp.radiowavehub.com` / `erp.radiowavehub.com`), apply additive CRM migrations/seed, insert deterministic Acme scenario data plus bulk dummy data through a guarded seeding mechanism, and execute a live black-box test plan/report.
+5. Deploy to the existing test server (`demo.erp.radiowavehub.com` / `demo1.erp.radiowavehub.com` / `erp.radiowavehub.com`), apply additive CRM migrations/seed, insert deterministic Acme scenario data in DEMO plus bulk dummy data in DEMO2 through a guarded idempotent seeding mechanism, and execute a live black-box test plan/report.
 6. Merge the completed feature branch back to `main` only after test-server verification and Product Owner approval.
 
-The specification defines two assumed product decisions that must be confirmed before Requirements/Design (D-01 deployment model and D-02 acceptance). Section 4 records proposed defaults and the recommendation for this ERP deployment.
+The specification's original D-01 standalone assumption is replaced by the confirmed ERP multi-tenant module architecture. The acceptance/evidence decision (D-02) and the other defaults in Section 4 remain for Product Owner confirmation during plan review; they do not block writing this plan, but must be resolved before Requirements sign-off.
 
 ---
 
@@ -36,12 +44,12 @@ The specification defines two assumed product decisions that must be confirmed b
 
 | Area | Count | Notes |
 |---|---:|---|
-| Functional requirements in governing text | 99 (73 mandatory + recommended) | `FR-DEAL`, `FR-QUO`, `FR-LIFE`, `FR-APP`, `FR-EXP`, `FR-ACC`, `FR-REJ`, `FR-FIND`, `FR-DASH`, `FR-PDF`, `FR-NOT`, `FR-AUD` |
+| Functional requirements in governing section 8 | 99 (73 MANDATORY + 26 RECOMMENDED) | `DEAL` 11, `QUO` 15, `LIFE` 12, `APP` 10, `EXP` 9, `ACC` 10, `REJ` 6, `FIND` 6, `DASH` 8, `PDF` 4, `NOT` 2, `AUD` 6 |
 | Business rules | 22 (`BR-01`..`BR-22`) | Server/domain + DB constraints |
-| Non-functional requirements | 16 (`NFR-01`..`NFR-16`) | Security, reliability, audit, performance, localization, accessibility |
+| Non-functional requirements | 16 (`NFR-01`..`NFR-16`) | Security, reliability, performance, localization, logging, accessibility |
 | Acceptance tests | 88 (`AT-*`) | `DEAL` 11, `QUO` 14, `LIFE` 8, `APP` 12, `EXP` 8, `ACC` 12, `LOST` 4, `SEC` 7, `AUD` 3, `DASH` 6, `PDF` 3 |
 | Edge cases | 25 (`E-01`..`E-25`) | Includes concurrency, stale approvals, expiry boundary, Dhaka month boundary, manual-Won attempts |
-| Decisions / settings | D-01..D-11, OQ-01..OQ-11, 9 settings | Settings audited, changes never rewrite sent quotation history |
+| Decisions / settings | D-01..D-11, OQ-01..OQ-11, 9 settings | Settings audited; changes never rewrite sent quotation history. Spec D-01 is superseded by confirmed D-CRM-01 ERP multi-tenant module |
 
 ### 2.3 Explicitly out of scope (must stay absent)
 
@@ -51,12 +59,39 @@ Invoices, payments, delivery, stock, discounts, taxes, per-line price overrides,
 
 ## 3. Current Repository Baseline and Branch Hygiene
 
-- `main` is up to date with `origin/main` at `7351b3b` (`fix: tenant QA hardening...`).
-- Feature branch `feature/crm-quotations-deal-management` is created from `main`.
-- New module spec `docs/CRM_Quotations_Deal_Management_Complete.md` and this plan are committed on the feature branch; the unrelated pre-existing modification to `docs/testing/ERP_Core_Platform_BlackBox_Feature_Test_Plan.md` is left untouched.
+- `main` is up to date with `origin/main` at `91d4b9c` (`fix: multi-tenant switcher memberships and full Bangla DOM localization`), which includes all completed ERP core/tenant work plus the CRM specification and this execution-plan draft.
+- The new CRM implementation branch is `feature/crm-quotations-module`, created from `main` at `91d4b9c`. All CRM implementation commits happen on this branch; `main` is not changed again until the module release gate.
+- The existing unrelated modification to `docs/testing/ERP_Core_Platform_BlackBox_Feature_Test_Plan.md` is left untouched and uncommitted.
 - AI-DLC rules in `.aidlc/aidlc-rules/` are never edited.
 - Existing `aidlc-docs/aidlc-state.md` and `aidlc-docs/audit.md` remain append-only for core history; new module artifacts will live under `aidlc-docs/modules/crm/` and CRM gate/audit entries will be appended to the root audit/state at each approved gate.
-- No CRM application code, EF migration, solution skeleton or schema changes are allowed until Application Design and Units Generation gates are approved.
+- No CRM application code, EF migration, solution/project skeleton or schema changes are allowed until Application Design and Units Generation gates are approved.
+
+### 3.1 Verified local baseline (before CRM work)
+
+| Check | Result |
+|---|---|
+| API integration tests (`Erp.ApiTests`, real SQL Server `ErpNet_Test`) | **134/134 passed** |
+| Unit tests | **25/25 passed** |
+| Architecture tests | **26/26 passed** |
+| Angular Vitest | **25/25 passed** |
+| Angular production build | **Succeeded** (`main-VFABAO75.js` at last live deployment) |
+| Latest live deployment backup | `/opt/erp-backups/abp-full-20261218223831` |
+| Live `/health/ready` | 200 `ready` on Platform, DEMO and DEMO2; `lastError=null` |
+
+### 3.2 Existing implementation anchors to follow for the CRM module
+
+| Concern | Existing repository anchor |
+|---|---|
+| Module project pattern (domain/application/infrastructure ABP modules) | `src/Modules/Erp.Legal/`, `Erp.Legal.Application/`, `Erp.Legal.Infrastructure/` (also `Erp.Organization`, `Erp.Authorization`) |
+| Shared EF model registration | `src/Erp.Infrastructure/Persistence/ErpDbContext.cs`, `IErpModelConfiguration`, e.g. `src/Modules/Erp.Legal.Infrastructure/Persistence/LegalModelConfiguration.cs`; migrations in `src/Erp.Infrastructure/Persistence/Migrations/` |
+| ABP/DI module wiring | `src/Erp.Infrastructure/ErpInfrastructureModule.cs`, `src/Erp.Api/ErpApiModule.cs`, module-specific `*Module.cs` and `Erp.*.csproj` |
+| API composition | `src/Erp.Api/ErpEndpoints.cs`, `EndpointsCore.cs`, `EndpointsOrgAuthConfig.cs`, `EndpointsOps.cs`, `EndpointsPlatformAdmin.cs`; `ApiSupport.cs` (tenant context/permission middleware), `ApiDefinitionBuilder.cs` |
+| Permissions, errors and contracts | `src/Erp.Application.Contracts/ErpPermissions.cs`, `Errors.cs`, `Abstractions.cs`, `Repositories.cs` |
+| Audit / localization / email / PDF / numbering / caching / bulk | `Erp.Audit.*`, `Erp.Localization.*`, `Erp.Communication.*`, `Erp.Documents.*`, `Erp.Operations.*`, `ICacheService`, `IBulkImportFramework` |
+| Seeding and module manifests | `src/Erp.Infrastructure/Persistence/DbSeeder*.cs`, `ModuleManifest`/`ModuleRegistration`, `TenantModuleEnablement`, `FeatureEntitlements` |
+| Angular routes/navigation | `web/src/app/app.routes.ts`, `erp-route.provider.ts`, `admin-section.component.ts`, `admin-layout.component.ts`, `i18n.service.ts`, `api.service.ts` |
+| Tests | `tests/Erp.UnitTests/`, `tests/Erp.ArchitectureTests/`, `tests/Erp.ApiTests/` (real SQL Server fixture), Angular `*.spec.ts`, `e2e/tests/` |
+| Build/CI/quality gates | `Erp.slnx`, `Makefile`, `.github/workflows/ci.yml`, `coverlet.runsettings` |
 
 ---
 
@@ -64,10 +99,10 @@ Invoices, payments, delivery, stock, discounts, taxes, per-line price overrides,
 
 ### 4.1 Proposed defaults / recommendation
 
-| Decision | Proposed default for this ERP build | Why / effect if changed |
+| Decision | Status / proposed default for this ERP build | Why / effect if changed |
 |---|---|---|
-| **D-CRM-01 / D-01 / OQ-02: deployment model** | **ERP multi-tenant module `crm.quotations`** inside `ERP_net_23`, tenant-scoped (`TenantId` on all CRM tables), reusing ERP identity, roles/ABAC, localization, audit, queued email, documents/PDF, numbering, caching and module registry. Reference masters (customers/products/price lists/salesperson profiles) are owned by CRM because ERP has no customer/product/price-list master yet; salesperson links to existing `User`/`TenantMembership`. | The module is deployed to the existing test server and must follow ERP rules. Standalone single-company/no-tenant-column option would require a different auth/DB/UI deployment and loses ERP integration. **This is the only blocking architectural choice; if you want standalone instead, the plan/design must be revised before Phase 1.** |
-| **D-CRM-02 / D-02 / OQ-01: acceptance actor/evidence** | Salesperson (own) or Sales Director (any tenant deal) records acceptance with evidence type + evidence reference; optional uploaded signed copy via core Documents; channels: `SignedCopy`, `Email`, `PhoneNote`, `Other`. Customer self-service deferred. | If acceptance is Director-only or evidence type list differs, permission matrix/tests/API change. |
+| **D-CRM-01 / D-01 / OQ-02: deployment model** | **CONFIRMED by user directive 2026-12-18: ERP multi-tenant module `crm.quotations`** inside `ERP_net_23`, tenant-scoped (`TenantId` on all CRM tables), reusing ERP identity, roles/ABAC, localization, audit, queued email, documents/PDF, numbering, caching and module registry. Reference masters (customers/products/price lists/salesperson profiles) are owned by CRM because ERP has no customer/product/price-list master yet; salesperson links to existing `User`/`TenantMembership`. | Confirmed: the module is added as a module of this ERP system and deployed to the existing test server. The specification's original standalone single-company assumption (spec D-01/OQ-02) is superseded; no further decision needed. |
+| **D-CRM-02 / D-02 / OQ-01: acceptance actor/evidence** | **To confirm:** Salesperson (own) or Sales Director (any tenant deal) records acceptance with evidence type + evidence reference; optional uploaded signed copy via core Documents; channels: `SignedCopy`, `Email`, `PhoneNote`, `Other`. Customer self-service deferred. | If acceptance is Director-only or evidence type list differs, permission matrix/tests/API change. |
 | **OQ-03 / D-03: 15-day validity** | `ValidUntil = SentAt + 15 × 24 hours` (UTC instant); acceptance checks `now >= ValidUntil` synchronously and refuses `QUOTATION_EXPIRED`; expiry job is idempotent safety net, never the correctness source. | Calendar-day semantics would change boundary tests `AT-EXP-01..08`. |
 | **OQ-04: Director scope** | Sales Director sees all deals in the same tenant; Salesperson sees only own deals; generic Admin/tenant owner does not automatically see deals unless assigned a CRM sales role. Cross-tenant always 404. | Regional restriction would add data-scope filtering to all CRM queries/dashboard. |
 | **OQ-05 / D-05: quantity** | Positive integer only (`>= 1`), decimals rejected with `LINE_QUANTITY_INVALID`. | Fractional quantity/serial units would change schema/validation. |
@@ -83,32 +118,35 @@ Invoices, payments, delivery, stock, discounts, taxes, per-line price overrides,
 
 ### 4.2 Decisions to confirm at plan review
 
-Before Phase 1 starts, please confirm:
+Before Phase 1 starts, please review and confirm:
 
-1. **D-CRM-01:** integrate as ERP multi-tenant module inside `ERP_net_23` (recommended) — yes/no.
-2. **D-CRM-02/OQ-01:** acceptance recorded by salesperson/director with evidence reference/optional uploaded file; confirm channels.
-3. **OQ-03:** 15 × 24-hour validity from `SentAt`.
+1. **Plan approval:** approve this execution plan so Phase 0/1 can start with AI-DLC module workspace creation, BMAD Requirements specialists, and `agy` verification.
+2. **D-CRM-02/OQ-01:** acceptance recorded by salesperson/director with evidence reference and/or uploaded file; confirm channels (`SignedCopy`, `Email`, `PhoneNote`, `Other`).
+3. **OQ-03:** 15 × 24-hour validity from `SentAt` (exact boundary `now >= ValidUntil` refused).
 4. **OQ-07:** disallow own approval by default (even sole Director) or allow via audited setting.
-5. **OQ-04 / OQ-08 / OQ-09 / OQ-10 / OQ-11:** confirm defaults above.
-6. **Bulk dummy data volume/profile:** confirm Acme scenario + bulk volume defaults in Section 9 (or adjust counts).
+5. **OQ-04 / OQ-06 / OQ-08 / OQ-09 / OQ-10 / OQ-11:** confirm defaults above (Director sees all tenant deals; PDF terms text; Draft discard; only Open/Won/Lost; BDT only; performance target).
+6. **Bulk dummy data volume/profile:** confirm Acme scenario + bulk volume defaults and placement in Section 9 (recommended: DEMO = `AcmeScenario`, DEMO2 = `BulkVolume`) or adjust counts.
 7. **Test-server target/accounts:** confirm deploying to existing DEMO/DEMO2 test server with dedicated seeded CRM test accounts (Rahim salesperson, Karim salesperson, Director, CRM Admin), credentials in gitignored `CREDENTIALS.md`.
+
+**Already confirmed, no response needed:** D-CRM-01 — CRM is an ERP multi-tenant module (`crm.quotations`) inside `ERP_net_23`.
 
 ---
 
-## 5. Target Architecture & Integration Design (Proposed)
+## 5. Target Architecture & Integration Design (Proposed for Design Gate)
 
 ### 5.1 Module placement and boundaries
 
-Following existing modular monolith conventions:
+Following existing modular monolith conventions and the current repository's working module pattern:
 
-- Domain/entities/project: `src/Modules/Erp.Crm` (`Erp.Crm.csproj`)
-- Application services/contracts: `src/Modules/Erp.Crm.Application`
-- Infrastructure (EF model configuration, repositories, adapters, seeder): `src/Modules/Erp.Crm.Infrastructure`
+- Domain/entities/ABP module: `src/Modules/Erp.Crm` (`Erp.Crm.csproj`, `ErpCrmModule.cs`) — add to `Erp.slnx` and `ErpInfrastructureModule` dependency graph.
+- Application services/contracts: `src/Modules/Erp.Crm.Application` (`Erp.Crm.Application.csproj`, `ErpCrmApplicationModule.cs`).
+- Infrastructure (EF model configuration, repositories, adapters, seeder, demo-data service): `src/Modules/Erp.Crm.Infrastructure` (`Erp.Crm.Infrastructure.csproj`, `ErpCrmInfrastructureModule.cs`).
 - API composition: `src/Erp.Api/EndpointsCrm.cs` registered in `src/Erp.Api/ErpEndpoints.cs`; contracts in `ApiContractsCrm.cs` (or additive contract file); no controller/application reference to `DbContext`; application depends on contracts/abstractions; repository per aggregate + Unit of Work.
-- Shared persistence: `ErpDbContext` via an `IErpModelConfiguration` registration in `Erp.Crm.Infrastructure`; single migration chain under `src/Erp.Infrastructure/Persistence/Migrations/`; fresh + existing test DB migrations verified.
-- DI/module registration: add CRM module dependency to `ErpApiModule`, `ErpApplicationModule`, `Erp.Infrastructure` / DbMigrator as appropriate; register `ErpCrmModule`/service registrations; ensure DbMigrator sees the module configuration.
-- Angular: CRM routes/components under `web/src/app` with generated/typed proxy layer, route guards and permission-filtered sidebar entries; reuse shared pager/table bar/i18n/theme/formatting.
-- Tests: `tests/Erp.UnitTests/Crm*`, `tests/Erp.ArchitectureTests/Crm*`, `tests/Erp.ApiTests/Crm*`, Angular specs, `e2e/tests/crm-*.spec.ts`.
+- Shared persistence: register `CrmModelConfiguration : IErpModelConfiguration` as singleton in `ErpCrmInfrastructureModule`; add `DbSet`s in `ErpDbContext`; single migration chain under `src/Erp.Infrastructure/Persistence/Migrations/`; fresh + existing test DB migrations verified. Follow `src/Modules/Erp.Legal.*` as the reference pattern.
+- DI/module registration: add CRM module dependency to `ErpApiModule` and `ErpInfrastructureModule` / DbMigrator as appropriate (mirroring Legal/Operations); register `ErpCrmModule`/service registrations; ensure DbMigrator and tests see the module configuration.
+- Module manifest/entitlement: seed `crm.quotations` manifest via idempotent seeder in `DbSeeder` (permissions, navigation keys, config keys, localization locales, jobs, events, migrations, entitlement `module:crm.quotations`, data ownership), register via `IModuleRegistry`, enable for DEMO/DEMO2 test tenants, and enforce entitlement server-side on every CRM route/background job/report.
+- Angular: CRM routes/components under `web/src/app` (route paths under `/crm/...`), typed API service methods reusing `ApiService`/`PagedApiService`, route guards and permission-filtered sidebar entries in `erp-route.provider.ts`/layout; reuse shared pager/table bar/i18n/theme/formatting and module-owned `bn-BD`/`en` resources.
+- Tests: `tests/Erp.UnitTests/Crm*`, `tests/Erp.ArchitectureTests/Crm*`, `tests/Erp.ApiTests/Crm*`, Angular spec files under `web/src/app/`, `e2e/tests/crm-*.spec.ts`.
 
 ### 5.2 Platform foundations reused (no duplicate implementations)
 
@@ -227,10 +265,12 @@ UI must be responsive (mobile/tablet/desktop), avoid horizontal overflow, use re
 
 ### 6.1 Per-phase `agy` evidence process
 
+- Command pattern: `agy -p "<verification prompt with artifact paths, spec path and gate criteria>" --print-timeout 15m --output-format text` (verify tool availability with `agy -p "Reply with exactly: AGY_OK" --output-format text` during P0).
 - Save command, full prompt and raw output under `aidlc-docs/modules/crm/reviews/agy/{yyyyMMdd-HHmm}-{batch}.md`.
 - Maintain `aidlc-docs/modules/crm/reviews/agy/issue-log.md` with `AGY-CRM-xxx`, severity, file/section, issue, disposition, owner, fix reference, re-verified date/status.
-- Gate rule: no unresolved valid Finding; Blocking/Major fixed and re-verified; Minor fixed or PO-accepted with rationale; false positives cited; waivers in audit.
+- Gate rule: no unresolved valid Finding; Blocking/Major fixed and re-verified; Minor fixed or PO-accepted with rationale; false positives cited; waivers in audit. `agy` never replaces `bmad-review`, AI-DLC gates or human/legal approval.
 - Append CRM state/gate entries to `aidlc-docs/modules/crm/aidlc-state.md`/`audit.md` and append CRM section to root `aidlc-docs/audit.md`/`aidlc-state.md` (append-only; do not rewrite core history).
+- Commit after each verified batch with focused messages (spec/plan, requirements, stories, design, units, per-unit implementation/tests, deploy runbook updates); never commit reports, credentials, `.env`, or unrelated modified files.
 
 ---
 
@@ -260,7 +300,7 @@ UI must be responsive (mobile/tablet/desktop), avoid horizontal overflow, use re
   - CRM module only references contracts/core abstractions, not another module's internals; module manifest declares `bn-BD`+`en` resources, permissions, navigation, config, jobs, migrations, entitlement, data ownership.
   - No direct SMTP/provider SDK usage in CRM; all email via `ICommunicationService`/queue; direct `IMemoryCache` only in caching implementation; no hardcoded user-visible strings in Angular/PDF/errors.
   - Tenant RLS/migration parity; CRM tables include `TenantId` and strict SQL RLS predicates; idempotency uniqueness/checks.
-- Secret scan/build artifacts: no credentials/test report committed; gitignored report patterns updated (`docs/testing/CRM_*_Test_Report*.md` or equivalent); existing `.env`/credential rules preserved.
+- Secret scan/build artifacts: no credentials/test report committed; add/extend `.gitignore` rule (`docs/testing/CRM_*_Test_Report*.md`) before creating CRM report artifacts; existing `.env`/credential rules preserved. Verification commands include `dotnet build Erp.slnx`, `dotnet test tests/Erp.ArchitectureTests/Erp.ArchitectureTests.csproj`, `dotnet format Erp.slnx --verify-no-changes`, `npm run lint`, `npm run format:check`, `npm run build` (in `web/`), and `git status --short` before every commit.
 
 ### 8.2 Pure unit tests (fakes only; no DB/network/file/SMTP/real clock)
 
@@ -281,7 +321,8 @@ UI must be responsive (mobile/tablet/desktop), avoid horizontal overflow, use re
 
 ### 8.3 Real SQL Server API/integration tests (`ErpNet_*` fresh database, never EF InMemory)
 
-- Migration applies cleanly from empty database and upgrades existing schema; seed idempotent; module registration/entitlement; localization/templates seeded; existing core suites remain green (132 API +25 unit +26 architecture baseline).
+- Migration applies cleanly from empty database and upgrades existing schema; seed idempotent; module registration/entitlement; localization/templates seeded; existing core suites remain green (**134 API + 25 unit + 26 architecture baseline** on `main` at `91d4b9c`, plus 25 Angular tests).
+- Local integration test command uses real SQL Server (`ERPNET_TEST_CONNECTION`, default `Server=localhost;Database=ErpNet_Test;Trusted_Connection=True;TrustServerCertificate=True;Encrypt=False`): `dotnet test tests/Erp.ApiTests/Erp.ApiTests.csproj`. Fresh database plus existing-schema upgrade tests both required; never EF InMemory.
 - API tests for every endpoint/route: auth 401, role 403, ownership 404 anti-enumeration, validation 422 field errors, conflicts 409 stable codes; cross-tenant DEMO/DEMO2 404; reference CRUD/import; all lifecycle/approval/send/accept/Lost/expiry; dashboard definitions; PDF authorization/content hash; audit immutability/correlation; notification/email queue enqueue with no inline send.
 - Concurrency/transactional tests on real SQL Server:
   - Two simultaneous acceptances on same deal -> exactly one succeeds, other `DEAL_ALREADY_CLOSED`, filtered unique index prevents two Accepted.
@@ -298,7 +339,7 @@ UI must be responsive (mobile/tablet/desktop), avoid horizontal overflow, use re
 ### 8.4 Angular unit tests / lint / build
 
 - Component/service/guard tests for deal list filters/paging, detail actions, quotation editor calculations/read-only/blocked messages, approval queue, dashboard metrics/drill-down, reference admin/import, error localization, role/permission menu filtering, BDT lakh and Dhaka date display, bn-BD/en resources.
-- `npm test -- --watch=false`, lint, format check, production build; coverage target ≥65% console (aim baseline parity).
+- Commands: `npm test -- --watch=false`, `npm run lint`, `npm run format:check`, `npm run build`; coverage target ≥65% console (baseline 25 tests on `main`; add CRM specs under `web/src/app/`); production build must succeed and no hardcoded user-visible CRM strings remain.
 
 ### 8.5 Playwright E2E (local + test-server smoke)
 
@@ -312,7 +353,7 @@ UI must be responsive (mobile/tablet/desktop), avoid horizontal overflow, use re
 
 ### 8.6 Black-box live test plan/report
 
-- Create `docs/testing/CRM_Quotations_Deal_Management_BlackBox_Test_Plan.md` (88 AT + edge/security/UI cases mapped to spec) and gitignored test report `docs/testing/CRM_Quotations_Deal_Management_BlackBox_Test_Report.md` (ignore rule added).
+- Create `docs/testing/CRM_Quotations_Deal_Management_BlackBox_Test_Plan.md` (88 AT + edge/security/UI cases mapped to spec) and gitignored test report `docs/testing/CRM_Quotations_Deal_Management_BlackBox_Test_Report.md`; add `.gitignore` rule `docs/testing/CRM_*_Test_Report*.md` before creating report files. Test plan itself is tracked; report/credentials are local-only and never committed.
 - Execute live API + browser/Playwright checks on DEMO/DEMO2 test server, record case ID/status/evidence; triage real defects -> fix -> rerun local regression -> redeploy -> retest; keep report untracked per existing policy.
 - Evidence includes API status/error codes, calculated totals, snapshot immutability, exact dashboard numbers, cross-tenant 404/403, concurrency/idempotency traces, PDF/hash results, UI screenshots/observations, bulk seed counts.
 
@@ -320,76 +361,105 @@ UI must be responsive (mobile/tablet/desktop), avoid horizontal overflow, use re
 
 ## 9. Bulk Dummy Data Plan (Test Server)
 
-### 9.1 Dataset profiles
+### 9.1 Placement, tenant capacity and safety
 
-**Profile A — Acme Scenario (deterministic, exact spec examples):**
+- **Recommended placement:** `DEMO` = `AcmeScenario` only; `DEMO2` = `BulkVolume`. This keeps DEMO's December 2026 dashboard numbers exact for `AT-DASH-01..06` and spec C.5 scenarios, while DEMO2 exercises volume/paging/performance and cross-tenant isolation. Loading `BulkVolume` on DEMO is allowed only if all generated records are in prior months (July-November 2026) and the December seed numbers remain unchanged, and only after checking the tenant seat cap.
+- **Capacity pre-check:** before seeding, call `GET /api/app/tenants/current/usage` on DEMO and DEMO2 and record `currentUsers`/`maxUsers` in the test report. DEMO is Standard capped at 100 (last live count 59 users); adding 4 CRM test users must remain within cap. DEMO2 is Enterprise capped at 500 (last live count 6 users) and can host the 20-25 bulk salesperson users. If DEMO's cap is too low at deploy time, use a dedicated test tenant or raise DEMO's plan only through the approved platform test-data process; do not silently bypass the limit in application code.
+- **No real personal data / no real emails:** all customers/salespeople are synthetic Acme/Bangladesh demo records using test-safe email addresses (`@example.test` or documented test mailboxes). All notifications/emails go through the queued `EmailQueueMessages` path and the test capture transport; no inline SMTP and no real customer recipients. Seed code/logs/API responses never include passwords or secrets.
+- **Credentials:** dedicated CRM test accounts (Rahim - Salesperson, Karim - Salesperson, Director - SalesDirector, CRM Admin - CrmAdmin, plus bulk users) are created through the normal identity/role flows using test-server-only environment configuration; credentials are stored only in gitignored `CREDENTIALS.md`, never committed or printed in logs/reports.
 
-- Reference:
-  - Customers: `Mr Hasan` (active, primary example), `Rahman Enterprise`, `Chattogram Traders`, plus inactive test customer for E-01.
+### 9.2 Dataset profiles
+
+**Profile A - `AcmeScenario` (DEMO, deterministic, exact spec examples):**
+
+- Reference masters:
+  - Customers: `Mr Hasan` (active, primary example), `Rahman Enterprise`, `Chattogram Traders`, plus an inactive customer for E-01.
   - Products: `SOFA-3S` Sofa `BDT 60,000`; `CUSHION` Cushion `BDT 1,500`; at least 8 more furniture items (dining table, chair, bed, wardrobe, etc.).
-  - Price list versions: `ACME-2026` v1 (Sofa 60,000, Cushion 1,500); v2 (Sofa 65,000) to prove existing snapshots stay 60,000 and explicit refresh preview/apply.
-  - Salespeople/users: Rahim (Salesperson), Karim (Salesperson), Director (SalesDirector), CRM Admin (CrmAdmin); dedicated test credentials stored only in gitignored `CREDENTIALS.md`, never committed.
+  - Price lists: `ACME-2026` version 1 (Sofa 60,000, Cushion 1,500); version 2 (Sofa 65,000) to prove existing snapshots stay 60,000 and explicit refresh preview/apply works.
+  - Salespeople/users: Rahim (Salesperson), Karim (Salesperson), Director (SalesDirector), CRM Admin (CrmAdmin), mapped to real DEMO `User`/`TenantMembership` records with dedicated roles.
 - December 2026 Dhaka-month dashboard scenario: exactly **7 Won deals**, total **BDT 420,000**, **7 accepted of 18 sent** quotations in December, plus:
-  - one deal won at 30 Nov 2026 23:30 UTC (= 1 Dec 2026 Asia/Dhaka, counted Dec),
-  - one quotation sent in November and accepted in December (counted accepted in Dec, not sent in Dec),
-  - 18 sent in Dec across statuses (accepted/rejected/expired/withdrawn/cancelled/sent), Draft/Pending/Approved/Rejected approval states, one quote exactly 100,000 no approval, one 100,001/120,000 requires approval,
-  - Lost deals with each LostReasonCode including Other text, Open deals with Drafts and outstanding pipeline.
-- This profile must support all 9 detailed scenarios in spec C.5 and all AT tests without ad hoc data creation where possible.
+  - one deal won at 30 Nov 2026 23:30 UTC (= 1 Dec 2026 Asia/Dhaka, counted in December),
+  - one quotation sent in November and accepted in December (counted accepted in December, not sent in December),
+  - 18 sent in December across statuses (accepted/rejected/expired/withdrawn/cancelled/sent), Draft/Pending/Approved/Rejected approval states, one quote exactly 100,000 (no approval), one 100,001/120,000 (requires approval),
+  - Lost deals with each `LostReasonCode` including `Other` text, Open deals with Drafts and outstanding pipeline.
+- Must support all 9 detailed scenarios in spec C.5 and the named `AT-*` tests without ad hoc data creation where possible.
 
-**Profile B — Bulk Volume (UI/paging/performance/volume smoke):**
+**Profile B - `BulkVolume` (DEMO2, configurable volume):**
 
-- Targets (configurable): 100–120 customers (active/inactive mix), 50 products, 4 price-list versions, 20–25 salesperson users mapped to DEMO/DEMO2, 500 deals (Open/Won/Lost mix), ~900 quotation versions across all statuses/approval states, ~2,500 lines, ~150 approval records, ~100 evidence records, ~2,500 audit events.
-- Use prior months (e.g., Jul–Nov 2026) plus a separate tenant/profile so the exact December dashboard scenario remains verifiable; include enough current-month Open/Sent/Pending items to exercise UI filters without changing exact December AT-DASH numbers if profile loaded on DEMO. Alternative: load BulkVolume on DEMO2 and run cross-tenant isolation + UI/performance checks on both tenants.
-- Generate through CRM domain/application services in batches (not raw SQL bypassing rules), preserving price snapshots, hashes, lifecycle statuses, approvals, audit trail; deterministic seed keys/idempotent re-run.
+- Default targets: 100-120 customers (active/inactive mix), 50 products, 4 price-list versions, 20-25 salesperson users mapped to DEMO2 memberships, 500 deals (Open/Won/Lost mix), ~900 quotation versions across all statuses/approval states, ~2,500 lines, ~150 approval records, ~100 evidence records, ~2,500 audit events.
+- Use prior months (July-November 2026) plus enough current-month Open/Sent/Pending items to exercise filters; because the profile is on DEMO2, it cannot change DEMO's exact dashboard numbers. Include inactive owners/customers and at least one deal needing reassignment (E-02) and one expiring-soon quote for UI filters.
+- Generate through CRM domain/application services in batches — never raw SQL bypassing rules — preserving price snapshots, content hashes, lifecycle statuses, approvals, audit trail and per-tenant RLS context; deterministic seed keys make re-runs idempotent.
 
-### 9.2 Insertion mechanism
+### 9.3 Insertion mechanism and guarded operations
 
-- Implement `CrmDemoDataSeeder` (application/infrastructure service) with idempotent deterministic keys and profiles `AcmeScenario` and `BulkVolume`.
-- Automatic idempotent seeding on startup for test/demo tenant(s) when `Seed:DemoTenant=true` and `Seed:CrmDemo=true` (environment/test-server config only; no automatic bulk volume in production).
-- Guarded operational endpoint for test server: `POST /api/app/crm/admin/demo-data` with body `{ profile: "AcmeScenario" | "BulkVolume" | "Both", tenantId?/tenant context from session, reset?: false }`; requires authenticated tenant CRM Admin with `crm.demo_data.manage`; enabled only when `Crm:DemoData:Enabled=true` (set in test-server env, default false); audited, idempotent by seed keys, returns counts and summary; `reset` disabled by default/production (destructive reset requires explicit env flag and backup).
-- Optional equivalent CLI path in `Erp.DbMigrator` (`--crm-demo-seed DEMO AcmeScenario|BulkVolume`) for automated deployment scripts; primary test-server path can use the guarded endpoint with existing DEMO admin credentials/seeded CRM admin after deploy.
-- Verification after seed: API list counts/paging; dashboard exact Acme numbers; price snapshot immutability; at least one pending approval/expired/withdrawn/cancelled state; audit verify; PDF generation; no duplicate rows on second seed; cross-tenant hidden.
-- No real personal data; synthetic Acme/Bangladesh demo names; no secrets in seed code or logs.
+- Implement `CrmDemoDataSeeder` (application/infrastructure service) with idempotent deterministic seed keys and profiles `AcmeScenario` and `BulkVolume`. Return counts/summary only (no secrets/passwords).
+- Optional startup seeding for test/demo environments only: `Seed:DemoTenant=true` and `Seed:CrmDemo=true` (or `Seed:CrmDemoProfile=AcmeScenario|BulkVolume`); never enable bulk volume by default in production.
+- Primary test-server path: guarded endpoint `POST /api/app/crm/admin/demo-data` with body `{ "profile": "AcmeScenario" | "BulkVolume" | "Both", "reset": false }`. Tenant comes from the authenticated session server-side (never trust a client tenant field); optional platform/admin selection only through approved audited support flow. Requires authenticated CRM Admin with `crm.demo_data.manage`; enabled only when `Crm:DemoData:Enabled=true` (test-server env only, default false); `reset` requires separate `Crm:DemoData:ResetEnabled=true` plus explicit backup; every call audited; idempotent by seed keys and returns created/existing counts.
+- Equivalent CLI path for automated deployment scripts: `Erp.DbMigrator` option `--crm-demo-seed DEMO AcmeScenario` / `--crm-demo-seed DEMO2 BulkVolume` (implemented in U-CRM-07; same service/validation as endpoint).
+- Seed order: reference masters -> CRM salesperson profiles/users/roles -> price-list versions -> deals and Draft/Sent/final quotations through named domain actions -> evidence/approvals/notifications -> audit verification. Run `AcmeScenario` for DEMO first, then `BulkVolume` for DEMO2.
+- Bulk reference import: U-CRM-07 also wires CRM reference-data import types (customers, products, price-list items, salespeople) into the shared CSV/XLSX `IBulkImportFramework` with templates, dry run, validation, error report, Bangla UTF-8 preservation, idempotency and audit; bulk volume seeding itself stays on domain services.
+
+### 9.4 Post-seed verification (test-server acceptance)
+
+- Counts: DEMO has Acme profiles/customers/products/price lists/users/7 Won deals/18 December sent quotations/expected statuses and approval states; DEMO2 has ~100-120 customers/50 products/500 deals/~900 quotations etc.; second seed call returns no duplicate rows (counts unchanged).
+- Dashboard: DEMO December 2026 returns exactly `7` deals won, `BDT 420,000`, `7` accepted of `18` sent; month-boundary and November-sent/December-accepted cases match `AT-DASH-01..03`; Dashboard rejects Salesperson (`403`).
+- Integrity: historical lines retain snapshots after price-list change; sent quotations immutable; at least one Pending approval, one Expired, one Withdrawn, one Cancelled (DealLost/AcceptedOtherVersion/DiscardedDraft), one Lost per reason code; audit rows exist and verify; PDF renders from snapshots and hash matches; queued email rows exist (not inline-sent).
+- Isolation/UI: DEMO data not visible from DEMO2 and vice versa (404/not listed); pagination default 50/max 200; bulk UI filters/paging/performance smoke on DEMO2; English/Bangla switch works; no test report/credential committed.
 
 ---
 
 ## 10. Test-Server Deployment & Verification Runbook (Post-Gates)
 
-**Test environment baseline:** existing live deployment at `https://erp.radiowavehub.com` (Platform), `https://demo.erp.radiowavehub.com` (DEMO), `https://demo1.erp.radiowavehub.com` (DEMO2); service `erp-core-api.service`; deployment backup convention `/opt/erp-backups/abp-full-<YYYYMMDDHHMMSS>`; existing deploy helpers in local temp (`deploy_abp_full.py`, `erp_ssh_run.py`, `sftp_put.py`) and gitignored `CREDENTIALS.md` for test credentials. Exact prod/test values are never printed/committed.
+**Test environment inventory (verified during prior ERP delivery):**
+- Platform: `https://erp.radiowavehub.com`
+- DEMO tenant: `https://demo.erp.radiowavehub.com`
+- DEMO2 tenant: `https://demo1.erp.radiowavehub.com`
+- Backend systemd service: `erp-core-api.service`; local listen `http://127.0.0.1:5080`; deployed app dirs `/opt/erp-core/api` and `/opt/erp-core/web`; backup convention `/opt/erp-backups/abp-full-<YYYYMMDDHHMMSS>` (mode 0700).
+- Existing deployment helpers live in the local temp workspace (e.g. `deploy_web_full.py`, `erp_ssh_run.py`, `sftp_put.py`) and follow stop service -> backup `/opt/erp-core/{api,web}` -> extract `api-linux`/`web-dist` tar -> chown/chmod -> start -> poll readiness. Reuse this established pattern; never commit helper scripts containing host/credential details.
+- Test credentials live only in gitignored `CREDENTIALS.md`; exact server/DB values are never printed in reports or committed.
+- Test-server-only environment settings (use .NET environment-variable form where applicable): `Crm__DemoData__Enabled=true` during seeding/acceptance (default `false`; turn back off after seed if not needed), `Crm__DemoData__ResetEnabled=false`, and optional `Seed__CrmDemo=false`/explicit profile. Production-like environments keep CRM demo seeding disabled.
 
 ### 10.1 Pre-deployment checklist
 
-- All gates P0–P7 approved with `agy` issue log closed or documented waivers.
-- All local suites green on final code: API tests (fresh real SQL Server), Unit, Architecture, Angular tests/lint/build, Playwright E2E; OpenAPI regenerated; coverage floors met; secret scan clean.
-- Migration reviewed: additive new tables/constraints/indexes/RLS only; no unrelated change to existing core tables except permission/module/config/localization seed additions; rollback/backup plan ready.
-- Feature branch clean, all tests committed; no reports/credentials/unrelated plan modifications staged; `git status` verified.
-- Test-server backup verified writable.
+- All gates P0-P7 approved with `agy` issue log closed or documented waivers; plan approval and remaining decisions recorded in module audit/state.
+- All local suites green on final code: API tests (real SQL Server fresh + upgrade), Unit, Architecture, Angular tests/lint/format/build, Playwright E2E; OpenAPI regenerated; coverage floors met; secret scan clean.
+- Migration reviewed: additive new CRM tables/constraints/indexes/RLS/seed only; no unintended change to existing core tables except additive permission/module/config/localization/template/sequence seed rows; migration parity checked against ERD; rollback/backup plan ready.
+- Feature branch `feature/crm-quotations-module` clean, all tests/design artifacts committed; `git status` verified; no reports/credentials/unrelated plan modifications staged.
+- Live baseline captured before deploy: `/health/ready` on all three domains, active service, current DEMO/DEMO2 usage/seat counts, and **SQL Server database backup** confirmed (the app-directory backup alone does not protect schema/data).
 
 ### 10.2 Deploy steps
 
-1. Build production artifacts:
-   - `dotnet publish src/Erp.Api/Erp.Api.csproj -c Release -r linux-x64 --self-contained false -o <stage>/api-linux`
-   - `npm run build` in `web/` -> copy `web/dist/web/browser/*` to `<stage>/web-dist`
-   - package `api-linux` + `web-dist` into update tar.
-2. Upload tar + deploy helper to test server via existing SFTP/SSH pattern.
-3. Run deploy script: stop `erp-core-api.service`, backup existing `/opt/erp-core/api` and `/opt/erp-core/web` to `/opt/erp-backups/abp-full-<stamp>`, extract new artifacts, chown/chmod, start service.
-4. Verify `/health` + `/health/ready` ready (`database:true`, dispatcher fresh, `lastError:null`) on all 3 domains and HTTPS root/API metadata.
-5. Migration/seed runs via API startup `InitializeErpDatabaseAsync` (or explicit `Erp.DbMigrator` job): apply new CRM migration, idempotent seed of module manifest `crm.quotations`, CRM permissions/roles, settings/config definitions, localization bn-BD/en resources and email templates, DEMO/DEMO2 module enablement/entitlements and CRM test users. Verify module visible/enabled and no regression on existing data.
-6. Seed dummy data (Section 9): run guarded `POST /api/app/crm/admin/demo-data` (or DbMigrator CLI) with `AcmeScenario` for DEMO and `BulkVolume` for DEMO2/DEMO as approved; verify counts/dashboard/idempotent second run.
-7. Run smoke/API/UI verification:
-   - Login as seeded Salesperson/Director/CRM Admin on DEMO (and DEMO2 cross-tenant check); verify permission-filtered menu/crm routes, en/bn switch, BDT/Dhaka formatting.
-   - Execute live black-box plan against `demo.erp.radiowavehub.com` + `demo1` isolation; record in gitignored report; verify exact AT-DASH scenario and snapshot/PDF/hash/approval/acceptance/concurrency/idempotency via API and browser.
-8. If valid defects found: fix on `feature/crm-quotations-deal-management`, rerun full local regression, redeploy with new backup stamp, retest failed cases and regression sweep; update report.
+1. **Build production artifacts from the approved commit:**
+   - `dotnet publish src/Erp.Api/Erp.Api.csproj -c Release -r linux-x64 --self-contained false -o <stage>/api-linux` (run normal restore/publish; ensure target runtime assets exist rather than stale `--no-restore` assets)
+   - `cd web && npm ci && npm run build`; copy `web/dist/web/browser/*` to `<stage>/web-dist`
+   - package `api-linux` and `web-dist` into `<stage>/erp-abp-update.tar.gz`; record artifact hash/commit in test report.
+2. **Upload and deploy via the established test-server pattern:**
+   - upload tar via SFTP to the test host; run the deploy helper (stop `erp-core-api.service`; backup existing `/opt/erp-core/api` + `/opt/erp-core/web` to `/opt/erp-backups/abp-full-<stamp>` with mode 0700; extract new `api-linux`/`web-dist`; rename to `/opt/erp-core/api`/`web`; `chown -R root:root`, `chmod -R a+rX`; start service).
+   - **Database backup before migration:** take a verified SQL Server backup (e.g. `BACKUP DATABASE [<live DB>] TO DISK = N'<backup path>/ErpNet-pre-crm-<stamp>.bak' WITH COPY_ONLY, INIT, CHECKSUM` through the existing DB administration mechanism; exact DB name/credentials remain server-side, not in repo), record path/result in gitignored report.
+3. **Startup migration/seed:** `Program` calls `InitializeErpDatabaseAsync`, which runs `Database.MigrateAsync` and idempotent `DbSeeder`; confirm from service logs/journal that the CRM migration applied with zero errors and that module manifest `crm.quotations`, permissions/roles (`CrmSalesperson`, `CrmSalesDirector`, `CrmAdmin`), settings/config definitions, `bn-BD`/`en` localization resources, notification/email templates, number sequence and DEMO/DEMO2 module enablement/entitlements were seeded. Verify existing core seed data is unchanged.
+4. **Health/readiness verification:**
+   - poll `http://127.0.0.1:5080/health/ready` (up to ~90 attempts x 2s) and require `status=ready`, `database=true`, dispatcher running/heartbeat fresh, `lastError=null`;
+   - verify HTTPS `200` on `/health`, `/health/ready`, `/api/abp/application-configuration`, `/api/abp/application-localization?cultureName=bn-BD`, `/api/abp/api-definition`, and `/` on all three domains; confirm `main-*.js` bundle changed and `systemctl is-active erp-core-api.service` is active.
+5. **Enable CRM module and seed dummy data (approved profiles):**
+   - verify `module:crm.quotations` is registered and enabled for DEMO and DEMO2 (platform/tenant modules API/UI and entitlement check); verify `Crm__DemoData__Enabled=true` on test server only.
+   - authenticate as seeded CRM Admin (credentials from gitignored `CREDENTIALS.md`) and call `POST /api/app/crm/admin/demo-data` with `{ "profile": "AcmeScenario" }` in DEMO and `{ "profile": "BulkVolume" }` in DEMO2; record created/existing counts.
+   - call each seed again with the same profile and confirm idempotent (`created=0`/no duplicate rows, counts unchanged). Do not run destructive `reset` unless explicitly approved; if used, take fresh DB backup first.
+   - verify seeded data counts/dashboard/snapshots/statuses as in Section 9.4; confirm no real external email was sent (queued rows/capture transport only).
+6. **Run live smoke and acceptance verification:**
+   - baseline ERP smoke: existing admin/tenant logins, tenant switcher, dashboard/company profile/users/email queue/localization in `en` and `bn-BD`, existing routes still healthy;
+   - execute the live CRM black-box plan (API + Playwright UI) against `demo.erp.radiowavehub.com` and `demo1.erp.radiowavehub.com` (plus platform module registration); record case IDs/status/evidence in gitignored `docs/testing/CRM_Quotations_Deal_Management_BlackBox_Test_Report.md`; include API statuses/error codes/totals, dashboard exact numbers, price snapshots, immutable sent records, approval/SOD/hash, expiry boundary, concurrent acceptance/Lost/idempotency, cross-tenant 404, audit/correlation, PDF/hash, BDT/Dhaka, Bangla/English and responsive/keyboard checks, and bulk seed counts; save raw evidence files outside git;
+   - if any valid defect: fix on `feature/crm-quotations-module`, rerun full local regression, commit, rebuild/redeploy with a new backup stamp, retest failed cases plus regression sweep, update report/logs; repeat to closure.
+7. **Post-acceptance cleanup/state:** restore any temporary settings/test data changed during checks; disable `Crm__DemoData__Enabled` if it is not required to remain on (or document PO decision); leave approved Acme/Bulk seed data in DEMO/DEMO2 for reviewer verification; confirm all three domains healthy and report/credential files remain untracked.
 
 ### 10.3 Rollback / recovery
 
-- Application rollback: stop service, restore `/opt/erp-core/api` + `/opt/erp-core/web` from pre-deploy backup `/opt/erp-backups/abp-full-<stamp>`, start service, verify `/health/ready`.
-- Database: additive migration and seeded test data only; restore DB backup if migration issue; preserve prior DB backup taken with deployment backup; document any down-migration constraints (SQL Server tables retained if rollback app before DB restore).
-- Feature flag: disabling `module:crm.quotations` entitlement/module hides/blocks CRM routes without deleting data; guarded demo seed endpoint can be turned off via `Crm:DemoData:Enabled=false`.
+- **Application rollback:** stop `erp-core-api.service`, restore `/opt/erp-core/api` and `/opt/erp-core/web` from `/opt/erp-backups/abp-full-<pre-deploy stamp>`, start service, verify `/health/ready` on all domains.
+- **Database/migration rollback:** CRM schema is additive; if migration/seed causes issues, restore the verified pre-migration SQL Server backup (documented path/stamp) or (if approved by DBA/PO and schema remains backward-compatible) keep additive tables and disable module routes via entitlement. Never drop/alter core tables; record chosen recovery action in gitignored report and module audit.
+- **Feature/module switch:** disabling `module:crm.quotations` entitlement/module blocks CRM APIs/jobs/reports and hides CRM navigation without deleting CRM data; `Crm__DemoData__Enabled=false` closes the guarded seed endpoint immediately.
 
 ### 10.4 Merge to main / release
 
-- Only after PO accepts test-server verification and report: merge `feature/crm-quotations-deal-management` to `main` with `--no-ff` (after re-sync/PR review), rerun regression on merged head, push `main`, optional tag e.g. `crm-v1.0.0`; update `docs/architecture/ERP_Core_Platform_Implemented_Features_Knowledge.md`, OpenAPI, README/ops docs, module AI-DLC state/audit/retrospective. Do not commit gitignored test reports or credentials.
+- Only after PO accepts test-server verification and the black-box report: merge `feature/crm-quotations-module` to `main` with `--no-ff` (after syncing with `origin/main` and PR/branch review), rerun full local regression on the merged head, push `main`, optional release tag e.g. `crm-v1.0.0` after release gate; append module/root AI-DLC state/audit entries; update `docs/architecture/ERP_Core_Platform_Implemented_Features_Knowledge.md`, `docs/api/openapi.yaml`, README/ops docs, and retrospective. Do not commit gitignored test reports, credentials, `.env`, or unrelated plan modification.
 
 ---
 
@@ -397,39 +467,42 @@ UI must be responsive (mobile/tablet/desktop), avoid horizontal overflow, use re
 
 | Risk | Mitigation |
 |---|---|
-| Standalone spec vs ERP multi-tenant mismatch (D-01) | Confirm D-CRM-01 before Phase 1; design under Section 4.4 multi-tenant alternative if chosen; trace deviations in decision register/design |
+| Spec originally assumed standalone D-01 while CRM must be an ERP module | D-CRM-01 confirmed as ERP multi-tenant module `crm.quotations`; carry the deviation register and tenant column/RLS/reuse requirements from spec section 4.4 into Requirements and Design; no standalone code path |
 | Price/approval integrity broken by lifecycle edits | Snapshot prices, content hash, immutable Sent records, server-only totals, domain/DB constraints, named tests |
 | Concurrency/race acceptance/Lost/send | DB deal/quotation row locks, filtered unique accepted index, rowversion, atomic UoW, injected failure rollback tests, concurrency SQL tests |
 | Idempotency/duplicate email/notification/win | 30-day scoped idempotency, outbox-only email, unique keys, acceptance transaction/idempotency tests |
-| Tenant leakage/ownership mistakes | TenantId + EF filters + SQL RLS + API ownership 404 + route-by-route tests | 
+| Tenant leakage/ownership mistakes | TenantId + EF filters + SQL RLS + API ownership 404 + route-by-route tests; DEMO vs DEMO2 isolation tests |
 | Expiry/month timezone boundary bugs | UTC storage + Dhaka conversion helper, synchronous expiry acceptance check, idempotent expiry worker, fixed-clock tests, boundary tests |
-| UI/dashboard inconsistencies or untranslated strings | Shared i18n bn-BD/en resources, lint/architecture tests for hardcoded strings, Playwright bilingual, format tests |
-| Bulk dummy data polluting exact scenarios | Deterministic seed profiles, prior months/separate tenant for bulk, idempotent keys, guarded test-only endpoint/flag, reset disabled by default |
-| Deployment regression to core platform | Additive migration/seed, backup/rollback script, full existing core regression suites before/after deploy, module disable switch |
-| BMAD/agy gate timing | One specialist per fresh chat; after each batch review+`agy` issue log closure; pre-release sweep; block gates on unresolved valid findings |
+| UI/dashboard inconsistencies or untranslated strings | Shared/module i18n bn-BD/en resources, lint/architecture tests for hardcoded strings, Playwright bilingual, BDT lakh/Dhaka format tests |
+| Bulk dummy data polluting exact scenarios | Deterministic seed profiles, DEMO=AcmeScenario / DEMO2=BulkVolume split, idempotent seed keys, guarded test-only endpoint/flag, reset disabled by default, capacity pre-check |
+| Test-server deployment regression or migration/data loss | Additive migration/seed, verified SQL DB backup before migration plus `/opt/erp-backups/abp-full-<stamp>` app backup, full existing core regression suites before/after deploy, module disable switch, documented rollback runbook |
+| Blocking/timed-out deploy or bad health | Poll `/health/ready` on all 3 domains, check systemd/journal logs, rollback script tested, no silent failure; record backup stamps/evidence in gitignored report |
+| BMAD/agy gate timing | One specialist per fresh chat; after each batch `bmad-review` + `agy` issue log closure; pre-release sweep; block gates on unresolved valid findings |
 | Scope creep (invoices/payments/discounts/taxes) | Explicit out-of-scope list in requirements/design/DoD/tests; reject additions unless PO changes scope |
 
 ---
 
 ## 12. Definition of Done (Module Acceptance)
 
-- All 73 mandatory FRs implemented and mapped to named tests; recommended items either implemented or explicitly documented/deferred with PO approval; all 22 BRs, 16 NFRs, 25 edge cases covered.
-- All 88 `AT-*` tests pass; all existing core suites remain green; architecture/security/localization/RLS/idempotency/concurrency/PDF/audit tests pass; coverage floors and zero build/lint errors.
-- Manual Won impossible on every route; Sent records immutable; prices survive price-list changes/PDFs; expired cannot be accepted even if job late; acceptance/Lost/send atomic/idempotent/concurrency-safe; dashboard exact definitions and seed scenario; audit append-only with correlation.
+- All 73 mandatory FRs implemented and mapped to named tests; 26 recommended items either implemented or explicitly documented/deferred with PO approval; all 22 BRs, 16 NFRs, 25 edge cases, 9 settings and D/OQ decisions covered.
+- All 88 `AT-*` tests pass; all existing core suites remain green (baseline on `main` at `91d4b9c`: 134 API, 25 unit, 26 architecture, 25 Angular); architecture/security/localization/RLS/idempotency/concurrency/PDF/audit tests pass; coverage floors (≥80% API/domain line, ≥65% console) and zero build/lint/format errors.
+- Manual Won impossible on every route; Sent records immutable; prices survive price-list changes/PDFs; expired cannot be accepted even if the job is late; acceptance/Lost/send atomic/idempotent/concurrency-safe; dashboard exact definitions and December seed scenario; audit append-only with correlation; all APIs reject cross-tenant access and ownership returns 404 while role denial returns 403.
+- CRM is registered as ERP module `crm.quotations` with manifest/entitlement/permissions/navigation/settings/localization/email templates/numbering; existing ERP routes/tenant switcher/Bangla localization remain healthy.
 - Angular CRM screens complete in `bn-BD` and `en`, responsive/keyboard usable, permission-filtered, no hardcoded strings; Playwright E2E flows pass.
-- Deployed to test server with backup/rollback evidence; CRM module registered/enabled; Acme scenario + bulk dummy data seeded idempotently; live black-box plan/report complete (report gitignored); no secrets/credentials/test reports in git.
-- All AI-DLC/BMAD gates approved with `agy` evidence and issue log closed/waivered; OpenAPI/implemented knowledge/ops docs updated; feature branch merged to `main` only after acceptance.
+- Deployed to test server with pre-deploy app + SQL database backup/rollback evidence; CRM module registered/enabled; Acme scenario in DEMO and bulk dummy data in DEMO2 seeded idempotently through guarded mechanism; live black-box plan/report complete (report gitignored); no secrets/credentials/test reports in git.
+- All AI-DLC/BMAD gates approved with `agy` evidence and issue log closed/waivered; OpenAPI/implemented knowledge/ops docs updated; feature branch merged to `main` only after test-server acceptance.
 
 ---
 
 ## 13. Approval Needed to Start Phase 1
 
-Please review and reply with approval / changes to:
+Please review this v1.1 plan and reply with approval or changes. **D-CRM-01 is already confirmed** (ERP multi-tenant module `crm.quotations`); remaining confirmations requested:
 
-1. **Architecture choice D-CRM-01:** proceed as ERP multi-tenant module `crm.quotations` inside this repository/test server (recommended) — yes/no.
-2. **Acceptance/evidence D-CRM-02 / OQ-01** and **OQ-03/OQ-04/OQ-06/OQ-07/OQ-08/OQ-09/OQ-10/OQ-11** defaults in Section 4.
-3. **Bulk dummy data profiles/counts** in Section 9 (Acme exact scenario + BulkVolume volume; DEMO vs DEMO2 placement).
-4. **Test-server scope:** deploy to existing DEMO/DEMO2 test environment and create dedicated seeded CRM test users/roles; confirm if any separate test server/domain is preferred.
-5. **Plan approval:** approve this execution plan so Phase 0/1 can start with AI-DLC module workspace creation, BMAD Requirements specialist (Mary/John), and `agy` verification. No application code or migration will start before Application Design and Units Generation gates are approved.
+1. **Remaining decisions:** D-CRM-02/OQ-01 acceptance actor/evidence channels; OQ-03 15×24h validity; OQ-07 no self-approval default; OQ-04/OQ-06/OQ-08/OQ-09/OQ-10/OQ-11 defaults in Section 4.
+2. **Bulk dummy data profiles/counts/placement:** confirm DEMO = `AcmeScenario` (exact December 2026: 7 won, BDT 420,000, 7 accepted of 18 sent) and DEMO2 = `BulkVolume` (~100-120 customers, 50 products, 500 deals, ~900 quotes, 20-25 salesperson users) in Section 9; adjust counts if desired.
+3. **Test-server scope/accounts:** confirm deploying to existing DEMO/DEMO2 test server and creating dedicated seeded CRM test accounts (Rahim, Karim, Director, CRM Admin; bulk users) with credentials only in gitignored `CREDENTIALS.md`.
+4. **Plan approval:** approve this execution plan so Phase 0/1 can start with AI-DLC module workspace creation, BMAD Requirements specialists (Mary/John) in fresh chats, and `agy` verification. No application code, migration or solution changes start before Application Design and Units Generation gates are approved.
 
-**Next action after your approval:** move to P1 Requirements Analysis with designated BMAD specialists per fresh chat, create module AI-DLC state/audit and requirement batch, then run `bmad-review` + `agy` closure before the Requirements gate.
+**Suggested reply format:** `Plan approved (or changes: ...); decisions confirmed: ...; bulk placement/counts: ...; test-server accounts: ...`.
+
+**Next action after your approval:** P0 setup (module AI-DLC workspace/state/audit, confirm tool/`agy` check, commit plan baseline on `feature/crm-quotations-module`) -> P1 Requirements Analysis with designated BMAD specialists -> `bmad-review` + `agy` closure before Requirements gate.
