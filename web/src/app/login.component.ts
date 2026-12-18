@@ -39,8 +39,17 @@ import { ThemeService } from './theme.service';
               autocomplete="current-password"
               required
             />
-            <label class="check" style="display:flex;flex-direction:row;align-items:center;gap:.45rem;margin-bottom:.9rem">
-              <input id="rememberMe" name="rememberMe" type="checkbox" [(ngModel)]="rememberMe" style="width:auto;margin:0" />
+            <label
+              class="check"
+              style="display:flex;flex-direction:row;align-items:center;gap:.45rem;margin-bottom:.9rem"
+            >
+              <input
+                id="rememberMe"
+                name="rememberMe"
+                type="checkbox"
+                [(ngModel)]="rememberMe"
+                style="width:auto;margin:0"
+              />
               Keep me logged in
             </label>
             @if (error()) {
@@ -74,7 +83,12 @@ import { ThemeService } from './theme.service';
               <button type="submit" [disabled]="loading() || !mfaCode.trim()">
                 {{ i18n.t('auth.verifyMfa') }}
               </button>
-              <button type="button" class="secondary" (click)="backToCredentials()" [disabled]="loading()">
+              <button
+                type="button"
+                class="secondary"
+                (click)="backToCredentials()"
+                [disabled]="loading()"
+              >
                 {{ i18n.t('auth.mfaBack') }}
               </button>
             </div>
@@ -102,7 +116,9 @@ export class LoginComponent {
     this.loading.set(true);
     this.error.set('');
     try {
-      await (this.rememberMe ? this.api.loginAndSelectFirstTenant(this.email, this.password, undefined, true) : this.api.loginAndSelectFirstTenant(this.email, this.password));
+      await (this.rememberMe
+        ? this.api.loginAndSelectFirstTenant(this.email, this.password, undefined, true)
+        : this.api.loginAndSelectFirstTenant(this.email, this.password));
       await this.finishLogin();
     } catch (error) {
       if (error instanceof ApiError && error.code === 'MFA_REQUIRED') {
@@ -122,7 +138,9 @@ export class LoginComponent {
     this.loading.set(true);
     this.error.set('');
     try {
-      await (this.rememberMe ? this.api.loginAndSelectFirstTenant(this.email, this.password, code, true) : this.api.loginAndSelectFirstTenant(this.email, this.password, code));
+      await (this.rememberMe
+        ? this.api.loginAndSelectFirstTenant(this.email, this.password, code, true)
+        : this.api.loginAndSelectFirstTenant(this.email, this.password, code));
       await this.finishLogin();
     } catch (error) {
       if (
@@ -148,16 +166,23 @@ export class LoginComponent {
     this.i18n.applyUserPreference(this.api.user()?.preferredLanguage);
     await this.i18n.loadRemoteResources();
     await this.theme.loadRemote();
-    let target = this.api.user()?.isPlatformAdmin && !this.api.tenantId() ? '/platform' : '/dashboard';
+    let target =
+      this.api.user()?.isPlatformAdmin && !this.api.tenantId() ? '/platform' : '/dashboard';
     if (!target.startsWith('/platform')) {
       try {
         const workspace: any = await this.api.getMyWorkspace();
         if (workspace && Array.isArray(workspace.permissions)) {
           const perms: string[] = workspace.permissions;
-          const canAdmin = this.api.user()?.isPlatformAdmin || perms.includes('users.manage') || perms.includes('authorization.manage') || perms.includes('platform.tenants.manage');
+          const canAdmin =
+            this.api.user()?.isPlatformAdmin ||
+            perms.includes('users.manage') ||
+            perms.includes('authorization.manage') ||
+            perms.includes('platform.tenants.manage');
           if (!canAdmin) target = '/me';
         }
-      } catch { /* default to dashboard */ }
+      } catch {
+        /* default to dashboard */
+      }
     }
     await this.router.navigateByUrl(target);
   }

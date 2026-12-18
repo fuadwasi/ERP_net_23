@@ -130,15 +130,21 @@ export class OrganizationService {
       { apiName: this.apiName, ...config },
     );
 
-
   getOrgReporting = (config?: Partial<Rest.Config>) =>
-    this.restService.request<any, any>({ method: 'GET', url: '/api/app/org/reporting' }, { apiName: this.apiName, ...config });
-
+    this.restService.request<any, any>(
+      { method: 'GET', url: '/api/app/org/reporting' },
+      { apiName: this.apiName, ...config },
+    );
 
   putOrgReportingByIdEnd = (id: string, req: any, config?: Partial<Rest.Config>) =>
-    this.restService.request<any, any>({ method: 'PUT', url: `/api/app/org/reporting/${id}/end`, body: req }, { apiName: this.apiName, ...config });
+    this.restService.request<any, any>(
+      { method: 'PUT', url: `/api/app/org/reporting/${id}/end`, body: req },
+      { apiName: this.apiName, ...config },
+    );
 
   deleteOrgReportingById = (id: string, config?: Partial<Rest.Config>) =>
-    this.restService.request<any, any>({ method: 'DELETE', url: `/api/app/org/reporting/${id}` }, { apiName: this.apiName, ...config });
-
+    this.restService.request<any, any>(
+      { method: 'DELETE', url: `/api/app/org/reporting/${id}` },
+      { apiName: this.apiName, ...config },
+    );
 }

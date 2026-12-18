@@ -32,7 +32,13 @@ export class LocalizationService {
       { apiName: this.apiName, ...config },
     );
 
-  getLocalizationResources = (module?: string, locale?: string, page?: number, pageSize?: number, config?: Partial<Rest.Config>) =>
+  getLocalizationResources = (
+    module?: string,
+    locale?: string,
+    page?: number,
+    pageSize?: number,
+    config?: Partial<Rest.Config>,
+  ) =>
     this.restService.request<any, any>(
       {
         method: 'GET',

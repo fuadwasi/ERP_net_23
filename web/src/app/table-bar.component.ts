@@ -18,7 +18,9 @@ import { inject } from '@angular/core';
         [placeholder]="'Search ' + (label || tableKey)"
         [attr.aria-label]="'Search ' + (label || tableKey)"
       />
-      <button type="button" class="secondary" (click)="searchApply.emit()">{{ i18n.t('common.search') }}</button>
+      <button type="button" class="secondary" (click)="searchApply.emit()">
+        {{ i18n.t('common.search') }}
+      </button>
       @if (sortFields.length) {
         <select
           [attr.name]="'sort-' + tableKey"
@@ -31,7 +33,12 @@ import { inject } from '@angular/core';
             <option [value]="f">{{ f }}</option>
           }
         </select>
-        <button type="button" class="secondary" (click)="sortDirToggle.emit()" aria-label="Toggle sort direction">
+        <button
+          type="button"
+          class="secondary"
+          (click)="sortDirToggle.emit()"
+          aria-label="Toggle sort direction"
+        >
           {{ sortDir === 'asc' ? 'ASC' : 'DESC' }}
         </button>
       }
@@ -46,13 +53,31 @@ import { inject } from '@angular/core';
         <option [ngValue]="50">50 / page</option>
       </select>
     </div>
-    <app-pager [page]="page" [pageSize]="pageSize" [totalCount]="totalCount" (pageChange)="pageChange.emit($event)" />
+    <app-pager
+      [page]="page"
+      [pageSize]="pageSize"
+      [totalCount]="totalCount"
+      (pageChange)="pageChange.emit($event)"
+    />
   `,
-  styles: [`
-    .table-toolbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0; }
-    .table-toolbar input[type="search"] { min-width: 220px; }
-    .table-toolbar select, .table-toolbar button { font-size: .82rem; }
-  `],
+  styles: [
+    `
+      .table-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+        margin: 0.5rem 0;
+      }
+      .table-toolbar input[type='search'] {
+        min-width: 220px;
+      }
+      .table-toolbar select,
+      .table-toolbar button {
+        font-size: 0.82rem;
+      }
+    `,
+  ],
 })
 export class TableBarComponent {
   readonly i18n = inject(I18nService);

@@ -71,16 +71,31 @@ public static partial class DbSeeder
         {
             db.ConfigurationDefinitions.Add(new ConfigurationDefinition
             {
-                Key = "Auth:RememberMeDays", DisplayNameKey = "config.auth.rememberMeDays", DescriptionKey = "config.auth.rememberMeDays.desc",
-                DataType = "int", DefaultValue = "30", AllowedScopesCsv = "Platform", IsOverridable = false, IsMandatoryMinimum = true, ValidationPattern = "^[0-9]+$", Sensitivity = "Policy"
+                Key = "Auth:RememberMeDays",
+                DisplayNameKey = "config.auth.rememberMeDays",
+                DescriptionKey = "config.auth.rememberMeDays.desc",
+                DataType = "int",
+                DefaultValue = "30",
+                AllowedScopesCsv = "Platform",
+                IsOverridable = false,
+                IsMandatoryMinimum = true,
+                ValidationPattern = "^[0-9]+$",
+                Sensitivity = "Policy"
             });
         }
         if (!await db.ConfigurationDefinitions.AnyAsync(d => d.Key == "UI:Theme", ct))
         {
             db.ConfigurationDefinitions.Add(new ConfigurationDefinition
             {
-                Key = "UI:Theme", DisplayNameKey = "config.ui.theme", DescriptionKey = "config.ui.theme.desc",
-                DataType = "string", DefaultValue = "warm", AllowedScopesCsv = "Platform", IsOverridable = false, IsMandatoryMinimum = false, Sensitivity = "Public"
+                Key = "UI:Theme",
+                DisplayNameKey = "config.ui.theme",
+                DescriptionKey = "config.ui.theme.desc",
+                DataType = "string",
+                DefaultValue = "warm",
+                AllowedScopesCsv = "Platform",
+                IsOverridable = false,
+                IsMandatoryMinimum = false,
+                Sensitivity = "Public"
             });
         }
 
@@ -190,8 +205,13 @@ public static partial class DbSeeder
                     var pos = positions.FirstOrDefault(p => p.OrganizationUnitId == unit.Id) ?? positions.FirstOrDefault();
                     db.EmployeeOrganizationAssignments.Add(new EmployeeOrganizationAssignment
                     {
-                        TenantId = tenant.Id, EmployeeReference = employeeRef, EmployeeName = user.DisplayName,
-                        OrganizationUnitId = unit.Id, PositionId = pos?.Id, EffectiveFrom = new DateOnly(2026, 1, 1), Reason = "Demo seed joining"
+                        TenantId = tenant.Id,
+                        EmployeeReference = employeeRef,
+                        EmployeeName = user.DisplayName,
+                        OrganizationUnitId = unit.Id,
+                        PositionId = pos?.Id,
+                        EffectiveFrom = new DateOnly(2026, 1, 1),
+                        Reason = "Demo seed joining"
                     });
                 }
                 if (!await db.ReportingRelationships.IgnoreQueryFilters().AnyAsync(r => r.TenantId == tenant.Id && r.EmployeeReference == employeeRef, ct))
@@ -199,8 +219,11 @@ public static partial class DbSeeder
                     var managerRef = employeeRef == "DEMO-EMP-101" || employeeRef == "DEMO2-EMP-101" ? "DEMO-MGR-001" : (tenant.Code == "DEMO" ? "DEMO-EMP-101" : "DEMO2-EMP-101");
                     db.ReportingRelationships.Add(new ReportingRelationship
                     {
-                        TenantId = tenant.Id, EmployeeReference = employeeRef, ManagerEmployeeReference = managerRef,
-                        RelationshipType = "Primary", EffectiveFrom = new DateOnly(2024, 7, 1)
+                        TenantId = tenant.Id,
+                        EmployeeReference = employeeRef,
+                        ManagerEmployeeReference = managerRef,
+                        RelationshipType = "Primary",
+                        EffectiveFrom = new DateOnly(2024, 7, 1)
                     });
                 }
                 if (!await db.EmployeeCareerEvents.IgnoreQueryFilters().AnyAsync(c => c.TenantId == tenant.Id && c.EmployeeReference == employeeRef, ct))
@@ -227,8 +250,12 @@ public static partial class DbSeeder
                         if (date.DayOfWeek is DayOfWeek.Friday or DayOfWeek.Saturday) continue;
                         db.AttendanceRecords.Add(new AttendanceRecord
                         {
-                            TenantId = tenant.Id, EmployeeReference = employeeRef, WorkDate = date, Status = d == 10 ? "Leave" : "Present",
-                            WorkHours = d == 10 ? 0 : 8, CheckInUtc = d == 10 ? null : DateTime.UtcNow.Date.AddDays(-d).AddHours(3),
+                            TenantId = tenant.Id,
+                            EmployeeReference = employeeRef,
+                            WorkDate = date,
+                            Status = d == 10 ? "Leave" : "Present",
+                            WorkHours = d == 10 ? 0 : 8,
+                            CheckInUtc = d == 10 ? null : DateTime.UtcNow.Date.AddDays(-d).AddHours(3),
                             CheckOutUtc = d == 10 ? null : DateTime.UtcNow.Date.AddDays(-d).AddHours(11)
                         });
                     }
@@ -284,8 +311,12 @@ public static partial class DbSeeder
         {
             membership = new TenantMembership
             {
-                TenantId = tenant.Id, UserId = user.Id, Status = "Active", EmployeeReference = employeeRef,
-                JoinedAtUtc = DateTime.UtcNow, UpdatedAtUtc = DateTime.UtcNow
+                TenantId = tenant.Id,
+                UserId = user.Id,
+                Status = "Active",
+                EmployeeReference = employeeRef,
+                JoinedAtUtc = DateTime.UtcNow,
+                UpdatedAtUtc = DateTime.UtcNow
             };
             db.TenantMemberships.Add(membership);
         }
@@ -306,9 +337,18 @@ public static partial class DbSeeder
             var state = country is null ? null : await db.StateProvinces.FirstOrDefaultAsync(s => s.CountryId == country.Id && s.Name.Contains("ঢাকা"), ct);
             db.Addresses.Add(new Address
             {
-                TenantId = tenant.Id, OwnerType = "User", OwnerId = user.Id, Label = "Primary", RecipientName = displayName,
-                PhoneNumber = phone, Line1 = "House 12, Road 5, Dhanmondi", City = "Dhaka", CountryId = country?.Id, StateProvinceId = state?.Id,
-                PostalCode = "1205", IsDefault = true
+                TenantId = tenant.Id,
+                OwnerType = "User",
+                OwnerId = user.Id,
+                Label = "Primary",
+                RecipientName = displayName,
+                PhoneNumber = phone,
+                Line1 = "House 12, Road 5, Dhanmondi",
+                City = "Dhaka",
+                CountryId = country?.Id,
+                StateProvinceId = state?.Id,
+                PostalCode = "1205",
+                IsDefault = true
             });
         }
     }

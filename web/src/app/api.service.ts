@@ -86,7 +86,12 @@ export class ApiService {
     return result;
   }
 
-  async login(email: string, password: string, mfaCode?: string, rememberMe = false): Promise<LoginResponse> {
+  async login(
+    email: string,
+    password: string,
+    mfaCode?: string,
+    rememberMe = false,
+  ): Promise<LoginResponse> {
     const form = new URLSearchParams();
     form.set('grant_type', 'password');
     form.set('username', email);
@@ -193,7 +198,10 @@ export class ApiService {
   }
 
   async postMyLeaveDecision<T>(id: string, approve: boolean, body: unknown): Promise<T> {
-    return this.request<T>(`/me/leave-approvals/${id}/${approve ? 'approve' : 'reject'}`, { method: 'POST', body: JSON.stringify(body) });
+    return this.request<T>(`/me/leave-approvals/${id}/${approve ? 'approve' : 'reject'}`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
   }
 
   async get<T>(path: string): Promise<T> {
@@ -221,7 +229,11 @@ export class ApiService {
     return this.request<T>(path, { method: 'DELETE' });
   }
 
-  async upload<T>(path: string, formData: FormData, extraHeaders?: Record<string, string>): Promise<T> {
+  async upload<T>(
+    path: string,
+    formData: FormData,
+    extraHeaders?: Record<string, string>,
+  ): Promise<T> {
     return this.request<T>(path, {
       method: 'POST',
       body: formData,
@@ -244,16 +256,27 @@ export class ApiService {
     return this.fetchJson<T>(`/api/app${path}`, init, authenticated);
   }
 
-  private async requestRoot<T>(path: string, init: RequestInit = {}, authenticated = true): Promise<T> {
+  private async requestRoot<T>(
+    path: string,
+    init: RequestInit = {},
+    authenticated = true,
+  ): Promise<T> {
     return this.fetchJson<T>(path, init, authenticated);
   }
 
-  private async fetchJson<T>(url: string, init: RequestInit = {}, authenticated = true): Promise<T> {
+  private async fetchJson<T>(
+    url: string,
+    init: RequestInit = {},
+    authenticated = true,
+  ): Promise<T> {
     const headers: Record<string, string> = {
       Accept: 'application/json',
       'Accept-Language': this.i18n.locale(),
     };
-    if (typeof init.body === 'string' && !(init.headers as Record<string, string> | undefined)?.['Content-Type']) {
+    if (
+      typeof init.body === 'string' &&
+      !(init.headers as Record<string, string> | undefined)?.['Content-Type']
+    ) {
       headers['Content-Type'] = 'application/json';
     }
     if (authenticated && this.token()) headers['Authorization'] = `Bearer ${this.token()}`;

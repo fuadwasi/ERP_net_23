@@ -61,7 +61,16 @@ describe('Platform pages server-side paging', () => {
     const tenantsProxy = {
       getPlatformAudit: vi.fn(() =>
         of({
-          items: [{ id: 'a1', sequenceNumber: 7, action: 'tenant.register', resourceType: 'Tenant', outcome: 'Success', occurredAtUtc: '2026-12-17T00:00:00Z' }],
+          items: [
+            {
+              id: 'a1',
+              sequenceNumber: 7,
+              action: 'tenant.register',
+              resourceType: 'Tenant',
+              outcome: 'Success',
+              occurredAtUtc: '2026-12-17T00:00:00Z',
+            },
+          ],
           page: 1,
           pageSize: 20,
           totalCount: 1,
@@ -70,10 +79,7 @@ describe('Platform pages server-side paging', () => {
     };
     await TestBed.configureTestingModule({
       imports: [PlatformAuditComponent],
-      providers: [
-        provideRouter(routes),
-        { provide: TenantsService, useValue: tenantsProxy },
-      ],
+      providers: [provideRouter(routes), { provide: TenantsService, useValue: tenantsProxy }],
     }).compileComponents();
     const fixture = TestBed.createComponent(PlatformAuditComponent);
     fixture.detectChanges();
@@ -87,7 +93,14 @@ describe('Platform pages server-side paging', () => {
     const modulesProxy = {
       getModules: vi.fn(() =>
         of({
-          items: [{ moduleId: 'hr', displayName: 'HR', version: '1.0.0', coreCompatibilityRange: '>=1.0.0' }],
+          items: [
+            {
+              moduleId: 'hr',
+              displayName: 'HR',
+              version: '1.0.0',
+              coreCompatibilityRange: '>=1.0.0',
+            },
+          ],
           page: 1,
           pageSize: 20,
           totalCount: 1,
@@ -96,10 +109,7 @@ describe('Platform pages server-side paging', () => {
     };
     await TestBed.configureTestingModule({
       imports: [PlatformModulesComponent],
-      providers: [
-        provideRouter(routes),
-        { provide: ModulesService, useValue: modulesProxy },
-      ],
+      providers: [provideRouter(routes), { provide: ModulesService, useValue: modulesProxy }],
     }).compileComponents();
     const fixture = TestBed.createComponent(PlatformModulesComponent);
     fixture.detectChanges();

@@ -13,11 +13,17 @@ import { TenantsService } from './proxy/api/tenants.service';
     <div class="page-content">
       <header class="section-head">
         <h1>{{ i18n.t('nav.platform') }}</h1>
-        <button type="button" class="secondary" (click)="refresh()">{{ i18n.t('dashboard.refresh') }}</button>
+        <button type="button" class="secondary" (click)="refresh()">
+          {{ i18n.t('dashboard.refresh') }}
+        </button>
       </header>
       <p class="muted">{{ i18n.t('dashboard.platformOnly') }}</p>
-      @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-      @if (loading()) { <p class="muted">{{ i18n.t('common.loading') }}</p> }
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+      @if (loading()) {
+        <p class="muted">{{ i18n.t('common.loading') }}</p>
+      }
       <section class="summary-grid" aria-label="platform summary">
         <article class="card">
           <h2>{{ i18n.t('nav.platformTenants') }}</h2>

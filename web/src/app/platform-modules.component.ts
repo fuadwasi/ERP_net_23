@@ -11,16 +11,36 @@ import { ModulesService } from './proxy/api/modules.service';
     <div class="page-content platform-wide">
       <header class="section-head">
         <h1>{{ i18n.t('nav.platformModules') }}</h1>
-        <button type="button" class="secondary" (click)="load()">{{ i18n.t('common.refresh') }}</button>
+        <button type="button" class="secondary" (click)="load()">
+          {{ i18n.t('common.refresh') }}
+        </button>
       </header>
-      @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-      @if (message()) { <p class="success" role="status">{{ message() }}</p> }
-      @if (loading()) { <p class="muted">{{ i18n.t('common.loading') }}</p> }
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+      @if (message()) {
+        <p class="success" role="status">{{ message() }}</p>
+      }
+      @if (loading()) {
+        <p class="muted">{{ i18n.t('common.loading') }}</p>
+      }
       <section class="card">
-        <p class="muted">Global enable/disable applies to all tenants. A globally disabled module cannot be enabled per tenant.</p>
+        <p class="muted">
+          Global enable/disable applies to all tenants. A globally disabled module cannot be enabled
+          per tenant.
+        </p>
         <div class="table-wrap">
           <table class="paged-table">
-            <thead><tr><th>{{ i18n.t('common.module') }}</th><th>{{ i18n.t('common.name') }}</th><th>Version</th><th>Core compatibility</th><th>Global status</th><th>{{ i18n.t('common.actions') }}</th></tr></thead>
+            <thead>
+              <tr>
+                <th>{{ i18n.t('common.module') }}</th>
+                <th>{{ i18n.t('common.name') }}</th>
+                <th>Version</th>
+                <th>Core compatibility</th>
+                <th>Global status</th>
+                <th>{{ i18n.t('common.actions') }}</th>
+              </tr>
+            </thead>
             <tbody>
               @for (m of modules(); track m.moduleId) {
                 <tr>
@@ -28,22 +48,38 @@ import { ModulesService } from './proxy/api/modules.service';
                   <td>{{ m.displayName }}</td>
                   <td>{{ m.version }}</td>
                   <td>{{ m.coreCompatibilityRange }}</td>
-                  <td><span class="status-badge" [class.status-enabled]="m.isEnabledByDefault" [class.status-disabled]="!m.isEnabledByDefault">{{ m.isEnabledByDefault ? 'Enabled' : 'Disabled' }}</span></td>
+                  <td>
+                    <span
+                      class="status-badge"
+                      [class.status-enabled]="m.isEnabledByDefault"
+                      [class.status-disabled]="!m.isEnabledByDefault"
+                      >{{ m.isEnabledByDefault ? 'Enabled' : 'Disabled' }}</span
+                    >
+                  </td>
                   <td class="actions">
                     @if (m.isEnabledByDefault) {
-                      <button type="button" class="secondary" (click)="toggleGlobal(m, false)">Disable globally</button>
+                      <button type="button" class="secondary" (click)="toggleGlobal(m, false)">
+                        Disable globally
+                      </button>
                     } @else {
                       <button type="button" (click)="toggleGlobal(m, true)">Enable globally</button>
                     }
                   </td>
                 </tr>
               } @empty {
-                <tr><td colspan="6" class="muted">{{ i18n.t('common.noData') }}</td></tr>
+                <tr>
+                  <td colspan="6" class="muted">{{ i18n.t('common.noData') }}</td>
+                </tr>
               }
             </tbody>
           </table>
         </div>
-        <app-pager [page]="page()" [pageSize]="pageSize()" [totalCount]="totalCount()" (pageChange)="changePage($event)" />
+        <app-pager
+          [page]="page()"
+          [pageSize]="pageSize()"
+          [totalCount]="totalCount()"
+          (pageChange)="changePage($event)"
+        />
       </section>
     </div>
   `,
@@ -67,7 +103,9 @@ export class PlatformModulesComponent implements OnInit {
     this.loading.set(true);
     this.error.set('');
     try {
-      const result: any = await firstValueFrom(this.modulesProxy.getModules(this.page(), this.pageSize()));
+      const result: any = await firstValueFrom(
+        this.modulesProxy.getModules(this.page(), this.pageSize()),
+      );
       if (Array.isArray(result)) {
         this.modules.set(result);
         this.totalCount.set(result.length);

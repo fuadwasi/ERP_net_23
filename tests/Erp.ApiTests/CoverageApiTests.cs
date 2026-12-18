@@ -193,10 +193,17 @@ public class CoverageApiTests
         var states = await _fx.GetJsonAsync($"/api/app/countries/{bd.GetProperty("id").GetString()}/states", demo);
         var address = await _fx.PostJsonAsync("/api/app/addresses", new
         {
-            ownerType = "User", ownerId = demoUserId, label = "Admin Address", recipientName = "Demo Admin",
-            phoneNumber = "+8801711000001", line1 = "House 1", city = "Dhaka",
-            countryId = bd.GetProperty("id").GetString(), stateProvinceId = states.EnumerateArray().First().GetProperty("id").GetString(),
-            postalCode = "1207", isDefault = false
+            ownerType = "User",
+            ownerId = demoUserId,
+            label = "Admin Address",
+            recipientName = "Demo Admin",
+            phoneNumber = "+8801711000001",
+            line1 = "House 1",
+            city = "Dhaka",
+            countryId = bd.GetProperty("id").GetString(),
+            stateProvinceId = states.EnumerateArray().First().GetProperty("id").GetString(),
+            postalCode = "1207",
+            isDefault = false
         }, demo);
         var addressId = address.GetProperty("id").GetString()!;
         var crossDelete = await _fx.SendAsync(HttpMethod.Delete, $"/api/app/addresses/{addressId}", null, userToken);

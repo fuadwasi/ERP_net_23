@@ -13,17 +13,50 @@ import { PlatformAdminService } from './proxy/api/platform-admin.service';
       <header class="section-head">
         <h1>System Log Details</h1>
         <div class="actions">
-          <a [routerLink]="isPlatform() ? '/platform/event-logs' : '/event-logs'"><button type="button" class="secondary">Back to event logs</button></a>
-          <button type="button" class="secondary" (click)="load()">{{ i18n.t('common.refresh') }}</button>
+          <a [routerLink]="isPlatform() ? '/platform/event-logs' : '/event-logs'"
+            ><button type="button" class="secondary">Back to event logs</button></a
+          >
+          <button type="button" class="secondary" (click)="load()">
+            {{ i18n.t('common.refresh') }}
+          </button>
         </div>
       </header>
-      @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
       @if (log(); as l) {
         <div class="kpi-grid">
-          <article class="kpi"><div class="kpi-label">Severity</div><div class="kpi-value"><span class="status-badge" [class.status-failed]="l.severity === 'Error'" [class.status-suspended]="l.severity === 'Warning'" [class.status-active]="l.severity === 'Info'">{{ l.severity }}</span></div></article>
-          <article class="kpi"><div class="kpi-label">Scope</div><div class="kpi-value" style="font-size:1rem"><span class="status-badge" [class.status-pending]="l.isGlobal" [class.status-active]="!l.isGlobal">{{ l.isGlobal ? 'Global (Platform)' : 'Tenant' }}</span></div></article>
-          <article class="kpi"><div class="kpi-label">Source</div><div class="kpi-value" style="font-size:1.1rem">{{ l.source }}</div></article>
-          <article class="kpi"><div class="kpi-label">Occurred (UTC)</div><div class="kpi-value" style="font-size:.95rem">{{ l.occurredAtUtc }}</div></article>
+          <article class="kpi">
+            <div class="kpi-label">Severity</div>
+            <div class="kpi-value">
+              <span
+                class="status-badge"
+                [class.status-failed]="l.severity === 'Error'"
+                [class.status-suspended]="l.severity === 'Warning'"
+                [class.status-active]="l.severity === 'Info'"
+                >{{ l.severity }}</span
+              >
+            </div>
+          </article>
+          <article class="kpi">
+            <div class="kpi-label">Scope</div>
+            <div class="kpi-value" style="font-size:1rem">
+              <span
+                class="status-badge"
+                [class.status-pending]="l.isGlobal"
+                [class.status-active]="!l.isGlobal"
+                >{{ l.isGlobal ? 'Global (Platform)' : 'Tenant' }}</span
+              >
+            </div>
+          </article>
+          <article class="kpi">
+            <div class="kpi-label">Source</div>
+            <div class="kpi-value" style="font-size:1.1rem">{{ l.source }}</div>
+          </article>
+          <article class="kpi">
+            <div class="kpi-label">Occurred (UTC)</div>
+            <div class="kpi-value" style="font-size:.95rem">{{ l.occurredAtUtc }}</div>
+          </article>
         </div>
         <section class="card">
           <h2>Log information</h2>
@@ -56,8 +89,12 @@ export class PlatformEventLogDetailComponent implements OnInit {
   readonly error = signal('');
   readonly log = signal<any>(null);
 
-  isPlatform(): boolean { return !!this.apiService.user()?.isPlatformAdmin; }
-  async ngOnInit(): Promise<void> { await this.load(); }
+  isPlatform(): boolean {
+    return !!this.apiService.user()?.isPlatformAdmin;
+  }
+  async ngOnInit(): Promise<void> {
+    await this.load();
+  }
 
   async load(): Promise<void> {
     this.error.set('');
@@ -67,12 +104,18 @@ export class PlatformEventLogDetailComponent implements OnInit {
         ? await firstValueFrom(this.api.getPlatformEventLog(id))
         : await firstValueFrom(this.api.getTenantEventLog(id));
       this.log.set(result);
-    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
+    } catch (e) {
+      this.error.set(e instanceof Error ? e.message : String(e));
+    }
   }
 
   prettyDetails(): string {
     const raw = this.log()?.detailsJson;
     if (!raw) return '{}';
-    try { return JSON.stringify(JSON.parse(raw), null, 2); } catch { return raw; }
+    try {
+      return JSON.stringify(JSON.parse(raw), null, 2);
+    } catch {
+      return raw;
+    }
   }
 }

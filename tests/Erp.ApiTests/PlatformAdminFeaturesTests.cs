@@ -41,13 +41,19 @@ public class PlatformAdminFeaturesTests
             throw new InvalidOperationException(await addLang.Content.ReadAsStringAsync());
         var cell = await _fx.PutJsonAsync("/api/app/platform/localization/resources", new
         {
-            module = "Core", key = "test.xml.resource", locale = "en", text = "XML synced value " + Guid.NewGuid().ToString("N")[..6]
+            module = "Core",
+            key = "test.xml.resource",
+            locale = "en",
+            text = "XML synced value " + Guid.NewGuid().ToString("N")[..6]
         }, platform);
         Assert.Equal("Published", cell.GetProperty("status").GetString());
         // Keep completeness balanced by publishing the Bangla pair as well.
         await _fx.PutJsonAsync("/api/app/platform/localization/resources", new
         {
-            module = "Core", key = "test.xml.resource", locale = "bn-BD", text = "XML synced bn value"
+            module = "Core",
+            key = "test.xml.resource",
+            locale = "bn-BD",
+            text = "XML synced bn value"
         }, platform);
         var matrix = await _fx.GetJsonAsync("/api/app/platform/localization/matrix", platform);
         Assert.Contains(matrix.GetProperty("rows").EnumerateArray(), r => r.GetProperty("key").GetString() == "test.xml.resource");
@@ -64,8 +70,16 @@ public class PlatformAdminFeaturesTests
         Assert.Contains(detail.GetProperty("domains").EnumerateArray(), d => d.GetProperty("domain").GetString() == "demo.erp.radiowavehub.com");
         var address = await _fx.PostJsonAsync("/api/app/platform/addresses", new
         {
-            tenantId = demoId, ownerType = "Tenant", ownerId = demoId, label = "Head Office", recipientName = "Demo Company Ltd.",
-            phoneNumber = "+8801711000099", line1 = "House 1, Road 1", city = "Dhaka", countryId = bd.GetProperty("id").GetString(), isDefault = true
+            tenantId = demoId,
+            ownerType = "Tenant",
+            ownerId = demoId,
+            label = "Head Office",
+            recipientName = "Demo Company Ltd.",
+            phoneNumber = "+8801711000099",
+            line1 = "House 1, Road 1",
+            city = "Dhaka",
+            countryId = bd.GetProperty("id").GetString(),
+            isDefault = true
         }, platform);
         Assert.Equal("Head Office", address.GetProperty("label").GetString());
         var deleteAddress = await _fx.SendAsync(HttpMethod.Delete, $"/api/app/platform/addresses/{address.GetProperty("id").GetString()}", null, platform);
@@ -77,8 +91,13 @@ public class PlatformAdminFeaturesTests
         var employeeId = employee.GetProperty("id").GetString()!;
         var updated = await _fx.PutJsonAsync($"/api/app/platform/users/{employeeId}", new
         {
-            tenantId = demoId, displayName = "Mahmudul Hasan", email = "mahmudul.hasan@erp.local", phoneNumber = "+8801711000150",
-            employeeId = "DEMO-EMP-103", preferredLanguage = "en", status = (string?)null
+            tenantId = demoId,
+            displayName = "Mahmudul Hasan",
+            email = "mahmudul.hasan@erp.local",
+            phoneNumber = "+8801711000150",
+            employeeId = "DEMO-EMP-103",
+            preferredLanguage = "en",
+            status = (string?)null
         }, platform);
         Assert.Equal("+8801711000150", updated.GetProperty("phoneNumber").GetString());
         var reset = await _fx.PostJsonAsync($"/api/app/platform/users/{employeeId}/reset-password", new { tenantId = demoId, newPassword = "NewDemoPass!2026" }, platform);
@@ -98,12 +117,17 @@ public class PlatformAdminFeaturesTests
     {
         var normal = await _fx.Anonymous().PostAsync("/connect/token", new FormUrlEncodedContent(new Dictionary<string, string>
         {
-            ["grant_type"] = "password", ["username"] = "demo@erp.local", ["password"] = ApiTestFixture.DemoPassword
+            ["grant_type"] = "password",
+            ["username"] = "demo@erp.local",
+            ["password"] = ApiTestFixture.DemoPassword
         }));
         Assert.Equal(HttpStatusCode.OK, normal.StatusCode);
         var remembered = await _fx.Anonymous().PostAsync("/connect/token", new FormUrlEncodedContent(new Dictionary<string, string>
         {
-            ["grant_type"] = "password", ["username"] = "demo@erp.local", ["password"] = ApiTestFixture.DemoPassword, ["remember_me"] = "true"
+            ["grant_type"] = "password",
+            ["username"] = "demo@erp.local",
+            ["password"] = ApiTestFixture.DemoPassword,
+            ["remember_me"] = "true"
         }));
         Assert.Equal(HttpStatusCode.OK, remembered.StatusCode);
         var normalBody = JsonSerializer.Deserialize<JsonElement>(await normal.Content.ReadAsStringAsync());

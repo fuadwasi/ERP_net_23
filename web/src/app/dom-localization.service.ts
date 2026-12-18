@@ -108,10 +108,14 @@ export class DomLocalizationService {
       this.translateTextNode(root as Text);
       return;
     }
-    if (root.nodeType !== Node.ELEMENT_NODE && root.nodeType !== Node.DOCUMENT_FRAGMENT_NODE) return;
+    if (root.nodeType !== Node.ELEMENT_NODE && root.nodeType !== Node.DOCUMENT_FRAGMENT_NODE)
+      return;
     if (root.nodeType === Node.ELEMENT_NODE && this.shouldSkip(root as Element)) return;
 
-    for (const element of [root as Element, ...Array.from((root as Element).querySelectorAll?.('*') ?? [])]) {
+    for (const element of [
+      root as Element,
+      ...Array.from((root as Element).querySelectorAll?.('*') ?? []),
+    ]) {
       if (!element || element.nodeType !== Node.ELEMENT_NODE || this.shouldSkip(element)) continue;
       for (const attr of this.attrNames) this.translateAttribute(element, attr);
     }
@@ -137,8 +141,12 @@ export class DomLocalizationService {
       this.restoreTextNode(root as Text);
       return;
     }
-    if (root.nodeType !== Node.ELEMENT_NODE && root.nodeType !== Node.DOCUMENT_FRAGMENT_NODE) return;
-    const elements = [root as Element, ...Array.from((root as Element).querySelectorAll?.('*') ?? [])];
+    if (root.nodeType !== Node.ELEMENT_NODE && root.nodeType !== Node.DOCUMENT_FRAGMENT_NODE)
+      return;
+    const elements = [
+      root as Element,
+      ...Array.from((root as Element).querySelectorAll?.('*') ?? []),
+    ];
     for (const element of elements) {
       if (!element || element.nodeType !== Node.ELEMENT_NODE) continue;
       this.restoreAttributes(element);
@@ -225,9 +233,13 @@ export class DomLocalizationService {
   private shouldSkip(element: Element): boolean {
     if (!element || element.nodeType !== Node.ELEMENT_NODE) return false;
     if (this.skipTags.has(element.tagName)) return true;
-    if (element.hasAttribute('data-no-localize') || element.getAttribute('translate') === 'no') return true;
-    if (element.classList.contains('code-block') || element.classList.contains('notranslate')) return true;
-    return !!element.closest('code, pre, script, style, textarea, [data-no-localize], .notranslate');
+    if (element.hasAttribute('data-no-localize') || element.getAttribute('translate') === 'no')
+      return true;
+    if (element.classList.contains('code-block') || element.classList.contains('notranslate'))
+      return true;
+    return !!element.closest(
+      'code, pre, script, style, textarea, [data-no-localize], .notranslate',
+    );
   }
 
   private normalize(value: string): string {

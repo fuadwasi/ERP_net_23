@@ -16,23 +16,45 @@ import { PlatformAdminService } from './proxy/api/platform-admin.service';
         <h1>{{ i18n.t('nav.platformTenants') }}</h1>
         <div class="actions">
           <button type="button" (click)="openRegister()">Register tenant</button>
-          <button type="button" class="secondary" (click)="openProvision()">Provision tenant</button>
+          <button type="button" class="secondary" (click)="openProvision()">
+            Provision tenant
+          </button>
           <button type="button" class="secondary" (click)="openAddDomain()">Add domain</button>
-          <button type="button" class="secondary" (click)="load()">{{ i18n.t('common.refresh') }}</button>
+          <button type="button" class="secondary" (click)="load()">
+            {{ i18n.t('common.refresh') }}
+          </button>
         </div>
       </header>
-      @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-      @if (message()) { <p class="success" role="status">{{ message() }}</p> }
-      @if (loading()) { <p class="muted">{{ i18n.t('common.loading') }}</p> }
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+      @if (message()) {
+        <p class="success" role="status">{{ message() }}</p>
+      }
+      @if (loading()) {
+        <p class="muted">{{ i18n.t('common.loading') }}</p>
+      }
 
       <section class="card">
         <form (ngSubmit)="applySearch()" class="form-grid">
-          <label>{{ i18n.t('common.search') }}
-            <input name="tenantSearch" [(ngModel)]="search" [placeholder]="i18n.t('common.search')" />
+          <label
+            >{{ i18n.t('common.search') }}
+            <input
+              name="tenantSearch"
+              [(ngModel)]="search"
+              [placeholder]="i18n.t('common.search')"
+            />
           </label>
-          <label>Page size
-            <select name="tenantPageSize" [ngModel]="pageSize()" (ngModelChange)="changePageSize($event)">
-              <option [ngValue]="10">10</option><option [ngValue]="20">20</option><option [ngValue]="50">50</option>
+          <label
+            >Page size
+            <select
+              name="tenantPageSize"
+              [ngModel]="pageSize()"
+              (ngModelChange)="changePageSize($event)"
+            >
+              <option [ngValue]="10">10</option>
+              <option [ngValue]="20">20</option>
+              <option [ngValue]="50">50</option>
             </select>
           </label>
           <div>
@@ -59,57 +81,126 @@ import { PlatformAdminService } from './proxy/api/platform-admin.service';
                     <div class="tenant-cell-main">{{ t.name }}</div>
                     <div class="tenant-cell-sub">{{ t.code }} · {{ t.legalName }}</div>
                   </td>
-                  <td><span class="status-badge" [class.status-active]="t.status === 'Active'" [class.status-suspended]="t.status === 'Suspended'" [class.status-retired]="t.status === 'Retired'" [class.status-pendingprovisioning]="t.status === 'PendingProvisioning'">{{ t.status }}</span></td>
+                  <td>
+                    <span
+                      class="status-badge"
+                      [class.status-active]="t.status === 'Active'"
+                      [class.status-suspended]="t.status === 'Suspended'"
+                      [class.status-retired]="t.status === 'Retired'"
+                      [class.status-pendingprovisioning]="t.status === 'PendingProvisioning'"
+                      >{{ t.status }}</span
+                    >
+                  </td>
                   <td>{{ t.planCode }}</td>
-                  <td><strong>{{ t.userCount ?? 0 }}</strong> / {{ t.maxUsers }}</td>
+                  <td>
+                    <strong>{{ t.userCount ?? 0 }}</strong> / {{ t.maxUsers }}
+                  </td>
                   <td>
                     <div>{{ t.defaultLanguage }} · {{ t.currency }}</div>
                     <div class="tenant-cell-sub">{{ t.timeZone }} · {{ t.country }}</div>
                   </td>
                   <td>{{ formatDate(t.createdAtUtc) }}</td>
                   <td class="actions">
-                    <a [routerLink]="['/platform/tenants', t.id]"><button type="button" class="secondary">Details</button></a>
-                    <button type="button" class="secondary" (click)="openUsers(t)">View users</button>
+                    <a [routerLink]="['/platform/tenants', t.id]"
+                      ><button type="button" class="secondary">Details</button></a
+                    >
+                    <button type="button" class="secondary" (click)="openUsers(t)">
+                      View users
+                    </button>
                     @if (t.status === 'Active') {
-                      <button type="button" class="secondary" (click)="tenantAction(t.id, 'suspend')">{{ i18n.t('common.suspend') }}</button>
+                      <button
+                        type="button"
+                        class="secondary"
+                        (click)="tenantAction(t.id, 'suspend')"
+                      >
+                        {{ i18n.t('common.suspend') }}
+                      </button>
                     }
                     @if (t.status === 'Suspended' || t.status === 'Retired') {
-                      <button type="button" class="secondary" (click)="tenantAction(t.id, 'reactivate')">{{ i18n.t('common.reactivate') }}</button>
+                      <button
+                        type="button"
+                        class="secondary"
+                        (click)="tenantAction(t.id, 'reactivate')"
+                      >
+                        {{ i18n.t('common.reactivate') }}
+                      </button>
                     }
                     @if (t.status !== 'Retired') {
-                      <button type="button" class="danger" (click)="tenantAction(t.id, 'retire')">{{ i18n.t('common.retire') }}</button>
+                      <button type="button" class="danger" (click)="tenantAction(t.id, 'retire')">
+                        {{ i18n.t('common.retire') }}
+                      </button>
                     }
                   </td>
                 </tr>
               } @empty {
-                <tr><td colspan="7" class="muted">{{ i18n.t('common.noData') }}</td></tr>
+                <tr>
+                  <td colspan="7" class="muted">{{ i18n.t('common.noData') }}</td>
+                </tr>
               }
             </tbody>
           </table>
         </div>
-        <app-pager [page]="page()" [pageSize]="pageSize()" [totalCount]="totalCount()" (pageChange)="changePage($event)" />
+        <app-pager
+          [page]="page()"
+          [pageSize]="pageSize()"
+          [totalCount]="totalCount()"
+          (pageChange)="changePage($event)"
+        />
       </section>
 
       @if (registerOpen()) {
         <div class="modal-backdrop" (click)="registerOpen.set(false)">
-          <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="register-title" (click)="$event.stopPropagation()">
+          <section
+            class="modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="register-title"
+            (click)="$event.stopPropagation()"
+          >
             <div class="modal-header">
               <h2 id="register-title">Register tenant</h2>
-              <button type="button" class="ghost" (click)="registerOpen.set(false)" aria-label="Close">&times;</button>
+              <button
+                type="button"
+                class="ghost"
+                (click)="registerOpen.set(false)"
+                aria-label="Close"
+              >
+                &times;
+              </button>
             </div>
             <form (ngSubmit)="registerTenant()">
               <div class="form-grid">
-                <label>Code<input name="registerCode" [(ngModel)]="registerCode" required placeholder="e.g. ACME" /></label>
+                <label
+                  >Code<input
+                    name="registerCode"
+                    [(ngModel)]="registerCode"
+                    required
+                    placeholder="e.g. ACME"
+                /></label>
                 <label>Name<input name="registerName" [(ngModel)]="registerName" required /></label>
-                <label>Legal name<input name="registerLegalName" [(ngModel)]="registerLegalName" /></label>
-                <label>Registration details<input name="registerDetails" [(ngModel)]="registerDetails" /></label>
+                <label
+                  >Legal name<input name="registerLegalName" [(ngModel)]="registerLegalName"
+                /></label>
+                <label
+                  >Registration details<input name="registerDetails" [(ngModel)]="registerDetails"
+                /></label>
               </div>
-              <label>Initial domain (optional)
-                <input name="registerDomain" [(ngModel)]="registerDomain" [placeholder]="suggestedDomain()" />
+              <label
+                >Initial domain (optional)
+                <input
+                  name="registerDomain"
+                  [(ngModel)]="registerDomain"
+                  [placeholder]="suggestedDomain()"
+                />
               </label>
-              <p class="form-hint">Domains are unique. Use a tenant-specific subdomain, for example {{ suggestedDomain() }}. The domain is stored explicitly per tenant.</p>
+              <p class="form-hint">
+                Domains are unique. Use a tenant-specific subdomain, for example
+                {{ suggestedDomain() }}. The domain is stored explicitly per tenant.
+              </p>
               <div class="modal-actions">
-                <button type="button" class="secondary" (click)="registerOpen.set(false)">{{ i18n.t('common.cancel') }}</button>
+                <button type="button" class="secondary" (click)="registerOpen.set(false)">
+                  {{ i18n.t('common.cancel') }}
+                </button>
                 <button type="submit">Register tenant</button>
               </div>
             </form>
@@ -119,14 +210,28 @@ import { PlatformAdminService } from './proxy/api/platform-admin.service';
 
       @if (provisionOpen()) {
         <div class="modal-backdrop" (click)="provisionOpen.set(false)">
-          <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="provision-title" (click)="$event.stopPropagation()">
+          <section
+            class="modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="provision-title"
+            (click)="$event.stopPropagation()"
+          >
             <div class="modal-header">
               <h2 id="provision-title">Provision tenant</h2>
-              <button type="button" class="ghost" (click)="provisionOpen.set(false)" aria-label="Close">&times;</button>
+              <button
+                type="button"
+                class="ghost"
+                (click)="provisionOpen.set(false)"
+                aria-label="Close"
+              >
+                &times;
+              </button>
             </div>
             <form (ngSubmit)="provisionTenant()">
               <div class="form-grid">
-                <label>Tenant
+                <label
+                  >Tenant
                   <select name="provisionTenantId" [(ngModel)]="selectedTenantId" required>
                     <option value="">{{ i18n.t('common.select') }}</option>
                     @for (t of tenants(); track t.id) {
@@ -134,23 +239,45 @@ import { PlatformAdminService } from './proxy/api/platform-admin.service';
                     }
                   </select>
                 </label>
-                <label>Plan
+                <label
+                  >Plan
                   <select name="provisionPlan" [(ngModel)]="provisionPlan" required>
                     @for (p of activePlans(); track p.id) {
                       <option [value]="p.code">{{ p.name }} (max {{ p.maxUsers }})</option>
                     }
                   </select>
                 </label>
-                <label>Owner email<input name="provisionOwnerEmail" type="email" [(ngModel)]="provisionOwnerEmail" required /></label>
-                <label>Owner name<input name="provisionOwnerName" [(ngModel)]="provisionOwnerName" /></label>
-                <label>Legal category<input name="provisionLegalCategory" [(ngModel)]="provisionLegalCategory" /></label>
-                <label>Locale
-                  <select name="provisionLocale" [(ngModel)]="provisionLocale"><option value="en">en</option><option value="bn-BD">bn-BD</option></select>
+                <label
+                  >Owner email<input
+                    name="provisionOwnerEmail"
+                    type="email"
+                    [(ngModel)]="provisionOwnerEmail"
+                    required
+                /></label>
+                <label
+                  >Owner name<input name="provisionOwnerName" [(ngModel)]="provisionOwnerName"
+                /></label>
+                <label
+                  >Legal category<input
+                    name="provisionLegalCategory"
+                    [(ngModel)]="provisionLegalCategory"
+                /></label>
+                <label
+                  >Locale
+                  <select name="provisionLocale" [(ngModel)]="provisionLocale">
+                    <option value="en">en</option>
+                    <option value="bn-BD">bn-BD</option>
+                  </select>
                 </label>
               </div>
-              <p class="form-hint">Only active plans can provision new tenants. Deactivated plans remain assigned to existing tenants.</p>
+              <p class="form-hint">
+                Only active plans can provision new tenants. Deactivated plans remain assigned to
+                existing tenants.
+              </p>
               <div class="modal-actions">
-                <button type="button" class="secondary" (click)="provisionOpen.set(false)">{{ i18n.t('common.cancel') }}</button>
+                <button type="button" class="secondary" (click)="provisionOpen.set(false)">
+                  {{ i18n.t('common.cancel') }}
+                </button>
                 <button type="submit">Provision tenant</button>
               </div>
             </form>
@@ -160,14 +287,28 @@ import { PlatformAdminService } from './proxy/api/platform-admin.service';
 
       @if (domainOpen()) {
         <div class="modal-backdrop" (click)="domainOpen.set(false)">
-          <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="domain-title" (click)="$event.stopPropagation()">
+          <section
+            class="modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="domain-title"
+            (click)="$event.stopPropagation()"
+          >
             <div class="modal-header">
               <h2 id="domain-title">Add domain to tenant</h2>
-              <button type="button" class="ghost" (click)="domainOpen.set(false)" aria-label="Close">&times;</button>
+              <button
+                type="button"
+                class="ghost"
+                (click)="domainOpen.set(false)"
+                aria-label="Close"
+              >
+                &times;
+              </button>
             </div>
             <form (ngSubmit)="addDomain()">
               <div class="form-grid">
-                <label>Tenant
+                <label
+                  >Tenant
                   <select name="domainTenantId" [(ngModel)]="selectedTenantId" required>
                     <option value="">{{ i18n.t('common.select') }}</option>
                     @for (t of tenants(); track t.id) {
@@ -175,11 +316,21 @@ import { PlatformAdminService } from './proxy/api/platform-admin.service';
                     }
                   </select>
                 </label>
-                <label>Domain<input name="domainName" [(ngModel)]="domainName" required placeholder="acme.erp.radiowavehub.com" /></label>
+                <label
+                  >Domain<input
+                    name="domainName"
+                    [(ngModel)]="domainName"
+                    required
+                    placeholder="acme.erp.radiowavehub.com"
+                /></label>
               </div>
-              <p class="form-hint">Domain must be unique across tenants. Use a tenant-specific subdomain.</p>
+              <p class="form-hint">
+                Domain must be unique across tenants. Use a tenant-specific subdomain.
+              </p>
               <div class="modal-actions">
-                <button type="button" class="secondary" (click)="domainOpen.set(false)">{{ i18n.t('common.cancel') }}</button>
+                <button type="button" class="secondary" (click)="domainOpen.set(false)">
+                  {{ i18n.t('common.cancel') }}
+                </button>
                 <button type="submit">Add domain</button>
               </div>
             </form>
@@ -189,22 +340,58 @@ import { PlatformAdminService } from './proxy/api/platform-admin.service';
 
       @if (usersOpen()) {
         <div class="modal-backdrop" (click)="usersOpen.set(false)">
-          <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="users-title" (click)="$event.stopPropagation()" style="width: min(980px, 100%)">
+          <section
+            class="modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="users-title"
+            (click)="$event.stopPropagation()"
+            style="width: min(980px, 100%)"
+          >
             <div class="modal-header">
-              <h2 id="users-title">Tenant users — {{ usersTenant()?.name }} ({{ usersTenant()?.code }})</h2>
-              <button type="button" class="ghost" (click)="usersOpen.set(false)" aria-label="Close">&times;</button>
+              <h2 id="users-title">
+                Tenant users — {{ usersTenant()?.name }} ({{ usersTenant()?.code }})
+              </h2>
+              <button type="button" class="ghost" (click)="usersOpen.set(false)" aria-label="Close">
+                &times;
+              </button>
             </div>
             @if (usage(); as u) {
               <div class="kpi-grid">
-                <article class="kpi"><div class="kpi-label">Plan</div><div class="kpi-value" style="font-size:1.1rem">{{ u.planCode }}</div></article>
-                <article class="kpi"><div class="kpi-label">Current users</div><div class="kpi-value">{{ u.currentUsers }}</div></article>
-                <article class="kpi"><div class="kpi-label">Max users</div><div class="kpi-value">{{ u.maxUsers }}</div></article>
-                <article class="kpi"><div class="kpi-label">Status</div><div class="kpi-value" style="font-size:1rem">{{ u.tenantCode }} · {{ usersTenant()?.status }}</div></article>
+                <article class="kpi">
+                  <div class="kpi-label">Plan</div>
+                  <div class="kpi-value" style="font-size:1.1rem">{{ u.planCode }}</div>
+                </article>
+                <article class="kpi">
+                  <div class="kpi-label">Current users</div>
+                  <div class="kpi-value">{{ u.currentUsers }}</div>
+                </article>
+                <article class="kpi">
+                  <div class="kpi-label">Max users</div>
+                  <div class="kpi-value">{{ u.maxUsers }}</div>
+                </article>
+                <article class="kpi">
+                  <div class="kpi-label">Status</div>
+                  <div class="kpi-value" style="font-size:1rem">
+                    {{ u.tenantCode }} · {{ usersTenant()?.status }}
+                  </div>
+                </article>
               </div>
             }
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Email</th><th>Name</th><th>Phone</th><th>Employee ID</th><th>User status</th><th>Membership</th><th>MFA</th><th>Actions</th></tr></thead>
+                <thead>
+                  <tr>
+                    <th>Email</th>
+                    <th>Name</th>
+                    <th>Phone</th>
+                    <th>Employee ID</th>
+                    <th>User status</th>
+                    <th>Membership</th>
+                    <th>MFA</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
                 <tbody>
                   @for (user of tenantUsers(); track user.id) {
                     <tr>
@@ -212,25 +399,62 @@ import { PlatformAdminService } from './proxy/api/platform-admin.service';
                       <td>{{ user.displayName }}</td>
                       <td>{{ user.phoneNumber || '-' }}</td>
                       <td>{{ user.employeeId || '-' }}</td>
-                      <td><span class="status-badge" [class.status-active]="user.userStatus === 'Active'" [class.status-suspended]="user.userStatus === 'Suspended'" [class.status-disabled]="user.userStatus === 'Disabled'" [class.status-retired]="user.userStatus === 'Terminated'">{{ user.userStatus }}</span></td>
-                      <td><span class="status-badge" [class.status-active]="user.membershipStatus === 'Active'" [class.status-suspended]="user.membershipStatus === 'Suspended'" [class.status-disabled]="user.membershipStatus === 'Disabled'">{{ user.membershipStatus }}</span></td>
+                      <td>
+                        <span
+                          class="status-badge"
+                          [class.status-active]="user.userStatus === 'Active'"
+                          [class.status-suspended]="user.userStatus === 'Suspended'"
+                          [class.status-disabled]="user.userStatus === 'Disabled'"
+                          [class.status-retired]="user.userStatus === 'Terminated'"
+                          >{{ user.userStatus }}</span
+                        >
+                      </td>
+                      <td>
+                        <span
+                          class="status-badge"
+                          [class.status-active]="user.membershipStatus === 'Active'"
+                          [class.status-suspended]="user.membershipStatus === 'Suspended'"
+                          [class.status-disabled]="user.membershipStatus === 'Disabled'"
+                          >{{ user.membershipStatus }}</span
+                        >
+                      </td>
                       <td>{{ user.mfaEnabled ? 'Enabled' : 'Disabled' }}</td>
                       <td class="actions">
-                        <button type="button" class="secondary" (click)="editModalUser(user)">Edit</button>
-                        <button type="button" class="secondary" (click)="toggleModalMfa(user)">{{ user.mfaEnabled ? 'Disable MFA' : 'Enable MFA' }}</button>
+                        <button type="button" class="secondary" (click)="editModalUser(user)">
+                          Edit
+                        </button>
+                        <button type="button" class="secondary" (click)="toggleModalMfa(user)">
+                          {{ user.mfaEnabled ? 'Disable MFA' : 'Enable MFA' }}
+                        </button>
                       </td>
                     </tr>
                   } @empty {
-                    <tr><td colspan="8" class="muted">{{ i18n.t('common.noData') }}</td></tr>
+                    <tr>
+                      <td colspan="8" class="muted">{{ i18n.t('common.noData') }}</td>
+                    </tr>
                   }
                 </tbody>
               </table>
             </div>
             <div class="actions" style="justify-content: space-between; margin-top: 0.5rem">
               <div class="actions">
-                <button type="button" class="secondary" [disabled]="usersPage() <= 1" (click)="changeUsersPage(usersPage() - 1)">Previous</button>
+                <button
+                  type="button"
+                  class="secondary"
+                  [disabled]="usersPage() <= 1"
+                  (click)="changeUsersPage(usersPage() - 1)"
+                >
+                  Previous
+                </button>
                 <span class="muted">Page {{ usersPage() }}</span>
-                <button type="button" class="secondary" [disabled]="usersPage() * 20 >= usersTotal()" (click)="changeUsersPage(usersPage() + 1)">Next</button>
+                <button
+                  type="button"
+                  class="secondary"
+                  [disabled]="usersPage() * 20 >= usersTotal()"
+                  (click)="changeUsersPage(usersPage() + 1)"
+                >
+                  Next
+                </button>
               </div>
               @if (tenantDomains().length) {
                 <div class="muted">Domains: {{ domainsText() }}</div>
@@ -240,18 +464,34 @@ import { PlatformAdminService } from './proxy/api/platform-admin.service';
               <div class="card" style="background: var(--erp-surface-alt); margin-top: .75rem">
                 <h3>Edit user ? {{ euEmail }}</h3>
                 <form (ngSubmit)="saveModalUser()" class="form-grid">
-                  <label>Display name<input name="modalEuName" [(ngModel)]="euName" required /></label>
-                  <label>Email<input name="modalEuEmail" type="email" [(ngModel)]="euEmail" required /></label>
-                  <label>Phone<input name="modalEuPhone" type="tel" [(ngModel)]="euPhone" required /></label>
-                  <label>Employee ID<input name="modalEuEmployee" [(ngModel)]="euEmployee" /></label>
+                  <label
+                    >Display name<input name="modalEuName" [(ngModel)]="euName" required
+                  /></label>
+                  <label
+                    >Email<input name="modalEuEmail" type="email" [(ngModel)]="euEmail" required
+                  /></label>
+                  <label
+                    >Phone<input name="modalEuPhone" type="tel" [(ngModel)]="euPhone" required
+                  /></label>
+                  <label
+                    >Employee ID<input name="modalEuEmployee" [(ngModel)]="euEmployee"
+                  /></label>
                   <label>Preferred language<input name="modalEuLang" [(ngModel)]="euLang" /></label>
                   <div class="actions">
                     <button type="submit">Save user</button>
-                    <button type="button" class="secondary" (click)="editingUserId.set(null)">Cancel</button>
+                    <button type="button" class="secondary" (click)="editingUserId.set(null)">
+                      Cancel
+                    </button>
                   </div>
                 </form>
                 <form (ngSubmit)="resetModalPassword()" class="form-grid">
-                  <label>New password (reset)<input name="modalEuPassword" type="password" [(ngModel)]="euPassword" required /></label>
+                  <label
+                    >New password (reset)<input
+                      name="modalEuPassword"
+                      type="password"
+                      [(ngModel)]="euPassword"
+                      required
+                  /></label>
                   <div><button type="submit" class="secondary">Reset password</button></div>
                 </form>
               </div>
@@ -285,7 +525,12 @@ export class PlatformTenantsComponent implements OnInit {
   readonly tenantDomains = signal<any[]>([]);
   readonly usersTenant = signal<any>(null);
   readonly editingUserId = signal<string | null>(null);
-  euName = ''; euEmail = ''; euPhone = ''; euEmployee = ''; euLang = 'en'; euPassword = '';
+  euName = '';
+  euEmail = '';
+  euPhone = '';
+  euEmployee = '';
+  euLang = 'en';
+  euPassword = '';
   search = '';
   selectedTenantId = '';
   registerCode = '';
@@ -309,7 +554,11 @@ export class PlatformTenantsComponent implements OnInit {
     this.error.set('');
     try {
       const result: any = await firstValueFrom(
-        this.tenantsProxy.getPlatformTenants(this.page(), this.pageSize(), this.search || undefined),
+        this.tenantsProxy.getPlatformTenants(
+          this.page(),
+          this.pageSize(),
+          this.search || undefined,
+        ),
       );
       if (Array.isArray(result)) {
         this.tenants.set(result);
@@ -320,7 +569,8 @@ export class PlatformTenantsComponent implements OnInit {
         this.page.set(Number(result?.page ?? this.page()));
         this.pageSize.set(Number(result?.pageSize ?? this.pageSize()));
       }
-      if (!this.selectedTenantId && this.tenants().length) this.selectedTenantId = this.tenants()[0].id;
+      if (!this.selectedTenantId && this.tenants().length)
+        this.selectedTenantId = this.tenants()[0].id;
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : String(e));
     } finally {
@@ -351,7 +601,10 @@ export class PlatformTenantsComponent implements OnInit {
   }
 
   suggestedDomain(): string {
-    const code = (this.registerCode || 'tenant').trim().toLowerCase().replace(/[^a-z0-9-]/g, '-');
+    const code = (this.registerCode || 'tenant')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9-]/g, '-');
     return `${code || 'tenant'}.erp.radiowavehub.com`;
   }
 
@@ -360,7 +613,9 @@ export class PlatformTenantsComponent implements OnInit {
   }
 
   domainsText(): string {
-    return this.tenantDomains().map((d) => d.domain).join(', ');
+    return this.tenantDomains()
+      .map((d) => d.domain)
+      .join(', ');
   }
 
   openRegister(): void {
@@ -438,51 +693,86 @@ export class PlatformTenantsComponent implements OnInit {
 
   editModalUser(user: any): void {
     this.editingUserId.set(user.id);
-    this.euName = user.displayName || ''; this.euEmail = user.email || ''; this.euPhone = user.phoneNumber || '';
-    this.euEmployee = user.employeeId || ''; this.euLang = user.preferredLanguage || 'en'; this.euPassword = '';
+    this.euName = user.displayName || '';
+    this.euEmail = user.email || '';
+    this.euPhone = user.phoneNumber || '';
+    this.euEmployee = user.employeeId || '';
+    this.euLang = user.preferredLanguage || 'en';
+    this.euPassword = '';
   }
 
   private async reloadModalUsers(): Promise<void> {
     const tenant = this.usersTenant();
     if (!tenant) return;
-    const users = await firstValueFrom(this.tenantsProxy.getPlatformTenantsByIdUsers(tenant.id, this.usersPage(), 20));
+    const users = await firstValueFrom(
+      this.tenantsProxy.getPlatformTenantsByIdUsers(tenant.id, this.usersPage(), 20),
+    );
     this.applyUsersResult(users);
   }
 
   async saveModalUser(): Promise<void> {
-    const id = this.editingUserId(); const tenant = this.usersTenant();
+    const id = this.editingUserId();
+    const tenant = this.usersTenant();
     if (!id || !tenant) return;
-    this.error.set(''); this.message.set('');
+    this.error.set('');
+    this.message.set('');
     try {
-      await firstValueFrom(this.platformAdmin.updatePlatformUser(id, {
-        tenantId: tenant.id, displayName: this.euName, email: this.euEmail, phoneNumber: this.euPhone,
-        employeeId: this.euEmployee || null, preferredLanguage: this.euLang, status: null,
-      }));
+      await firstValueFrom(
+        this.platformAdmin.updatePlatformUser(id, {
+          tenantId: tenant.id,
+          displayName: this.euName,
+          email: this.euEmail,
+          phoneNumber: this.euPhone,
+          employeeId: this.euEmployee || null,
+          preferredLanguage: this.euLang,
+          status: null,
+        }),
+      );
       this.message.set(`User ${this.euEmail} updated`);
       this.editingUserId.set(null);
       await this.reloadModalUsers();
-    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
+    } catch (e) {
+      this.error.set(e instanceof Error ? e.message : String(e));
+    }
   }
 
   async resetModalPassword(): Promise<void> {
-    const id = this.editingUserId(); const tenant = this.usersTenant();
+    const id = this.editingUserId();
+    const tenant = this.usersTenant();
     if (!id || !tenant) return;
-    this.error.set(''); this.message.set('');
+    this.error.set('');
+    this.message.set('');
     try {
-      await firstValueFrom(this.platformAdmin.resetPlatformUserPassword(id, { tenantId: tenant.id, newPassword: this.euPassword }));
+      await firstValueFrom(
+        this.platformAdmin.resetPlatformUserPassword(id, {
+          tenantId: tenant.id,
+          newPassword: this.euPassword,
+        }),
+      );
       this.message.set(`Password reset for ${this.euEmail}`);
       this.euPassword = '';
-    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
+    } catch (e) {
+      this.error.set(e instanceof Error ? e.message : String(e));
+    }
   }
 
   async toggleModalMfa(user: any): Promise<void> {
-    const tenant = this.usersTenant(); if (!tenant) return;
-    this.error.set(''); this.message.set('');
+    const tenant = this.usersTenant();
+    if (!tenant) return;
+    this.error.set('');
+    this.message.set('');
     try {
-      await firstValueFrom(this.platformAdmin.setPlatformUserMfa(user.id, { tenantId: tenant.id, enabled: !user.mfaEnabled }));
+      await firstValueFrom(
+        this.platformAdmin.setPlatformUserMfa(user.id, {
+          tenantId: tenant.id,
+          enabled: !user.mfaEnabled,
+        }),
+      );
       this.message.set(`MFA ${!user.mfaEnabled ? 'enabled' : 'disabled'} for ${user.email}`);
       await this.reloadModalUsers();
-    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
+    } catch (e) {
+      this.error.set(e instanceof Error ? e.message : String(e));
+    }
   }
 
   private async run(action: () => Promise<unknown>, success: string): Promise<void> {
@@ -538,7 +828,9 @@ export class PlatformTenantsComponent implements OnInit {
     await this.run(
       () =>
         firstValueFrom(
-          this.tenantsProxy.postTenantsByIdDomains(this.selectedTenantId, { domain: this.domainName }),
+          this.tenantsProxy.postTenantsByIdDomains(this.selectedTenantId, {
+            domain: this.domainName,
+          }),
         ),
       'Domain added',
     );

@@ -71,6 +71,8 @@ export class SupportAccessService {
     );
 
   getPlatformSupportAccessGrants = (config?: Partial<Rest.Config>) =>
-    this.restService.request<any, any>({ method: 'GET', url: '/api/app/platform/support-access/grants' }, { apiName: this.apiName, ...config });
-
+    this.restService.request<any, any>(
+      { method: 'GET', url: '/api/app/platform/support-access/grants' },
+      { apiName: this.apiName, ...config },
+    );
 }

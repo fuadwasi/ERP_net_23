@@ -119,8 +119,17 @@ public sealed class AccountService
         var invitations = await _invitations.ListByTenantAsync(tenantId, ct);
         return invitations.OrderByDescending(i => i.CreatedAtUtc).Select(i => (object)new
         {
-            i.Id, i.Email, i.EmployeeId, i.RoleId, i.DataScope, i.OrgUnitId, i.Status,
-            i.ExpiresAtUtc, i.CreatedAtUtc, i.AcceptedAtUtc, isExpired = i.Status == "Pending" && i.ExpiresAtUtc <= _clock.UtcNow
+            i.Id,
+            i.Email,
+            i.EmployeeId,
+            i.RoleId,
+            i.DataScope,
+            i.OrgUnitId,
+            i.Status,
+            i.ExpiresAtUtc,
+            i.CreatedAtUtc,
+            i.AcceptedAtUtc,
+            isExpired = i.Status == "Pending" && i.ExpiresAtUtc <= _clock.UtcNow
         }).ToList();
     }
 
@@ -376,9 +385,17 @@ public sealed class AccountService
             var managerRel = string.IsNullOrWhiteSpace(employeeRef) ? null : reporting.Where(r => r.EmployeeReference == employeeRef && r.EffectiveFrom <= today && (!r.EffectiveTo.HasValue || r.EffectiveTo.Value >= today)).OrderBy(r => r.RelationshipType == "Primary" ? 0 : 1).FirstOrDefault();
             result.Add(new
             {
-                user.Id, user.Email, user.EmployeeId, user.PhoneNumber, user.DisplayName, UserStatus = user.Status,
-                MembershipId = m.Id, MembershipStatus = m.Status, EmployeeReference = employeeRef,
-                user.PreferredLanguage, user.MfaEnabled,
+                user.Id,
+                user.Email,
+                user.EmployeeId,
+                user.PhoneNumber,
+                user.DisplayName,
+                UserStatus = user.Status,
+                MembershipId = m.Id,
+                MembershipStatus = m.Status,
+                EmployeeReference = employeeRef,
+                user.PreferredLanguage,
+                user.MfaEnabled,
                 roleCodes,
                 roles = roleCodes,
                 organizationUnitId = unit?.Id,

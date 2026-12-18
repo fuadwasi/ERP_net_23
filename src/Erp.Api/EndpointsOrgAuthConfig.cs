@@ -263,9 +263,19 @@ public static class EndpointsOrgAuthConfig
                 var resolved = await svc.ResolveAsync(null, def.Key, null, null, null, ct);
                 result.Add(new
                 {
-                    def.Key, def.DisplayNameKey, def.DescriptionKey, def.DataType, def.DefaultValue,
-                    def.AllowedScopesCsv, def.IsOverridable, def.IsMandatoryMinimum, def.ValidationPattern,
-                    def.Sensitivity, resolved.Value, resolved.SourceScope, resolved.Version
+                    def.Key,
+                    def.DisplayNameKey,
+                    def.DescriptionKey,
+                    def.DataType,
+                    def.DefaultValue,
+                    def.AllowedScopesCsv,
+                    def.IsOverridable,
+                    def.IsMandatoryMinimum,
+                    def.ValidationPattern,
+                    def.Sensitivity,
+                    resolved.Value,
+                    resolved.SourceScope,
+                    resolved.Version
                 });
             }
             return Results.Ok(result);
@@ -291,9 +301,15 @@ public static class EndpointsOrgAuthConfig
             {
                 await svc.CreateDefinitionAsync(new ConfigurationDefinition
                 {
-                    Key = "UI:Theme", DisplayNameKey = "config.ui.theme", DescriptionKey = "config.ui.theme",
-                    DataType = "string", DefaultValue = "warm", AllowedScopesCsv = "Platform", IsOverridable = false,
-                    IsMandatoryMinimum = false, Sensitivity = "Public"
+                    Key = "UI:Theme",
+                    DisplayNameKey = "config.ui.theme",
+                    DescriptionKey = "config.ui.theme",
+                    DataType = "string",
+                    DefaultValue = "warm",
+                    AllowedScopesCsv = "Platform",
+                    IsOverridable = false,
+                    IsMandatoryMinimum = false,
+                    Sensitivity = "Public"
                 }, tc.UserId, ct);
             }
             await svc.SetValueAsync(null, "UI:Theme", "Platform", string.Empty, theme, null, tc.UserId, ct);

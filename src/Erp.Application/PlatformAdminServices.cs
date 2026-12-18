@@ -302,8 +302,17 @@ public sealed class LocalizationAdminService
             var next = (list.Where(r => r.ResourceKey == key).Max(r => (int?)r.Version) ?? 0) + 1;
             resource = new LocalizationResource
             {
-                TenantId = tenantId, Module = module, ResourceKey = key.Trim(), Locale = pack.Code, Version = next, Text = text ?? string.Empty,
-                Status = "Published", PublishedAtUtc = _clock.UtcNow, UpdatedByUserId = actorUserId, CreatedAtUtc = _clock.UtcNow, UpdatedAtUtc = _clock.UtcNow
+                TenantId = tenantId,
+                Module = module,
+                ResourceKey = key.Trim(),
+                Locale = pack.Code,
+                Version = next,
+                Text = text ?? string.Empty,
+                Status = "Published",
+                PublishedAtUtc = _clock.UtcNow,
+                UpdatedByUserId = actorUserId,
+                CreatedAtUtc = _clock.UtcNow,
+                UpdatedAtUtc = _clock.UtcNow
             };
             await _resources.AddAsync(resource, ct);
         }

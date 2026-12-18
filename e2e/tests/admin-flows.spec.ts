@@ -72,7 +72,9 @@ test("ABP Angular core initializes from ABP compatibility endpoints", async ({
   await page.goto("/login");
   await expect(page.getByLabel("Email")).toBeVisible();
   await expect
-    .poll(() => abpRequests.some((r) => r.includes("application-configuration")))
+    .poll(() =>
+      abpRequests.some((r) => r.includes("application-configuration")),
+    )
     .toBeTruthy();
   await expect
     .poll(() => abpRequests.some((r) => r.includes("application-localization")))

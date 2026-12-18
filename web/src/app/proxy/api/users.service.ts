@@ -118,5 +118,4 @@ export class UsersService {
       { method: 'POST', url: `/api/app/invitations/${id}/cancel` },
       { apiName: this.apiName, ...config },
     );
-
 }

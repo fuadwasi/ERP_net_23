@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable } from '@angular/core';
 
 export interface ErpTheme {
   id: string;
@@ -7,12 +7,36 @@ export interface ErpTheme {
 }
 
 export const ERP_THEMES: ErpTheme[] = [
-  { id: 'warm', label: 'Warm Amber', swatches: ['#200F05', '#9F4E0A', '#E97108', '#5B310B', '#FDBD5B'] },
-  { id: 'indigo', label: 'Indigo', swatches: ['#122056', '#5B65DC', '#EEEFFD', '#FAFAFD', '#FFFFFF'] },
-  { id: 'ocean', label: 'Ocean', swatches: ['#003049', '#D62828', '#F77F00', '#FCBF49', '#EAE2B7'] },
-  { id: 'crimson', label: 'Crimson Slate', swatches: ['#0B090A', '#161A1D', '#BA181B', '#E5383B', '#F5F3F4'] },
-  { id: 'mustard', label: 'Mustard Blue', swatches: ['#083D77', '#EE964B', '#F4D35E', '#EBEBD3', '#FFFFFF'] },
-  { id: 'teal', label: 'Teal Mist', swatches: ['#134074', '#13315C', '#0B2545', '#8DA9C4', '#EEF4ED'] },
+  {
+    id: 'warm',
+    label: 'Warm Amber',
+    swatches: ['#200F05', '#9F4E0A', '#E97108', '#5B310B', '#FDBD5B'],
+  },
+  {
+    id: 'indigo',
+    label: 'Indigo',
+    swatches: ['#122056', '#5B65DC', '#EEEFFD', '#FAFAFD', '#FFFFFF'],
+  },
+  {
+    id: 'ocean',
+    label: 'Ocean',
+    swatches: ['#003049', '#D62828', '#F77F00', '#FCBF49', '#EAE2B7'],
+  },
+  {
+    id: 'crimson',
+    label: 'Crimson Slate',
+    swatches: ['#0B090A', '#161A1D', '#BA181B', '#E5383B', '#F5F3F4'],
+  },
+  {
+    id: 'mustard',
+    label: 'Mustard Blue',
+    swatches: ['#083D77', '#EE964B', '#F4D35E', '#EBEBD3', '#FFFFFF'],
+  },
+  {
+    id: 'teal',
+    label: 'Teal Mist',
+    swatches: ['#134074', '#13315C', '#0B2545', '#8DA9C4', '#EEF4ED'],
+  },
 ];
 
 @Injectable({ providedIn: 'root' })
@@ -21,7 +45,8 @@ export class ThemeService {
   current = 'warm';
 
   constructor() {
-    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(this.storageKey) : null;
+    const saved =
+      typeof localStorage !== 'undefined' ? localStorage.getItem(this.storageKey) : null;
     this.apply(saved && ERP_THEMES.some((t) => t.id === saved) ? saved : 'warm');
   }
 

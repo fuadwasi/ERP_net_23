@@ -22,13 +22,31 @@ public static class EndpointsCore
 
     private static object SafeTenant(Tenant t, int userCount = 0) => new
     {
-        t.Id, t.Code, t.Name, t.LegalName, t.Status, t.Country, t.Currency, t.TimeZone,
-        t.DefaultLanguage, t.SupportedLanguages, t.PlanCode, t.MaxUsers, t.CreatedAtUtc, userCount
+        t.Id,
+        t.Code,
+        t.Name,
+        t.LegalName,
+        t.Status,
+        t.Country,
+        t.Currency,
+        t.TimeZone,
+        t.DefaultLanguage,
+        t.SupportedLanguages,
+        t.PlanCode,
+        t.MaxUsers,
+        t.CreatedAtUtc,
+        userCount
     };
 
     private static object SafePlan(Plan p) => new
     {
-        p.Id, p.Code, p.Name, p.MaxUsers, p.FeaturesJson, p.IsActive, p.CreatedAtUtc
+        p.Id,
+        p.Code,
+        p.Name,
+        p.MaxUsers,
+        p.FeaturesJson,
+        p.IsActive,
+        p.CreatedAtUtc
     };
 
     public static void MapCore(this WebApplication app)
