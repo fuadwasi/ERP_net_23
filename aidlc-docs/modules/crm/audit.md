@@ -36,3 +36,9 @@ Append-only log of CRM module stages, decisions, verification evidence, approval
 - `bmad-review` record `reviews/bmad-review-stories.md`.
 - `agy` cycle: `20261219-stories.md` (FAIL AGY-CRM-017..025), `20261219-stories-reverify.md` (FAIL 026..030), `20261219-stories-final.md` (FAIL minors 031/032), `20261219-stories-final2.md` (FAIL issue-log minors 033/034), `20261219-stories-final3.md` (all 7 story/QA artifacts pass; remaining issue-log metadata minors 035/036 explicitly PO-accepted Minor with rationale per AMD-05 gate rule; no Blocking/Major findings).
 - Story/QA gate approved 2026-12-19 under Product Owner standing directive; no CRM application code/migration exists yet.
+
+## 2026-12-19 - Workflow Planning Gate Approval
+
+- `inception/plans/execution-plan.md` completed with P0-P9 phases, units/waves U-CRM-01..07, full test/deploy/bulk-data/AMD-01..05/hygiene workstreams, Mermaid+text fallback and full `agy` evidence paths.
+- `bmad-review-execution-plan.md` complete. `agy` execution-plan content verified PASS in `reviews/agy/20261219-workflow-planning-final2.md`; AGY-CRM-037..043 resolved, AGY-CRM-044..048 metadata/citation items corrected; remaining citation-notation minor explicitly PO-accepted with rationale (issue-log metadata only; no plan content defect per final2 verification).
+- Workflow Planning gate approved 2026-12-19 under Product Owner standing directive; next Application Design.
