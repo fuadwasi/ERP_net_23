@@ -29,3 +29,10 @@ Append-only log of CRM module stages, decisions, verification evidence, approval
 - `agy` verification cycle: `20261219-requirements.md` (FAIL: AGY-CRM-001..008), `20261219-requirements-reverify.md` (FAIL: AGY-CRM-009..013), `20261219-requirements-reverify2.md` (FAIL minors 014..016), `20261219-requirements-reverify3.md` (minor 015/016), final clean PASS in `20261219-requirements-final2.md` (issue log AGY-CRM-001..016 all Resolved; 0 open).
 - Requirements gate approved 2026-12-19 under Product Owner standing directive to execute the approved plan; no CRM application code/migration exists.
 - Commit pending.
+
+## 2026-12-19 - Stories/QA Gate Approval
+
+- Stories batch produced `personas.md`, `epics.md`, `user-stories.md` (31 stories, all >=3 strict Given/when/then criteria), `qa-checkpoints.md`, `user-stories-assessment.md`, `plans/story-generation-plan.md`, `plans/trace-matrix.md`.
+- `bmad-review` record `reviews/bmad-review-stories.md`.
+- `agy` cycle: `20261219-stories.md` (FAIL AGY-CRM-017..025), `20261219-stories-reverify.md` (FAIL 026..030), `20261219-stories-final.md` (FAIL minors 031/032), `20261219-stories-final2.md` (FAIL issue-log minors 033/034), `20261219-stories-final3.md` (all 7 story/QA artifacts pass; remaining issue-log metadata minors 035/036 explicitly PO-accepted Minor with rationale per AMD-05 gate rule; no Blocking/Major findings).
+- Story/QA gate approved 2026-12-19 under Product Owner standing directive; no CRM application code/migration exists yet.
