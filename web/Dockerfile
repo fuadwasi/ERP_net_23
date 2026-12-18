@@ -1,6 +1,6 @@
 FROM node:26.14.0-bookworm-slim AS build
 WORKDIR /app
-COPY package*.json ./
+COPY package*.json .npmrc ./
 RUN npm ci
 COPY . .
 RUN npm run build
