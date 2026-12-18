@@ -1324,7 +1324,7 @@ export class AdminSectionComponent implements OnInit {
         case 'users': {
           const [usersResult, roles, units, positions, invitations] = await Promise.all([
             firstValueFrom(this.usersProxy.getUsers(this.usersPage(), this.usersPageSize, this.usersSearch || undefined, this.usersStatusFilter || undefined, this.usersRoleFilter || undefined, this.usersOrgUnitFilter || undefined, this.usersSortBy || undefined, this.usersSortDir || undefined)),
-            firstValueFrom(this.authorizationProxy.getRoles()),
+            firstValueFrom(this.authorizationProxy.getRoles()).catch(() => []),
             firstValueFrom(this.organizationProxy.getOrgUnits()).catch(() => []),
             firstValueFrom(this.organizationProxy.getOrgPositions()).catch(() => []),
             firstValueFrom(this.usersProxy.getInvitations()).catch(() => []),

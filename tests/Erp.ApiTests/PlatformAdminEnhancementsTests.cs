@@ -73,7 +73,7 @@ public class PlatformAdminEnhancementsTests
         var tenants = await _fx.GetJsonAsync("/api/app/platform/tenants", platform);
         var demo = tenants.EnumerateArray().First(t => t.GetProperty("code").GetString() == "DEMO");
         var tenantId = demo.GetProperty("id").GetString()!;
-        var users = await _fx.GetJsonAsync($"/api/app/platform/tenants/{tenantId}/users?page=1&pageSize=20", platform);
+        var users = await _fx.GetJsonAsync($"/api/app/platform/tenants/{tenantId}/users?page=1&pageSize=20&search=demo%40erp.local", platform);
         Assert.True(users.GetProperty("totalCount").GetInt32() >= 1);
         Assert.Contains(users.GetProperty("items").EnumerateArray(), u => u.GetProperty("email").GetString() == "demo@erp.local");
         var domains = await _fx.GetJsonAsync($"/api/app/platform/tenants/{tenantId}/domains", platform);
@@ -106,6 +106,41 @@ public class PlatformAdminEnhancementsTests
         await _fx.PostJsonAsync($"/api/app/modules/{moduleId}/global-enable", new { }, platform);
         var enabled = await _fx.GetJsonAsync($"/api/app/modules/{moduleId}/enabled", demo);
         Assert.True(enabled.GetProperty("enabled").GetBoolean());
+    }
+
+    [Fact]
+    public async Task PlatformPlanUserLimit_WhenInvitingBeyondMaxUsers_RejectsCleanly()
+    {
+        var platform = await _fx.GetPlatformTokenAsync();
+        var planCode = "LIMIT" + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        await _fx.PostJsonAsync("/api/app/platform/plans", new
+        {
+            code = planCode,
+            name = "Limit Test Plan",
+            maxUsers = 2,
+            featuresJson = "[\"module:core.identity\"]",
+            isActive = true
+        }, platform);
+
+        var (tenantId, _, ownerToken) = await _fx.ProvisionTenantAsync("LIM", planCode);
+        var roles = await _fx.GetJsonAsync("/api/app/roles", ownerToken);
+        var roleId = roles.EnumerateArray().First(r => r.GetProperty("code").GetString() == "Employee").GetProperty("id").GetString()!;
+
+        // Owner occupies one seat; the first invitation consumes the second seat.
+        var firstEmail = $"limit-first-{Guid.NewGuid():N}@example.test";
+        var first = await _fx.SendAsync(HttpMethod.Post, "/api/app/invitations", new { email = firstEmail, roleId, dataScope = "Own" }, ownerToken);
+        Assert.True(first.IsSuccessStatusCode, $"First invitation within MaxUsers failed: {first.StatusCode} {await first.Content.ReadAsStringAsync()}");
+
+        // The next invitation must be rejected cleanly with the stable plan-limit error code.
+        var secondEmail = $"limit-second-{Guid.NewGuid():N}@example.test";
+        var second = await _fx.SendAsync(HttpMethod.Post, "/api/app/invitations", new { email = secondEmail, roleId, dataScope = "Own" }, ownerToken);
+        Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
+        var body = await second.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("PLAN_USER_LIMIT_EXCEEDED", body.GetProperty("code").GetString());
+
+        var usage = await _fx.GetJsonAsync($"/api/app/platform/tenants/{tenantId}/usage", platform);
+        Assert.Equal(2, usage.GetProperty("maxUsers").GetInt32());
+        Assert.Equal(2, usage.GetProperty("currentUsers").GetInt32());
     }
 
     [Fact]

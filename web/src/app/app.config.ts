@@ -7,8 +7,9 @@ import {
   provideAbpCore,
   withOptions,
 } from '@abp/ng.core';
-import { provideAbpThemeShared } from '@abp/ng.theme.shared';
+import { HTTP_ERROR_HANDLER, provideAbpThemeShared } from '@abp/ng.theme.shared';
 import { provideThemeBasicConfig } from '@abp/ng.theme.basic';
+import { EMPTY } from 'rxjs';
 import { routes } from './app.routes';
 import { ERP_ROUTE_PROVIDER } from './erp-route.provider';
 import { ERP_NAV_ITEMS_PROVIDER } from './erp-header-controls.component';
@@ -30,6 +31,10 @@ export const appConfig: ApplicationConfig = {
       }),
     ),
     provideAbpThemeShared(),
+    // ERP screens display errors inline and map them through ApiError; suppress
+    // ABP's global error screen/confirmation overlay so validation errors never
+    // block the user from correcting and resubmitting a form.
+    { provide: HTTP_ERROR_HANDLER, useValue: () => EMPTY },
     provideThemeBasicConfig(),
     ERP_ROUTE_PROVIDER,
     ERP_NAV_ITEMS_PROVIDER,

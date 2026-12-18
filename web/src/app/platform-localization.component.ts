@@ -11,7 +11,7 @@ import { PlatformAdminService } from './proxy/api/platform-admin.service';
   template: `
     <div class="page-content platform-wide">
       <header class="section-head">
-        <h1>Localization</h1>
+        <h1>{{ i18n.t('nav.platformLocalization') }}</h1>
         <button type="button" class="secondary" (click)="load()">{{ i18n.t('common.refresh') }}</button>
       </header>
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }

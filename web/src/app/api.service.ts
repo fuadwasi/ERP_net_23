@@ -136,7 +136,16 @@ export class ApiService {
     let result = await this.login(email, password, mfaCode, rememberMe);
     if (!result.tenantId) {
       const memberships = await this.memberships();
-      if (memberships.length > 0) result = await this.selectTenant(memberships[0].tenantId);
+      if (memberships.length > 0) {
+        result = await this.selectTenant(memberships[0].tenantId);
+      } else if (!result.user?.isPlatformAdmin) {
+        await this.logout();
+        throw new ApiError(
+          'NO_ACTIVE_TENANT',
+          403,
+          'No active tenant membership was found. The tenant may be suspended.',
+        );
+      }
     }
     return result;
   }

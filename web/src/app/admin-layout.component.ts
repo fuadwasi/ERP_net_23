@@ -33,6 +33,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'nav.entitlements', path: '/entitlements', permission: 'entitlements.manage' },
   { key: 'nav.bulk', path: '/bulk', permission: 'imports.manage' },
   { key: 'nav.auditGov', path: '/audit', permission: 'audit.read' },
+  { key: 'nav.eventLogs', path: '/event-logs', permission: 'audit.read' },
   { key: 'nav.support', path: '/support-access', permission: 'support.access.manage' },
   { key: 'nav.notifications', path: '/notifications' },
   { key: 'nav.modules', path: '/modules', permission: 'modules.manage' },
@@ -95,8 +96,13 @@ const NAV_ITEMS: NavItem[] = [
           </button>
           <a routerLink="/dashboard" class="erp-mobile-brand">{{ i18n.t('app.title') }}</a>
           <form (ngSubmit)="globalSearch()" class="erp-global-search" role="search">
-            <input name="globalSearch" [(ngModel)]="globalSearchQuery" placeholder="Search..." aria-label="Global search" />
-            <button type="submit" class="secondary">Search</button>
+            <input
+              name="globalSearch"
+              [(ngModel)]="globalSearchQuery"
+              [placeholder]="i18n.t('header.searchPlaceholder')"
+              [attr.aria-label]="i18n.t('header.globalSearch')"
+            />
+            <button type="submit" class="secondary">{{ i18n.t('common.search') }}</button>
           </form>
           <div class="erp-topbar-actions">
             <app-erp-header-controls />
@@ -346,12 +352,28 @@ const NAV_ITEMS: NavItem[] = [
         }
       }
 
+      @media (max-width: 720px) {
+        .erp-topbar {
+          flex-wrap: wrap;
+          row-gap: 0.45rem;
+        }
+        .erp-global-search {
+          order: 5;
+          flex: 1 1 100%;
+          margin-left: 0;
+        }
+        .erp-global-search input {
+          min-width: 0;
+          flex: 1 1 auto;
+        }
+        .erp-topbar-actions {
+          flex: 1 1 auto;
+        }
+      }
+
       @media (max-width: 560px) {
         .erp-mobile-brand {
           display: none;
-        }
-        .erp-topbar {
-          flex-wrap: nowrap;
         }
       }
     `,

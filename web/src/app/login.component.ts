@@ -163,6 +163,9 @@ export class LoginComponent {
   }
 
   private errorMessage(error: unknown): string {
+    if (error instanceof ApiError && error.code === 'NO_ACTIVE_TENANT') {
+      return this.i18n.t('auth.noActiveTenant');
+    }
     const raw = error instanceof Error ? error.message : '';
     const localized = raw.replace(/^[A-Z_]+:\s*/, '');
     return localized && localized !== raw ? localized : this.i18n.t('auth.invalid');

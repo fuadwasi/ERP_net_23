@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiService, MembershipInfo } from './api.service';
 import { I18nService } from './i18n.service';
@@ -13,6 +13,7 @@ import { UsersService } from './proxy/api/users.service';
 
 @Component({
   selector: 'app-dashboard',
+  imports: [RouterLink],
   template: `
     <div class="page-content">
       <h1>{{ i18n.t('dashboard.summary') }}</h1>
@@ -20,22 +21,25 @@ import { UsersService } from './proxy/api/users.service';
         <p class="error" role="alert">{{ error() }}</p>
       }
       <section class="summary-grid" aria-label="summary">
-        <article class="card">
+        <a class="card card-link" routerLink="/company-profile">
           <h2>{{ i18n.t('dashboard.tenant') }}</h2>
-          <p class="big">{{ usage()?.tenantCode ?? api.tenantId() ?? '—' }}</p>
-          <p class="muted">{{ i18n.t('dashboard.plan') }}: {{ usage()?.plan ?? '—' }}</p>
-        </article>
-        <article class="card">
+          <p class="big">{{ usage()?.tenantCode ?? api.tenantId() ?? '-' }}</p>
+          <p class="muted">{{ i18n.t('dashboard.plan') }}: {{ usage()?.plan ?? '-' }}</p>
+          <span class="card-link-hint">{{ i18n.t('dashboard.viewAll') }} &rarr;</span>
+        </a>
+        <a class="card card-link" routerLink="/configuration">
           <h2>{{ i18n.t('dashboard.currency') }} / {{ i18n.t('dashboard.timezone') }}</h2>
           <p class="big">{{ formattedCurrency() }} ({{ usage()?.currency ?? 'BDT' }})</p>
           <p class="muted">{{ usage()?.timeZone ?? 'Asia/Dhaka' }}</p>
-        </article>
-        <article class="card">
+          <span class="card-link-hint">{{ i18n.t('dashboard.viewAll') }} &rarr;</span>
+        </a>
+        <a class="card card-link" routerLink="/localization">
           <h2>{{ i18n.t('dashboard.language') }}</h2>
           <p class="big">{{ usage()?.defaultLanguage ?? 'bn-BD' }}</p>
           <p class="muted">{{ usage()?.supportedLanguages ?? 'bn-BD,en' }}</p>
-        </article>
-        <article class="card" id="localization">
+          <span class="card-link-hint">{{ i18n.t('dashboard.viewAll') }} &rarr;</span>
+        </a>
+        <a class="card card-link" id="localization" routerLink="/localization">
           <h2>{{ i18n.t('dashboard.localizationComplete') }}</h2>
           <p class="big">
             {{
@@ -44,37 +48,42 @@ import { UsersService } from './proxy/api/users.service';
                 : i18n.t('dashboard.localizationIncomplete')
             }}
           </p>
-        </article>
+          <span class="card-link-hint">{{ i18n.t('dashboard.viewAll') }} &rarr;</span>
+        </a>
       </section>
       <section class="panel-grid">
-        <article class="card" id="users">
+        <a class="card card-link" id="users" routerLink="/users">
           <h2>{{ i18n.t('nav.users') }}</h2>
           <p class="big">{{ userCount() }}</p>
           @if (userCount() === 0) {
             <p class="muted">{{ i18n.t('dashboard.noData') }}</p>
           }
-        </article>
-        <article class="card" id="organization">
+          <span class="card-link-hint">{{ i18n.t('dashboard.viewAll') }} &rarr;</span>
+        </a>
+        <a class="card card-link" id="organization" routerLink="/organization">
           <h2>{{ i18n.t('dashboard.orgUnits') }}</h2>
           <p class="big">{{ orgUnits().length }}</p>
           @for (u of orgUnits().slice(0, 5); track u.id) {
             <p class="muted">{{ u.name }} ({{ u.code }})</p>
           }
-        </article>
-        <article class="card" id="email-queue">
+          <span class="card-link-hint">{{ i18n.t('dashboard.viewAll') }} &rarr;</span>
+        </a>
+        <a class="card card-link" id="email-queue" routerLink="/email-queue">
           <h2>{{ i18n.t('dashboard.queue') }}</h2>
           <p class="big">{{ queue().length }}</p>
           @for (m of queue().slice(0, 5); track m.id) {
-            <p class="muted">{{ m.subject }} — {{ m.status }}</p>
+            <p class="muted">{{ m.subject }} - {{ m.status }}</p>
           }
-        </article>
-        <article class="card" id="legal">
+          <span class="card-link-hint">{{ i18n.t('dashboard.viewAll') }} &rarr;</span>
+        </a>
+        <a class="card card-link" id="legal" routerLink="/legal">
           <h2>{{ i18n.t('dashboard.legalRules') }}</h2>
           <p class="big">{{ legalRules().length }}</p>
           @for (r of legalRules().slice(0, 5); track r.id) {
-            <p class="muted">{{ r.name }} — {{ r.jurisdiction }}</p>
+            <p class="muted">{{ r.name }} - {{ r.jurisdiction }}</p>
           }
-        </article>
+          <span class="card-link-hint">{{ i18n.t('dashboard.viewAll') }} &rarr;</span>
+        </a>
       </section>
       <p class="muted" id="tenant-memberships">
         {{ memberships().length }} {{ i18n.t('dashboard.memberships') }}

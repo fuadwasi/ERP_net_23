@@ -203,14 +203,14 @@ public sealed class ApiTestFixture : WebApplicationFactory<Program>
         throw new TimeoutException($"Captured email for {recipient} after {sinceUtc:o} not found.");
     }
 
-    public async Task<(string TenantId, string OwnerEmail, string Token)> ProvisionTenantAsync(string codePrefix)
+    public async Task<(string TenantId, string OwnerEmail, string Token)> ProvisionTenantAsync(string codePrefix, string planCode = "Standard")
     {
         var platform = await GetPlatformTokenAsync();
         var code = codePrefix + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
         var email = $"owner-{code.ToLowerInvariant()}@example.test";
         var created = await PostJsonAsync("/api/app/tenants", new { code, name = code + " Ltd", legalName = code + " Limited" }, platform);
         var tenantId = created.GetProperty("id").GetString()!;
-        await PostJsonAsync($"/api/app/tenants/{tenantId}/provision", new { planCode = "Standard", ownerEmail = email, ownerName = "Owner " + code }, platform);
+        await PostJsonAsync($"/api/app/tenants/{tenantId}/provision", new { planCode, ownerEmail = email, ownerName = "Owner " + code }, platform);
         var captured = await WaitForCapturedAsync(email);
         var token = ExtractToken(captured.Text);
         var accept = await SendAsync(HttpMethod.Post, "/api/app/invitations/accept", new { token, displayName = "Owner " + code, password = "OwnerPass!2026" });

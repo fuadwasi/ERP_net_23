@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, provideAppInitializer, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { NavItemsService } from '@abp/ng.theme.shared';
 import { firstValueFrom } from 'rxjs';
 import { ApiService, MembershipInfo } from './api.service';
@@ -9,7 +9,7 @@ import { AuthService as AbpAuthService } from './proxy/api/auth.service';
 
 @Component({
   selector: 'app-erp-header-controls',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   template: `
     <div class="erp-header-controls">
       <span class="erp-welcome">
@@ -28,6 +28,23 @@ import { AuthService as AbpAuthService } from './proxy/api/auth.service';
             <option [value]="m.tenantId">{{ m.tenantName }} ({{ m.tenantCode }})</option>
           }
         </select>
+      }
+      @if (api.tenantId()) {
+        <a
+          class="erp-notification-link"
+          routerLink="/notifications"
+          [attr.aria-label]="
+            unreadCount() > 0
+              ? i18n.t('header.notifications') + ' (' + unreadCount() + ')'
+              : i18n.t('header.notifications')
+          "
+        >
+          <span class="erp-bell" aria-hidden="true">&#128276;</span>
+          <span class="erp-notification-text">{{ i18n.t('header.notifications') }}</span>
+          @if (unreadCount() > 0) {
+            <span class="erp-notification-badge">{{ unreadCount() }}</span>
+          }
+        </a>
       }
       <button type="button" class="secondary" (click)="i18n.toggle()">
         {{ i18n.t('common.languageSwitch') }}
@@ -78,16 +95,48 @@ import { AuthService as AbpAuthService } from './proxy/api/auth.service';
         font-size: 0.85rem;
         white-space: nowrap;
       }
+      .erp-notification-link {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.42rem 0.65rem;
+        border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+        border-radius: 8px;
+        color: inherit;
+        text-decoration: none;
+        font-size: 0.85rem;
+        white-space: nowrap;
+      }
+      .erp-notification-link:hover,
+      .erp-notification-link:focus-visible {
+        background: color-mix(in srgb, currentColor 12%, transparent);
+      }
+      .erp-notification-badge {
+        min-width: 1.25rem;
+        height: 1.25rem;
+        padding: 0 0.3rem;
+        border-radius: 999px;
+        display: inline-grid;
+        place-items: center;
+        background: var(--erp-accent);
+        color: var(--erp-sidebar);
+        font-size: 0.72rem;
+        font-weight: 800;
+        line-height: 1;
+      }
       @media (max-width: 720px) {
         .erp-header-controls {
           gap: 0.35rem;
           flex-wrap: nowrap;
         }
         .erp-header-controls .erp-welcome,
-        .erp-header-controls .inline-label {
+        .erp-header-controls .inline-label,
+        .erp-notification-text {
           display: none;
         }
-        .erp-header-controls button {
+        .erp-header-controls button,
+        .erp-notification-link {
           padding: 0.4rem 0.55rem;
           font-size: 0.8rem;
         }
@@ -101,13 +150,31 @@ export class ErpHeaderControlsComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly authProxy = inject(AbpAuthService);
   readonly memberships = signal<MembershipInfo[]>([]);
+  readonly unreadCount = signal(0);
 
   async ngOnInit(): Promise<void> {
+    await Promise.all([this.loadMemberships(), this.loadUnreadNotifications()]);
+  }
+
+  private async loadMemberships(): Promise<void> {
     try {
       const memberships = await firstValueFrom(this.authProxy.getAuthMemberships());
       this.memberships.set(Array.isArray(memberships) ? (memberships as MembershipInfo[]) : []);
     } catch {
       this.memberships.set([]);
+    }
+  }
+
+  private async loadUnreadNotifications(): Promise<void> {
+    if (!this.api.tenantId()) return;
+    try {
+      const result = await this.api.get<any>('/notifications');
+      const items = Array.isArray(result) ? result : (result?.items ?? []);
+      this.unreadCount.set(
+        items.filter((n: any) => String(n?.status ?? '').toLowerCase() === 'unread').length,
+      );
+    } catch {
+      this.unreadCount.set(0);
     }
   }
 
