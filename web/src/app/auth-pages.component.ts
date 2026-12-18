@@ -84,6 +84,8 @@ export class RecoveryComponent {
           <input id="inviteToken" name="inviteToken" [(ngModel)]="token" required />
           <label for="inviteName">Display name</label>
           <input id="inviteName" name="inviteName" [(ngModel)]="displayName" />
+          <label for="invitePhone">Phone number</label>
+          <input id="invitePhone" name="invitePhone" type="tel" [(ngModel)]="phoneNumber" required />
           <label for="invitePassword">{{ i18n.t('common.password') }}</label>
           <input id="invitePassword" name="invitePassword" type="password" [(ngModel)]="password" required />
           <label for="inviteLocale">Locale</label>
@@ -107,6 +109,7 @@ export class InvitationAcceptComponent {
   token = '';
   displayName = '';
   password = '';
+  phoneNumber = '';
   preferredLanguage = 'en';
 
   async accept(): Promise<void> {
@@ -117,6 +120,7 @@ export class InvitationAcceptComponent {
           token: this.token,
           displayName: this.displayName,
           password: this.password,
+          phoneNumber: this.phoneNumber,
           preferredLanguage: this.preferredLanguage,
         }),
       );

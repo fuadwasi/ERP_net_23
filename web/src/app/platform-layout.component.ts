@@ -20,6 +20,8 @@ const PLATFORM_NAV_ITEMS: PlatformNavItem[] = [
   { key: 'nav.platformMonitoring', path: '/platform/monitoring' },
   { key: 'nav.platformAudit', path: '/platform/audit' },
   { key: 'nav.platformModules', path: '/platform/modules' },
+  { key: 'Localization', path: '/platform/localization' },
+  { key: 'Event Logs', path: '/platform/event-logs' },
 ];
 
 @Component({

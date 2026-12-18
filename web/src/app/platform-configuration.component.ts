@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { I18nService } from './i18n.service';
 import { ConfigurationService } from './proxy/api/configuration.service';
+import { PlatformAdminService } from './proxy/api/platform-admin.service';
 import { ERP_THEMES, ThemeService } from './theme.service';
 
 @Component({
@@ -20,6 +21,25 @@ import { ERP_THEMES, ThemeService } from './theme.service';
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
       @if (message()) { <p class="success" role="status">{{ message() }}</p> }
       @if (loading()) { <p class="muted">{{ i18n.t('common.loading') }}</p> }
+
+      <section class="card">
+        <h2>Platform admin MFA login codes</h2>
+        <p class="muted">These testing/login MFA codes are stored hashed. At least one active code must remain; removing codes is blocked when only one remains.</p>
+        <form (ngSubmit)="addMfaCode()" class="form-grid">
+          <label>6-digit code<input name="newMfaCode" [(ngModel)]="newMfaCode" inputmode="numeric" maxlength="6" required /></label>
+          <label>Label<input name="newMfaLabel" [(ngModel)]="newMfaLabel" placeholder="e.g. On-call test code" /></label>
+          <div><button type="submit">Add MFA code</button></div>
+        </form>
+        <div class="table-wrap">
+          <table><thead><tr><th>Label</th><th>Created (UTC)</th><th>Actions</th></tr></thead>
+            <tbody>
+              @for (c of mfaCodes(); track c.id) {
+                <tr><td>{{ c.label }}</td><td>{{ c.createdAtUtc }}</td><td><button type="button" class="danger" (click)="removeMfaCode(c)">Remove</button></td></tr>
+              } @empty { <tr><td colspan="3" class="muted">{{ i18n.t('common.noData') }}</td></tr> }
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       <section class="card">
         <h2>UI theme</h2>
@@ -47,8 +67,8 @@ import { ERP_THEMES, ThemeService } from './theme.service';
               @for (row of rows(); track row.key) {
                 <tr [class.modified-row]="isModified(row)">
                   <td>
-                    <strong>{{ row.key }}</strong>
-                    <div class="tenant-cell-sub">{{ row.descriptionKey || row.displayNameKey }}</div>
+                    <strong>{{ friendlyName(row) }}</strong>
+                    <div class="tenant-cell-sub">{{ friendlyDescription(row) }} <code style="font-size:.7rem">{{ row.key }}</code></div>
                   </td>
                   <td>{{ row.dataType }}</td>
                   <td>{{ row.defaultValue }}</td>
@@ -81,17 +101,69 @@ export class PlatformConfigurationComponent implements OnInit {
   readonly i18n = inject(I18nService);
   private readonly configurationProxy = inject(ConfigurationService);
   private readonly themeService = inject(ThemeService);
+  private readonly platformAdmin = inject(PlatformAdminService);
   readonly themes = ERP_THEMES;
   readonly loading = signal(false);
   readonly error = signal('');
   readonly message = signal('');
   readonly rows = signal<any[]>([]);
   readonly selectedTheme = signal(this.themeService.current);
+  readonly mfaCodes = signal<any[]>([]);
+  newMfaCode = '';
+  newMfaLabel = '';
+  private readonly friendlyLabels: Record<string, [string, string]> = {
+    'Security:MinimumPasswordLength': ['Minimum password length', 'Minimum allowed password length enforced for all users.'],
+    'Localization:DefaultLanguage': ['Default language', 'Default UI/email language when no user or tenant preference exists.'],
+    'Pagination:DefaultPageSize': ['Default page size', 'Default number of rows per page in paged admin tables.'],
+    'Communication:EmailQueue:DispatchIntervalSeconds': ['Email dispatch interval (seconds)', 'How often the background email worker processes the outbound queue.'],
+    'Platform:Jurisdiction:DefaultCountry': ['Default country', 'Default ISO country code for new tenants (Bangladesh).'],
+    'Platform:Jurisdiction:DefaultCurrency': ['Default currency', 'Default currency code for new tenants (BDT).'],
+    'Platform:Jurisdiction:DefaultTimeZone': ['Default time zone', 'Default display time zone for new tenants (Asia/Dhaka).'],
+    'Platform:Localization:DefaultLanguage': ['Platform default language', 'Default platform localization language.'],
+    'Platform:Localization:FallbackLanguage': ['Fallback language', 'Language used when a resource translation is missing.'],
+    'Platform:Localization:SupportedLanguages': ['Supported languages', 'Comma-separated language codes enabled on the platform.'],
+    'UI:Theme': ['UI theme', 'Color palette used by the web console (warm, indigo, ocean, crimson, mustard, teal).'],
+    'Auth:RememberMeDays': ['Remember-me session days', 'Number of days a user stays logged in when ?Keep me logged in? is selected.'],
+  };
 
   async ngOnInit(): Promise<void> {
     await this.load();
     await this.themeService.loadRemote();
     this.selectedTheme.set(this.themeService.current);
+    await this.loadMfaCodes();
+  }
+
+  friendlyName(row: any): string {
+    return this.friendlyLabels[row?.key]?.[0] ?? row?.displayNameKey ?? row?.key ?? '';
+  }
+
+  friendlyDescription(row: any): string {
+    return this.friendlyLabels[row?.key]?.[1] ?? row?.descriptionKey ?? '';
+  }
+
+  async loadMfaCodes(): Promise<void> {
+    try {
+      const result: any = await firstValueFrom(this.platformAdmin.getMfaCodes());
+      this.mfaCodes.set(Array.isArray(result) ? result : []);
+    } catch { this.mfaCodes.set([]); }
+  }
+
+  async addMfaCode(): Promise<void> {
+    this.error.set(''); this.message.set('');
+    try {
+      await firstValueFrom(this.platformAdmin.postMfaCode({ code: this.newMfaCode, label: this.newMfaLabel || 'Platform admin code' }));
+      this.message.set('MFA code added'); this.newMfaCode = ''; this.newMfaLabel = '';
+      await this.loadMfaCodes();
+    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
+  }
+
+  async removeMfaCode(code: any): Promise<void> {
+    this.error.set(''); this.message.set('');
+    try {
+      await firstValueFrom(this.platformAdmin.deleteMfaCode(code.id));
+      this.message.set('MFA code removed');
+      await this.loadMfaCodes();
+    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
   }
 
   async load(): Promise<void> {

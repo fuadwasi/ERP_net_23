@@ -12,8 +12,10 @@ public static partial class DbSeeder
     {
         if (await db.Permissions.AnyAsync(ct))
         {
+            await SeedPlatformCatalogAsync(db, config, ct);
             await EnsureErrorLocalizationAsync(db, ct);
             await SeedDemoDataAsync(db, hasher, config, ct);
+            await SeedDemoUsersEnhancementsAsync(db, hasher, config, ct);
             return;
         }
 
@@ -233,6 +235,8 @@ public static partial class DbSeeder
             }
         }
         await db.SaveChangesAsync(ct);
+        await SeedPlatformCatalogAsync(db, config, ct);
         await SeedDemoDataAsync(db, hasher, config, ct);
+        await SeedDemoUsersEnhancementsAsync(db, hasher, config, ct);
     }
 }

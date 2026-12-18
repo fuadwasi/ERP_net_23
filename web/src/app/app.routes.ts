@@ -11,6 +11,9 @@ import { PlatformSupportComponent } from './platform-support.component';
 import { PlatformMonitoringComponent } from './platform-monitoring.component';
 import { PlatformAuditComponent } from './platform-audit.component';
 import { PlatformModulesComponent } from './platform-modules.component';
+import { PlatformLocalizationComponent } from './platform-localization.component';
+import { PlatformEventLogsComponent } from './platform-event-logs.component';
+import { PlatformTenantDetailComponent } from './platform-tenant-detail.component';
 import { AdminLayoutComponent } from './admin-layout.component';
 import { AdminSectionComponent } from './admin-section.component';
 import { InvitationAcceptComponent, RecoveryComponent } from './auth-pages.component';
@@ -48,6 +51,7 @@ export const routes: Routes = [
     canActivate: [authGuard],
     children: [
       { path: 'dashboard', component: DashboardComponent },
+      { path: 'event-logs', component: PlatformEventLogsComponent },
       ...sections.map(([path, section]) => ({
         path,
         component: AdminSectionComponent,
@@ -62,12 +66,15 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', component: PlatformComponent },
       { path: 'tenants', component: PlatformTenantsComponent },
+      { path: 'tenants/:id', component: PlatformTenantDetailComponent },
       { path: 'plans', component: PlatformPlansComponent },
       { path: 'configuration', component: PlatformConfigurationComponent },
       { path: 'support', component: PlatformSupportComponent },
       { path: 'monitoring', component: PlatformMonitoringComponent },
       { path: 'audit', component: PlatformAuditComponent },
       { path: 'modules', component: PlatformModulesComponent },
+      { path: 'localization', component: PlatformLocalizationComponent },
+      { path: 'event-logs', component: PlatformEventLogsComponent },
     ],
   },
   { path: '**', redirectTo: 'dashboard' },

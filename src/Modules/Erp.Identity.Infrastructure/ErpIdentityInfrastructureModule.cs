@@ -25,6 +25,7 @@ public sealed class ErpIdentityInfrastructureModule : AbpModule
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
         context.Services.AddSingleton<IErpModelConfiguration, IdentityModelConfiguration>();
+        context.Services.AddSingleton<IErpModelConfiguration, PlatformAdminModelConfiguration>();
         context.Services.AddScoped<IUserRepository, UserRepository>();
         context.Services.AddScoped<IPasswordRecoveryTokenRepository, PasswordRecoveryTokenRepository>();
         context.Services.AddScoped<IUserSessionRepository, UserSessionRepository>();

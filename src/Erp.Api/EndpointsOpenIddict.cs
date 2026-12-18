@@ -147,6 +147,7 @@ public static class EndpointsOpenIddict
         user.Id,
         user.Email,
         user.EmployeeId,
+        user.PhoneNumber,
         user.DisplayName,
         user.PreferredLanguage,
         user.Status,

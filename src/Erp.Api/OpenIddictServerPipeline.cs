@@ -116,7 +116,9 @@ public static class OpenIddictServerPipeline
                 var mfaCode = Parameter(request, "mfa_code") ?? Parameter(request, "mfaCode");
                 var tenantRaw = Parameter(request, "tenant_id") ?? Parameter(request, "tenantId");
                 Guid? tenantId = Guid.TryParse(tenantRaw, out var parsedTenant) ? parsedTenant : null;
-                tokens = await authService.LoginAsync(username, password, mfaCode, tenantId, context.CancellationToken);
+                var rememberRaw = Parameter(request, "remember_me") ?? Parameter(request, "rememberMe");
+                var rememberMe = rememberRaw is "true" or "1" or "on" or "yes" or "True";
+                tokens = await authService.LoginAsync(username, password, mfaCode, tenantId, rememberMe, context.CancellationToken);
             }
             else if (string.Equals(grantType, OpenIddictConstants.GrantTypes.RefreshToken, StringComparison.OrdinalIgnoreCase))
             {
@@ -277,6 +279,7 @@ public static class OpenIddictServerPipeline
         user.Id,
         user.Email,
         user.EmployeeId,
+        user.PhoneNumber,
         user.DisplayName,
         user.PreferredLanguage,
         user.Status,
@@ -368,6 +371,8 @@ public sealed class OAuthRequestNormalizationMiddleware
             parameters["tenant_id"] = tenantId;
         if (!parameters.ContainsKey("refresh_token") && parameters.TryGetValue("refreshToken", out var refreshToken))
             parameters["refresh_token"] = refreshToken;
+        if (!parameters.ContainsKey("remember_me") && parameters.TryGetValue("rememberMe", out var rememberMe))
+            parameters["remember_me"] = rememberMe;
 
         if (!parameters.TryGetValue("grant_type", out var grantType) || string.IsNullOrWhiteSpace(grantType))
         {

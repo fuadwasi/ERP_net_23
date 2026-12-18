@@ -1,5 +1,6 @@
 using Erp.Application;
 using Erp.Infrastructure.Persistence;
+using Erp.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -59,6 +60,17 @@ public static class ServiceCollectionExtensions
         services.AddScoped<BulkImportService>();
         services.AddScoped<IBulkImportFramework>(sp => sp.GetRequiredService<BulkImportService>());
         services.AddScoped<IIdempotencyService, IdempotencyService>();
+        services.AddScoped<ICountryRepository, CountryRepository>();
+        services.AddScoped<IStateProvinceRepository, StateProvinceRepository>();
+        services.AddScoped<ILanguagePackRepository, LanguagePackRepository>();
+        services.AddScoped<IAddressRepository, AddressRepository>();
+        services.AddScoped<IEventLogRepository, EventLogRepository>();
+        services.AddScoped<IPlatformMfaCodeRepository, PlatformMfaCodeRepository>();
+        services.AddScoped<PlatformAdministrationService>();
+        services.AddScoped<LocalizationAdminService>();
+        services.AddSingleton<ILocalizationXmlStore, LocalizationXmlStore>();
+        services.AddScoped<IPlatformMfaCodeService, PlatformMfaCodeService>();
+        services.AddScoped<IPlatformLoginPolicy, PlatformLoginPolicy>();
         return services;
     }
 

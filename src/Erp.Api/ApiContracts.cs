@@ -2,7 +2,7 @@ using Erp.Application;
 
 namespace Erp.Api;
 
-public sealed record LoginRequest(string Identifier, string Password, string? MfaCode, Guid? TenantId);
+public sealed record LoginRequest(string Identifier, string Password, string? MfaCode, Guid? TenantId, bool RememberMe = false);
 public sealed record RefreshRequest(string RefreshToken);
 public sealed record SelectTenantRequest(Guid TenantId);
 public sealed record RecoveryRequestDto(string Email);
@@ -14,8 +14,16 @@ public sealed record DomainRequest(string Domain);
 public sealed record PlanRequest(string Code, string Name, int MaxUsers, string? FeaturesJson, bool IsActive = true);
 public sealed record PlanUpdateRequest(string Name, int MaxUsers, string? FeaturesJson, bool IsActive);
 public sealed record UiThemeRequest(string Theme);
+public sealed record AddressRequest(Guid? TenantId, string OwnerType, Guid? OwnerId, Guid? Id, string? Label, string RecipientName, string PhoneNumber, string Line1, string? Line2, string City, Guid? CountryId, Guid? StateProvinceId, string? PostalCode, bool IsDefault = true);
+public sealed record AdminUserUpdateRequest(Guid? TenantId, string DisplayName, string Email, string PhoneNumber, string? EmployeeId, string? PreferredLanguage, string? Status);
+public sealed record AdminResetPasswordRequest(Guid? TenantId, string NewPassword);
+public sealed record AdminMfaToggleRequest(Guid? TenantId, bool Enabled);
+public sealed record MfaCodeRequest(string Code, string? Label);
+public sealed record LanguagePackRequest(string Code, string Name, string? NativeName, bool IsRtl = false);
+public sealed record LocalizationCellRequest(Guid? TenantId, string? Module, string Key, string Locale, string Text);
+public sealed record EventLogRequest(Guid? TenantId, string Severity, string Source, string EventType, string Message, object? Details);
 public sealed record CreateInvitationRequest(string? Email, string? EmployeeId, Guid RoleId, string? DataScope, Guid? OrgUnitId, string? Locale);
-public sealed record AcceptInvitationRequest(string Token, string? DisplayName, string Password, string? PreferredLanguage);
+public sealed record AcceptInvitationRequest(string Token, string? DisplayName, string Password, string? PreferredLanguage, string? PhoneNumber = null);
 public sealed record TransitionUserRequest(string? Reason);
 public sealed record PreferencesRequest(string Language);
 public sealed record CreateOrgUnitRequest(string Type, string Code, string Name, Guid? ParentId);

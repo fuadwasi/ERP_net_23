@@ -123,7 +123,7 @@ public sealed class AccountService
         return new InvitationCreated(invitation, rawToken);
     }
 
-    public async Task<(User User, TenantMembership Membership, Invitation Invitation)> AcceptInvitationAsync(string rawToken, string? displayName, string password, string? preferredLanguage, CancellationToken ct = default)
+    public async Task<(User User, TenantMembership Membership, Invitation Invitation)> AcceptInvitationAsync(string rawToken, string? displayName, string password, string? preferredLanguage, CancellationToken ct = default, string? phoneNumber = null)
     {
         var invitation = await _invitations.GetByTokenHashAsync(_tokens.Sha256(rawToken), ct);
         if (invitation is null) throw new ErpException(422, ErrorCodes.ValidationFailed, "Invitation token is invalid.");
@@ -157,6 +157,7 @@ public sealed class AccountService
                 DisplayName = string.IsNullOrWhiteSpace(displayName) ? invitation.EmployeeId ?? invitation.Email : displayName!.Trim(),
                 PreferredLanguage = new LocaleFormatter().ResolveLocale(preferredLanguage, null, DomainConstants.DefaultLanguage),
                 Status = Statuses.UserActive,
+                PhoneNumber = string.IsNullOrWhiteSpace(phoneNumber) ? "+8801700000000" : phoneNumber.Trim(),
                 PasswordHash = _hasher.Hash(password),
                 CreatedAtUtc = _clock.UtcNow,
                 UpdatedAtUtc = _clock.UtcNow
@@ -170,6 +171,8 @@ public sealed class AccountService
             if (!string.IsNullOrWhiteSpace(displayName)) user.DisplayName = displayName!.Trim();
             if (!string.IsNullOrWhiteSpace(preferredLanguage)) user.PreferredLanguage = new LocaleFormatter().ResolveLocale(preferredLanguage, user.PreferredLanguage, DomainConstants.DefaultLanguage);
             if (!string.IsNullOrWhiteSpace(invitation.EmployeeId)) user.EmployeeId = invitation.EmployeeId;
+            if (!string.IsNullOrWhiteSpace(phoneNumber)) user.PhoneNumber = phoneNumber.Trim();
+            if (string.IsNullOrWhiteSpace(user.PhoneNumber)) user.PhoneNumber = "+8801700000000";
             user.UpdatedAtUtc = _clock.UtcNow;
             await _users.UpdateAsync(user, ct);
         }
@@ -206,7 +209,7 @@ public sealed class AccountService
         {
             var user = await _users.GetByIdAsync(m.UserId, ct);
             if (user is null) continue;
-            result.Add(new { user.Id, user.Email, user.EmployeeId, user.DisplayName, UserStatus = user.Status, MembershipId = m.Id, MembershipStatus = m.Status, EmployeeReference = m.EmployeeReference, user.PreferredLanguage, user.MfaEnabled });
+            result.Add(new { user.Id, user.Email, user.EmployeeId, user.PhoneNumber, user.DisplayName, UserStatus = user.Status, MembershipId = m.Id, MembershipStatus = m.Status, EmployeeReference = m.EmployeeReference, user.PreferredLanguage, user.MfaEnabled });
         }
         return result;
     }
@@ -219,7 +222,7 @@ public sealed class AccountService
         {
             var user = await _users.GetByIdAsync(m.UserId, ct);
             if (user is null) continue;
-            result.Add(new { user.Id, user.Email, user.EmployeeId, user.DisplayName, UserStatus = user.Status, MembershipId = m.Id, MembershipStatus = m.Status, EmployeeReference = m.EmployeeReference, user.PreferredLanguage, user.MfaEnabled });
+            result.Add(new { user.Id, user.Email, user.EmployeeId, user.PhoneNumber, user.DisplayName, UserStatus = user.Status, MembershipId = m.Id, MembershipStatus = m.Status, EmployeeReference = m.EmployeeReference, user.PreferredLanguage, user.MfaEnabled });
         }
         return new PagedResult<object>(result, paged.Page, paged.PageSize, paged.TotalCount);
     }

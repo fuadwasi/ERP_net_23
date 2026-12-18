@@ -7,6 +7,7 @@ public sealed class User : EntityBase
     [MaxLength(256)] public string Email { get; set; } = string.Empty;
     [MaxLength(256)] public string NormalizedEmail { get; set; } = string.Empty;
     [MaxLength(64)] public string? EmployeeId { get; set; }
+    [MaxLength(32)] public string? PhoneNumber { get; set; }
     [MaxLength(256)] public string DisplayName { get; set; } = string.Empty;
     [MaxLength(1024)] public string PasswordHash { get; set; } = string.Empty;
     [MaxLength(16)] public string PreferredLanguage { get; set; } = DomainConstants.DefaultLanguage;

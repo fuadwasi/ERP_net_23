@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { I18nService } from './i18n.service';
 import { TenantsService } from './proxy/api/tenants.service';
+import { ModulesService } from './proxy/api/modules.service';
 
 @Component({
   selector: 'app-platform-plans',
@@ -32,7 +33,7 @@ import { TenantsService } from './proxy/api/tenants.service';
                   <td><strong>{{ p.code }}</strong></td>
                   <td>{{ p.name }}</td>
                   <td>{{ p.maxUsers }}</td>
-                  <td>{{ p.featuresJson }}</td>
+                  <td>{{ featureSummary(p.featuresJson) }}</td>
                   <td><span class="status-badge" [class.status-active]="p.isActive" [class.status-inactive]="!p.isActive">{{ p.isActive ? 'Active' : 'Inactive' }}</span></td>
                   <td>{{ p.createdAtUtc | date: 'yyyy-MM-dd' }}</td>
                   <td class="actions">
@@ -66,10 +67,16 @@ import { TenantsService } from './proxy/api/tenants.service';
                 <label>Max users<input name="planMaxUsers" type="number" min="1" [(ngModel)]="planMaxUsers" required /></label>
                 <label class="check"><input name="planActive" type="checkbox" [(ngModel)]="planActive" /> Active</label>
               </div>
-              <label>Features JSON
-                <textarea name="planFeatures" rows="4" [(ngModel)]="planFeatures" style="width: 100%; padding: 0.65rem; border: 1px solid var(--erp-input-border); border-radius: 8px; background: var(--erp-surface); color: var(--erp-text)"></textarea>
-              </label>
-              <p class="form-hint">Example: ["module:core.identity","module:core.organization"]. Existing tenants are not modified by plan edits.</p>
+              <h3>Included modules</h3>
+              <div class="form-grid">
+                @for (m of modules(); track m.moduleId) {
+                  <label class="check">
+                    <input type="checkbox" [name]="'plan-mod-' + m.moduleId" [checked]="selectedFeatures().includes(featureKey(m.moduleId))" (change)="toggleFeature(featureKey(m.moduleId), $event)" />
+                    <span>{{ m.displayName }} <span class="muted">({{ m.moduleId }})</span></span>
+                  </label>
+                }
+              </div>
+              <p class="form-hint">Modules are stored in plan features as <code>module:&lt;moduleId&gt;</code>. Existing tenants are not modified by plan edits.</p>
               <div class="modal-actions">
                 <button type="button" class="secondary" (click)="closeForm()">{{ i18n.t('common.cancel') }}</button>
                 <button type="submit">{{ editingId() ? 'Save changes' : 'Create plan' }}</button>
@@ -84,6 +91,9 @@ import { TenantsService } from './proxy/api/tenants.service';
 export class PlatformPlansComponent implements OnInit {
   readonly i18n = inject(I18nService);
   private readonly tenantsProxy = inject(TenantsService);
+  private readonly modulesProxy = inject(ModulesService);
+  readonly modules = signal<any[]>([]);
+  readonly selectedFeatures = signal<string[]>([]);
   readonly loading = signal(false);
   readonly error = signal('');
   readonly message = signal('');
@@ -98,6 +108,29 @@ export class PlatformPlansComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.load();
+    try {
+      const result: any = await firstValueFrom(this.modulesProxy.getModules(1, 200));
+      this.modules.set(Array.isArray(result) ? result : (result?.items ?? []));
+    } catch { this.modules.set([]); }
+  }
+
+  featureKey(moduleId: string): string { return 'module:' + moduleId; }
+
+  featureSummary(featuresJson: string | undefined): string {
+    try {
+      const values = JSON.parse(featuresJson || '[]') as string[];
+      if (!Array.isArray(values) || values.length === 0) return '-';
+      return values.map((v) => {
+        const id = v.startsWith('module:') ? v.slice(7) : v;
+        const mod = this.modules().find((m) => m.moduleId === id);
+        return mod ? `${mod.displayName} (${id})` : v;
+      }).join(', ');
+    } catch { return featuresJson || '-'; }
+  }
+
+  toggleFeature(key: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.selectedFeatures.update((items) => checked ? Array.from(new Set([...items, key])) : items.filter((x) => x !== key));
   }
 
   async load(): Promise<void> {
@@ -119,6 +152,7 @@ export class PlatformPlansComponent implements OnInit {
     this.planName = '';
     this.planMaxUsers = 100;
     this.planFeatures = '[]';
+    this.selectedFeatures.set([]);
     this.planActive = true;
     this.formOpen.set(true);
   }
@@ -129,6 +163,7 @@ export class PlatformPlansComponent implements OnInit {
     this.planName = plan.name;
     this.planMaxUsers = Number(plan.maxUsers);
     this.planFeatures = plan.featuresJson || '[]';
+    try { const parsed = JSON.parse(this.planFeatures); this.selectedFeatures.set(Array.isArray(parsed) ? parsed.map(String) : []); } catch { this.selectedFeatures.set([]); }
     this.planActive = !!plan.isActive;
     this.formOpen.set(true);
   }
@@ -146,7 +181,7 @@ export class PlatformPlansComponent implements OnInit {
           this.tenantsProxy.putPlatformPlansById(this.editingId()!, {
             name: this.planName,
             maxUsers: Number(this.planMaxUsers),
-            featuresJson: this.planFeatures,
+            featuresJson: JSON.stringify(this.selectedFeatures()),
             isActive: this.planActive,
           }),
         );
@@ -157,7 +192,7 @@ export class PlatformPlansComponent implements OnInit {
             code: this.planCode,
             name: this.planName,
             maxUsers: Number(this.planMaxUsers),
-            featuresJson: this.planFeatures,
+            featuresJson: JSON.stringify(this.selectedFeatures()),
             isActive: this.planActive,
           }),
         );

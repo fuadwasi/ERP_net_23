@@ -19,3 +19,4 @@ export * from './support-access.service';
 export * from './tenants.service';
 export * from './users.service';
 export * from './workflow.service';
+export * from './platform-admin.service';

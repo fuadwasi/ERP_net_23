@@ -12,6 +12,7 @@ public static class EndpointsCore
         user.Id,
         user.Email,
         user.EmployeeId,
+        user.PhoneNumber,
         user.DisplayName,
         user.PreferredLanguage,
         user.Status,
@@ -211,7 +212,7 @@ public static class EndpointsCore
         });
         users.MapPost("/invitations/accept", async (AcceptInvitationRequest req, AccountService svc, CancellationToken ct) =>
         {
-            var (user, membership, invitation) = await svc.AcceptInvitationAsync(req.Token, req.DisplayName, req.Password, req.PreferredLanguage, ct);
+            var (user, membership, invitation) = await svc.AcceptInvitationAsync(req.Token, req.DisplayName, req.Password, req.PreferredLanguage, ct, req.PhoneNumber);
             return Results.Ok(new { user = SafeUser(user), membershipId = membership.Id, tenantId = membership.TenantId, membershipStatus = membership.Status });
         });
         foreach (var action in new[] { "suspend", "disable", "reactivate", "terminate" })

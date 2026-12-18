@@ -81,6 +81,12 @@ public sealed class ErpDbContext : DbContext
     public DbSet<StatutoryHoliday> StatutoryHolidays => Set<StatutoryHoliday>();
     public DbSet<StatutoryTemplate> StatutoryTemplates => Set<StatutoryTemplate>();
     public DbSet<LegalReviewSignoff> LegalReviewSignoffs => Set<LegalReviewSignoff>();
+    public DbSet<Country> Countries => Set<Country>();
+    public DbSet<StateProvince> StateProvinces => Set<StateProvince>();
+    public DbSet<LanguagePack> LanguagePacks => Set<LanguagePack>();
+    public DbSet<Address> Addresses => Set<Address>();
+    public DbSet<EventLog> EventLogs => Set<EventLog>();
+    public DbSet<PlatformMfaCode> PlatformMfaCodes => Set<PlatformMfaCode>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -126,7 +132,7 @@ public sealed class ErpDbContext : DbContext
             var platform = Expression.Property(ctx, nameof(ITenantContext.IsPlatformAdmin));
             var current = Expression.Property(ctx, nameof(ITenantContext.TenantId));
             var own = Expression.Equal(tenantAsNullable, current);
-            var platformPrivate = new[] { nameof(AuditEvent), nameof(ScheduledJob), nameof(JobExecution), nameof(IdempotencyRecord) }.Contains(typeof(T).Name);
+            var platformPrivate = new[] { nameof(AuditEvent), nameof(ScheduledJob), nameof(JobExecution), nameof(IdempotencyRecord), nameof(Address), nameof(EventLog) }.Contains(typeof(T).Name);
             Expression body;
             if (platformPrivate)
             {

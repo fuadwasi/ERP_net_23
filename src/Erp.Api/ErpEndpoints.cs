@@ -9,5 +9,6 @@ public static class ErpEndpoints
         EndpointsOps.MapOps(app);
         EndpointsAbp.MapAbp(app);
         EndpointsOpenIddict.MapOpenIddict(app);
+        EndpointsPlatformAdmin.MapPlatformAdmin(app);
     }
 }

@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { I18nService } from './i18n.service';
 import { PagerComponent } from './pager.component';
@@ -7,7 +8,7 @@ import { TenantsService } from './proxy/api/tenants.service';
 
 @Component({
   selector: 'app-platform-tenants',
-  imports: [FormsModule, PagerComponent],
+  imports: [FormsModule, PagerComponent, RouterLink],
   template: `
     <div class="page-content platform-wide">
       <header class="section-head">
@@ -61,6 +62,7 @@ import { TenantsService } from './proxy/api/tenants.service';
                   </td>
                   <td>{{ formatDate(t.createdAtUtc) }}</td>
                   <td class="actions">
+                    <a [routerLink]="['/platform/tenants', t.id]"><button type="button" class="secondary">Details</button></a>
                     <button type="button" class="secondary" (click)="openUsers(t)">View users</button>
                     @if (t.status === 'Active') {
                       <button type="button" class="secondary" (click)="tenantAction(t.id, 'suspend')">{{ i18n.t('common.suspend') }}</button>

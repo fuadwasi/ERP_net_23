@@ -39,6 +39,10 @@ import { ThemeService } from './theme.service';
               autocomplete="current-password"
               required
             />
+            <label class="check" style="display:flex;flex-direction:row;align-items:center;gap:.45rem;margin-bottom:.9rem">
+              <input id="rememberMe" name="rememberMe" type="checkbox" [(ngModel)]="rememberMe" style="width:auto;margin:0" />
+              Keep me logged in
+            </label>
             @if (error()) {
               <p class="error" role="alert">{{ error() }}</p>
             }
@@ -88,6 +92,7 @@ export class LoginComponent {
   email = '';
   password = '';
   mfaCode = '';
+  rememberMe = false;
   readonly loading = signal(false);
   readonly error = signal('');
   readonly mfaStep = signal(false);
@@ -97,7 +102,7 @@ export class LoginComponent {
     this.loading.set(true);
     this.error.set('');
     try {
-      await this.api.loginAndSelectFirstTenant(this.email, this.password);
+      await (this.rememberMe ? this.api.loginAndSelectFirstTenant(this.email, this.password, undefined, true) : this.api.loginAndSelectFirstTenant(this.email, this.password));
       await this.finishLogin();
     } catch (error) {
       if (error instanceof ApiError && error.code === 'MFA_REQUIRED') {
@@ -117,7 +122,7 @@ export class LoginComponent {
     this.loading.set(true);
     this.error.set('');
     try {
-      await this.api.loginAndSelectFirstTenant(this.email, this.password, code);
+      await (this.rememberMe ? this.api.loginAndSelectFirstTenant(this.email, this.password, code, true) : this.api.loginAndSelectFirstTenant(this.email, this.password, code));
       await this.finishLogin();
     } catch (error) {
       if (

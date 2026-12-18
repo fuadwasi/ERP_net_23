@@ -86,12 +86,13 @@ export class ApiService {
     return result;
   }
 
-  async login(email: string, password: string, mfaCode?: string): Promise<LoginResponse> {
+  async login(email: string, password: string, mfaCode?: string, rememberMe = false): Promise<LoginResponse> {
     const form = new URLSearchParams();
     form.set('grant_type', 'password');
     form.set('username', email);
     form.set('password', password);
     if (mfaCode) form.set('mfa_code', mfaCode);
+    if (rememberMe) form.set('remember_me', 'true');
     const raw = await this.requestRoot<Record<string, unknown>>(
       '/connect/token',
       {
@@ -130,8 +131,9 @@ export class ApiService {
     email: string,
     password: string,
     mfaCode?: string,
+    rememberMe = false,
   ): Promise<LoginResponse> {
-    let result = await this.login(email, password, mfaCode);
+    let result = await this.login(email, password, mfaCode, rememberMe);
     if (!result.tenantId) {
       const memberships = await this.memberships();
       if (memberships.length > 0) result = await this.selectTenant(memberships[0].tenantId);

@@ -47,7 +47,9 @@ public sealed class TenantDomainRepository : RepositoryBase<TenantDomain>, ITena
 {
     public TenantDomainRepository(ErpDbContext db) : base(db) { }
     public async Task<TenantDomain?> GetByDomainAsync(string domain, CancellationToken ct = default) => await Set.IgnoreQueryFilters().FirstOrDefaultAsync(d => d.Domain == domain, ct);
-    public async Task<IReadOnlyList<TenantDomain>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default) => await Set.Where(d => d.TenantId == tenantId).ToListAsync(ct);
+    public async Task<IReadOnlyList<TenantDomain>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default) => await Set.IgnoreQueryFilters().Where(d => d.TenantId == tenantId).ToListAsync(ct);
+    public override async Task<TenantDomain?> GetByIdAsync(Guid id, CancellationToken ct = default) => await Set.IgnoreQueryFilters().FirstOrDefaultAsync(d => d.Id == id, ct);
+    public Task DeleteAsync(TenantDomain domain, CancellationToken ct = default) { Set.Remove(domain); return Task.CompletedTask; }
 }
 public sealed class TenantSubscriptionRepository : RepositoryBase<TenantSubscription>, ITenantSubscriptionRepository
 {

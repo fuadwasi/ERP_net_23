@@ -95,7 +95,7 @@ test("platform admin console splits content into working sidebar routes with ser
   const sidebar = page.locator("#platform-sidebar");
   await expect(sidebar).toBeVisible();
   const links = sidebar.locator(".erp-nav a");
-  await expect(links).toHaveCount(8);
+  await expect(links).toHaveCount(10);
   await expect(sidebar.getByRole("link", { name: "Platform Dashboard" })).toHaveClass(/active/);
 
   await sidebar.getByRole("link", { name: "Tenants / Onboarding" }).click();

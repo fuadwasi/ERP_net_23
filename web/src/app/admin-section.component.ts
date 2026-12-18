@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
 import { I18nService } from './i18n.service';
@@ -23,11 +23,12 @@ import { OrganizationService } from './proxy/api/organization.service';
 import { SecretsService } from './proxy/api/secrets.service';
 import { SupportAccessService } from './proxy/api/support-access.service';
 import { UsersService } from './proxy/api/users.service';
+import { PlatformAdminService } from './proxy/api/platform-admin.service';
 import { WorkflowService } from './proxy/api/workflow.service';
 
 @Component({
   selector: 'app-admin-section',
-  imports: [FormsModule, PagerComponent],
+  imports: [FormsModule, PagerComponent, RouterLink],
   template: `
     <div class="page-content">
       <header class="section-head">
@@ -76,6 +77,8 @@ import { WorkflowService } from './proxy/api/workflow.service';
                   <tr>
                     <td>{{ u.email }}</td><td>{{ u.displayName }}</td><td>{{ u.userStatus }}</td><td>{{ u.membershipStatus }}</td>
                     <td class="actions">
+                      <button type="button" class="secondary" (click)="editTenantUser(u)">Edit</button>
+                      <button type="button" class="secondary" (click)="toggleTenantUserMfa(u)">{{ u.mfaEnabled ? 'Disable MFA' : 'Enable MFA' }}</button>
                       <button type="button" class="secondary" (click)="userAction(u.id, 'suspend')">Suspend</button>
                       <button type="button" class="secondary" (click)="userAction(u.id, 'disable')">Disable</button>
                       <button type="button" class="secondary" (click)="userAction(u.id, 'reactivate')">Reactivate</button>
@@ -86,6 +89,26 @@ import { WorkflowService } from './proxy/api/workflow.service';
               </tbody>
             </table>
             <app-pager [page]="usersPage()" [pageSize]="20" [totalCount]="usersTotal()" (pageChange)="changeUsersPage($event)" />
+            @if (editingUserId()) {
+              <div class="card" style="background: var(--erp-surface-alt)">
+                <h3>Edit user ? {{ tuEmail }}</h3>
+                <form (ngSubmit)="saveTenantUser()" class="form-grid">
+                  <label>Display name<input name="tuName" [(ngModel)]="tuName" required /></label>
+                  <label>Email<input name="tuEmail" type="email" [(ngModel)]="tuEmail" required /></label>
+                  <label>Phone<input name="tuPhone" type="tel" [(ngModel)]="tuPhone" required /></label>
+                  <label>Employee ID<input name="tuEmployee" [(ngModel)]="tuEmployee" /></label>
+                  <label>Preferred language<input name="tuLang" [(ngModel)]="tuLang" /></label>
+                  <div class="actions">
+                    <button type="submit">Save user</button>
+                    <button type="button" class="secondary" (click)="editingUserId.set(null)">Cancel</button>
+                  </div>
+                </form>
+                <form (ngSubmit)="resetTenantUserPassword()" class="form-grid">
+                  <label>New password<input name="tuPassword" type="password" [(ngModel)]="tuPassword" required /></label>
+                  <div><button type="submit" class="secondary">Reset password</button></div>
+                </form>
+              </div>
+            }
           </section>
         }
         @case ('organization') {
@@ -532,7 +555,10 @@ import { WorkflowService } from './proxy/api/workflow.service';
         @case ('audit') {
           <section class="card">
             <h2>{{ i18n.t('nav.auditGov') }}</h2>
-            <button type="button" (click)="verifyAudit()">{{ i18n.t('common.verify') }}</button>
+            <div class="actions">
+              <button type="button" (click)="verifyAudit()">{{ i18n.t('common.verify') }}</button>
+              <a routerLink="/event-logs"><button type="button" class="secondary">Event logs</button></a>
+            </div>
             <table><thead><tr><th>#</th><th>Action</th><th>Resource</th><th>Outcome</th><th>Time (UTC)</th></tr></thead><tbody>
               @for (a of rows('audit'); track a.id) { <tr><td>{{ a.sequenceNumber }}</td><td>{{ a.action }}</td><td>{{ a.resourceType }}</td><td>{{ a.outcome }}</td><td>{{ a.occurredAtUtc }}</td></tr> }
             </tbody></table>
@@ -638,6 +664,7 @@ export class AdminSectionComponent implements OnInit {
   private readonly secretsProxy = inject(SecretsService);
   private readonly supportAccessProxy = inject(SupportAccessService);
   private readonly usersProxy = inject(UsersService);
+  private readonly platformAdmin = inject(PlatformAdminService);
   private readonly workflowProxy = inject(WorkflowService);
   readonly section = signal('users');
   readonly loading = signal(false);
@@ -651,6 +678,8 @@ export class AdminSectionComponent implements OnInit {
   readonly auditPage = signal(1);
   readonly auditTotal = signal(0);
   readonly mfaEnrollment = signal('');
+  readonly editingUserId = signal<string | null>(null);
+  tuName = ''; tuEmail = ''; tuPhone = ''; tuEmployee = ''; tuLang = 'en'; tuPassword = '';
   readonly dataScopes = ['Own', 'Assigned', 'DirectReports', 'Team', 'Department', 'Branch', 'BusinessUnit', 'AllTenant', 'Explicit'];
 
   inviteEmail = ''; inviteEmployeeId = ''; inviteRoleId = ''; inviteDataScope = 'Own'; inviteLocale = 'en';
@@ -918,6 +947,35 @@ export class AdminSectionComponent implements OnInit {
         ),
       'Invitation queued',
     );
+  }
+
+  editTenantUser(u: any): void {
+    this.editingUserId.set(u.id);
+    this.tuName = u.displayName || ''; this.tuEmail = u.email || ''; this.tuPhone = u.phoneNumber || '';
+    this.tuEmployee = u.employeeId || ''; this.tuLang = u.preferredLanguage || 'en'; this.tuPassword = '';
+  }
+
+  async saveTenantUser(): Promise<void> {
+    const id = this.editingUserId(); if (!id) return;
+    await this.run(async () => {
+      await firstValueFrom(this.platformAdmin.updateTenantUser(id, {
+        displayName: this.tuName, email: this.tuEmail, phoneNumber: this.tuPhone,
+        employeeId: this.tuEmployee || null, preferredLanguage: this.tuLang, status: null,
+      }));
+      this.editingUserId.set(null);
+    }, 'User updated');
+  }
+
+  async resetTenantUserPassword(): Promise<void> {
+    const id = this.editingUserId(); if (!id) return;
+    await this.run(async () => {
+      await firstValueFrom(this.platformAdmin.resetTenantUserPassword(id, { newPassword: this.tuPassword }));
+      this.tuPassword = '';
+    }, 'Password reset');
+  }
+
+  async toggleTenantUserMfa(u: any): Promise<void> {
+    await this.run(() => firstValueFrom(this.platformAdmin.setTenantUserMfa(u.id, { enabled: !u.mfaEnabled })), `MFA ${u.mfaEnabled ? 'disabled' : 'enabled'}`);
   }
 
   userAction(id: string, action: string): Promise<void> {

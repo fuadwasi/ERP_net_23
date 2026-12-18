@@ -35,7 +35,55 @@ public interface ITenantDomainRepository
 {
     Task<TenantDomain?> GetByDomainAsync(string domain, CancellationToken ct = default);
     Task<IReadOnlyList<TenantDomain>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default);
+    Task<TenantDomain?> GetByIdAsync(Guid id, CancellationToken ct = default);
     Task AddAsync(TenantDomain domain, CancellationToken ct = default);
+    Task DeleteAsync(TenantDomain domain, CancellationToken ct = default);
+}
+
+public interface ICountryRepository
+{
+    Task<IReadOnlyList<Country>> ListAsync(CancellationToken ct = default);
+    Task<Country?> GetByCodeAsync(string code, CancellationToken ct = default);
+    Task AddRangeAsync(IEnumerable<Country> countries, CancellationToken ct = default);
+}
+
+public interface IStateProvinceRepository
+{
+    Task<IReadOnlyList<StateProvince>> ListByCountryAsync(Guid countryId, CancellationToken ct = default);
+    Task AddRangeAsync(IEnumerable<StateProvince> states, CancellationToken ct = default);
+}
+
+public interface ILanguagePackRepository
+{
+    Task<IReadOnlyList<LanguagePack>> ListAsync(CancellationToken ct = default);
+    Task<LanguagePack?> GetByCodeAsync(string code, CancellationToken ct = default);
+    Task AddAsync(LanguagePack pack, CancellationToken ct = default);
+}
+
+public interface IAddressRepository
+{
+    Task<IReadOnlyList<Address>> ListAsync(Guid? tenantId, string ownerType, Guid ownerId, CancellationToken ct = default);
+    Task<IReadOnlyList<Address>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default);
+    Task<Address?> GetByIdAsync(Guid id, CancellationToken ct = default);
+    Task AddAsync(Address address, CancellationToken ct = default);
+    Task UpdateAsync(Address address, CancellationToken ct = default);
+    Task DeleteAsync(Address address, CancellationToken ct = default);
+}
+
+public interface IEventLogRepository
+{
+    Task<IReadOnlyList<EventLog>> ListAsync(Guid? tenantId, bool platformView, int limit = 500, CancellationToken ct = default);
+    Task AddAsync(EventLog log, CancellationToken ct = default);
+}
+
+public interface IPlatformMfaCodeRepository
+{
+    Task<IReadOnlyList<PlatformMfaCode>> ListAsync(CancellationToken ct = default);
+    Task<PlatformMfaCode?> GetByIdAsync(Guid id, CancellationToken ct = default);
+    Task<int> CountActiveAsync(CancellationToken ct = default);
+    Task AddAsync(PlatformMfaCode code, CancellationToken ct = default);
+    Task UpdateAsync(PlatformMfaCode code, CancellationToken ct = default);
+    Task DeleteAsync(PlatformMfaCode code, CancellationToken ct = default);
 }
 
 public interface ITenantSubscriptionRepository

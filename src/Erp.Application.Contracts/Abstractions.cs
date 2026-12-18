@@ -123,6 +123,22 @@ public interface IMfaTestCodePolicy
     bool IsValidForUser(string email, string code);
 }
 
+public interface IPlatformMfaCodeService
+{
+    Task<bool> HasActiveCodesAsync(CancellationToken ct = default);
+    Task<bool> VerifyAsync(string code, CancellationToken ct = default);
+}
+
+public interface IPlatformLoginPolicy
+{
+    Task<int> GetRememberMeDaysAsync(CancellationToken ct = default);
+}
+
+public interface ILocalizationXmlStore
+{
+    Task UpsertAsync(string locale, string module, string key, string text, Guid? tenantId, CancellationToken ct = default);
+}
+
 public interface IAuditService
 {
     Task<AuditEvent> AppendAsync(Guid? tenantId, string action, string resourceType, string? resourceId, string outcome = "Success", object? details = null, Guid? actorUserId = null, Guid? actorMembershipId = null, CancellationToken ct = default);

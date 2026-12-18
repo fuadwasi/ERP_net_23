@@ -1,4 +1,4 @@
-using System.IdentityModel.Tokens.Jwt;
+﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -143,6 +143,7 @@ public sealed class ApiExceptionMiddleware
         try { await _next(context); }
         catch (ErpException ex)
         {
+            await TryLogEventAsync(context, ex.StatusCode >= 500 ? "Error" : "Warning", "ApiExceptionMiddleware", ex.Code, ex.Message, new { ex.StatusCode, ex.Code, ex.PreserveMessage });
             await WriteErrorAsync(context, ex.StatusCode, ex.Code, ex.Message, ex.Details, ex.PreserveMessage);
         }
         catch (UnauthorizedAccessException)
@@ -160,8 +161,36 @@ public sealed class ApiExceptionMiddleware
         catch (Exception ex)
         {
             _logger.LogError(ex, "Unhandled API error. CorrelationId={CorrelationId}", context.Items["CorrelationId"]);
+            await TryLogEventAsync(context, "Error", "ApiExceptionMiddleware", "INTERNAL_ERROR", ex.Message, new { ex.GetType().Name, correlationId = context.Items["CorrelationId"] });
             await WriteErrorAsync(context, 500, "INTERNAL_ERROR", "An unexpected error occurred.", null);
         }
+    }
+
+    private static async Task TryLogEventAsync(HttpContext context, string severity, string source, string eventType, string message, object? details)
+    {
+        try
+        {
+            var tc = context.RequestServices.GetService<ITenantContext>();
+            var repo = context.RequestServices.GetService<IEventLogRepository>();
+            var uow = context.RequestServices.GetService<IUnitOfWork>();
+            if (repo is null || uow is null) return;
+            var log = new EventLog
+            {
+                TenantId = tc?.TenantId,
+                Severity = severity,
+                Source = source,
+                EventType = eventType.Length > 128 ? eventType[..128] : eventType,
+                Message = message.Length > 1024 ? message[..1024] : message,
+                DetailsJson = JsonSerializer.Serialize(details ?? new { }),
+                CorrelationId = context.Items["CorrelationId"]?.ToString(),
+                UserId = tc?.UserId,
+                IpAddress = tc?.IpAddress,
+                OccurredAtUtc = DateTime.UtcNow
+            };
+            await repo.AddAsync(log);
+            await uow.SaveChangesAsync();
+        }
+        catch { }
     }
 
     public static async Task WriteErrorAsync(HttpContext context, int statusCode, string code, string fallback, object? details, bool preserveMessage = false)

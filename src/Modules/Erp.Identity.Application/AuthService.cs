@@ -26,20 +26,24 @@ public sealed class AuthService
     private readonly ILocalizationService _localization;
     private readonly IMfaTestCodePolicy _mfaTestCode;
     private readonly IIdentityCredentialVerifier _identityCredentials;
+    private readonly IPlatformMfaCodeService _platformMfaCodes;
+    private readonly IPlatformLoginPolicy _loginPolicy;
 
     public AuthService(IUserRepository users, IUserSessionRepository sessions, IPasswordRecoveryTokenRepository recoveryTokens,
         ITenantMembershipRepository memberships, IRoleAssignmentRepository assignments, ITenantRepository tenants,
         IPasswordHasher hasher, ITokenService tokens, ISecretProtector protector, IClock clock,
         ICommunicationService communication, IAuditService audit, ICacheInvalidationService cacheInvalidation, IUnitOfWork uow,
-        ILocalizationService localization, IMfaTestCodePolicy mfaTestCode, IIdentityCredentialVerifier identityCredentials)
+        ILocalizationService localization, IMfaTestCodePolicy mfaTestCode, IIdentityCredentialVerifier identityCredentials,
+        IPlatformMfaCodeService platformMfaCodes, IPlatformLoginPolicy loginPolicy)
     {
         _users = users; _sessions = sessions; _recoveryTokens = recoveryTokens; _memberships = memberships;
         _assignments = assignments; _tenants = tenants; _hasher = hasher; _tokens = tokens; _protector = protector;
         _clock = clock; _communication = communication; _audit = audit; _cacheInvalidation = cacheInvalidation; _uow = uow;
         _localization = localization; _mfaTestCode = mfaTestCode; _identityCredentials = identityCredentials;
+        _platformMfaCodes = platformMfaCodes; _loginPolicy = loginPolicy;
     }
 
-    public async Task<AuthTokens> LoginAsync(string identifier, string password, string? mfaCode, Guid? requestedTenantId, CancellationToken ct = default)
+    public async Task<AuthTokens> LoginAsync(string identifier, string password, string? mfaCode, Guid? requestedTenantId, bool rememberMe = false, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(identifier) || string.IsNullOrWhiteSpace(password))
             throw new ErpException(422, ErrorCodes.ValidationFailed, "Identifier and password are required.");
@@ -77,7 +81,8 @@ public sealed class AuthService
             if (string.IsNullOrWhiteSpace(mfaCode))
                 throw new ErpException(403, ErrorCodes.MfaRequired, "MFA verification is required.");
             var code = mfaCode.Trim();
-            var testCodeUsed = _mfaTestCode.IsValidForUser(user.Email, code);
+            var usePlatformCodes = user.IsPlatformAdmin && await _platformMfaCodes.HasActiveCodesAsync(ct);
+            var testCodeUsed = usePlatformCodes ? await _platformMfaCodes.VerifyAsync(code, ct) : _mfaTestCode.IsValidForUser(user.Email, code);
             if (!testCodeUsed && !VerifyMfaOrRecovery(user, code, ct))
             {
                 await _audit.AppendAsync(null, "auth.mfa.failed", "User", user.Id.ToString(), outcome: "Failure", actorUserId: user.Id, ct: ct);
@@ -98,8 +103,8 @@ public sealed class AuthService
                 tenantId = membership.TenantId; membershipId = membership.Id;
             }
         }
-        var tokens = await IssueTokensAsync(user, tenantId, membershipId, ct);
-        await _audit.AppendAsync(tenantId, "auth.login", "User", user.Id.ToString(), actorUserId: user.Id, actorMembershipId: membershipId, ct: ct);
+        var tokens = await IssueTokensAsync(user, tenantId, membershipId, rememberMe, ct);
+        await _audit.AppendAsync(tenantId, "auth.login", "User", user.Id.ToString(), actorUserId: user.Id, actorMembershipId: membershipId, details: new { rememberMe }, ct: ct);
         return tokens;
     }
 
@@ -129,7 +134,8 @@ public sealed class AuthService
             var m = await _memberships.GetByTenantAndUserAsync(tenantId.Value, user.Id, ct);
             if (m is { Status: Statuses.MembershipActive }) membershipId = m.Id; else tenantId = null;
         }
-        var tokens = await IssueTokensAsync(user, tenantId, membershipId, ct);
+        var wasRemembered = session.ExpiresAtUtc - session.CreatedAtUtc > TimeSpan.FromDays(7);
+        var tokens = await IssueTokensAsync(user, tenantId, membershipId, wasRemembered, ct);
         session.ReplacedBySessionId = tokens.SessionId;
         await _sessions.UpdateAsync(session, ct);
         await _uow.SaveChangesAsync(ct);
@@ -218,7 +224,8 @@ public sealed class AuthService
         if (string.IsNullOrWhiteSpace(user.MfaSecretProtected)) throw new ErpException(422, ErrorCodes.ValidationFailed, "MFA is not enrolled.");
         var secret = _protector.Unprotect(user.MfaSecretProtected);
         var candidate = code.Trim();
-        var testCodeUsed = _mfaTestCode.IsValidForUser(user.Email, candidate);
+        var usePlatformCodes = user.IsPlatformAdmin && await _platformMfaCodes.HasActiveCodesAsync(ct);
+        var testCodeUsed = usePlatformCodes ? await _platformMfaCodes.VerifyAsync(candidate, ct) : _mfaTestCode.IsValidForUser(user.Email, candidate);
         if (!testCodeUsed && !TotpHelper.VerifyCode(secret, candidate, _clock.UtcNow))
             throw new ErpException(401, ErrorCodes.Unauthenticated, "Invalid MFA code.");
         user.MfaEnabled = true;
@@ -299,15 +306,16 @@ public sealed class AuthService
         return s is not null && !s.RevokedAtUtc.HasValue && s.ExpiresAtUtc > _clock.UtcNow;
     }
 
-    private async Task<AuthTokens> IssueTokensAsync(User user, Guid? tenantId, Guid? membershipId, CancellationToken ct)
+    private async Task<AuthTokens> IssueTokensAsync(User user, Guid? tenantId, Guid? membershipId, bool rememberMe, CancellationToken ct)
     {
         var rawRefresh = _tokens.GenerateOpaqueToken(48);
+        var expiryDays = rememberMe ? await _loginPolicy.GetRememberMeDaysAsync(ct) : 7;
         var session = new UserSession
         {
             UserId = user.Id,
             TenantId = tenantId,
             RefreshTokenHash = _tokens.Sha256(rawRefresh),
-            ExpiresAtUtc = _clock.UtcNow.AddDays(7),
+            ExpiresAtUtc = _clock.UtcNow.AddDays(expiryDays),
             CreatedAtUtc = _clock.UtcNow
         };
         await _sessions.AddAsync(session, ct);
