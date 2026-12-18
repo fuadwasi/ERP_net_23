@@ -23,6 +23,11 @@ public static class EndpointsOrgAuthConfig
             var unit = await svc.CreateUnitAsync(ctx.RequireTenant(), req.Type, req.Code, req.Name, req.ParentId, tc.UserId, ct);
             return Results.Created($"/api/app/org/units/{unit.Id}", unit);
         });
+        org.MapPut("/units/{id:guid}", async (Guid id, UpdateOrgUnitRequest req, HttpContext ctx, OrganizationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.OrganizationManage);
+            return Results.Ok(await svc.UpdateUnitAsync(ctx.RequireTenant(), id, req.Type, req.Code, req.Name, req.ParentId, tc.UserId, ct));
+        });
         org.MapDelete("/units/{id:guid}", async (Guid id, HttpContext ctx, OrganizationService svc, ITenantContext tc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.OrganizationManage);
@@ -40,6 +45,17 @@ public static class EndpointsOrgAuthConfig
             var p = await svc.CreatePositionAsync(ctx.RequireTenant(), req.Code, req.Title, req.Grade, req.OrganizationUnitId, tc.UserId, ct);
             return Results.Created($"/api/app/org/positions/{p.Id}", p);
         });
+        org.MapPut("/positions/{id:guid}", async (Guid id, UpdatePositionRequest req, HttpContext ctx, OrganizationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.OrganizationManage);
+            return Results.Ok(await svc.UpdatePositionAsync(ctx.RequireTenant(), id, req.Code, req.Title, req.Grade, req.OrganizationUnitId, tc.UserId, ct));
+        });
+        org.MapDelete("/positions/{id:guid}", async (Guid id, HttpContext ctx, OrganizationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.OrganizationManage);
+            await svc.DeletePositionAsync(ctx.RequireTenant(), id, tc.UserId, ct);
+            return Results.Ok(new { deleted = true });
+        });
         org.MapPost("/transfers", async (TransferRequest req, HttpContext ctx, OrganizationService svc, ITenantContext tc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.OrganizationManage);
@@ -55,6 +71,11 @@ public static class EndpointsOrgAuthConfig
         {
             await ctx.RequirePermissionAsync(Permissions.OrganizationRead);
             return Results.Ok(await svc.GetAssignmentHistoryAsync(ctx.RequireTenant(), reference, ct));
+        });
+        org.MapGet("/reporting", async (HttpContext ctx, OrganizationService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.OrganizationRead);
+            return Results.Ok(await svc.ListReportingAsync(ctx.RequireTenant(), ct));
         });
         org.MapPost("/reporting", async (ReportingRequest req, HttpContext ctx, OrganizationService svc, ITenantContext tc, CancellationToken ct) =>
         {
@@ -79,6 +100,22 @@ public static class EndpointsOrgAuthConfig
             await ctx.RequirePermissionAsync(Permissions.AuthorizationManage);
             var role = await svc.CreateRoleAsync(ctx.RequireTenant(), req.Code, req.Name, req.PermissionCodes ?? [], tc.UserId, ct);
             return Results.Created($"/api/app/roles/{role.Id}", role);
+        });
+        authz.MapGet("/roles/{id:guid}/permissions", async (Guid id, HttpContext ctx, AuthorizationService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.AuthorizationRead);
+            return Results.Ok(await svc.GetRolePermissionsAsync(ctx.RequireTenant(), id, ct));
+        });
+        authz.MapPut("/roles/{id:guid}", async (Guid id, UpdateRoleRequest req, HttpContext ctx, AuthorizationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.AuthorizationManage);
+            return Results.Ok(await svc.UpdateRoleAsync(ctx.RequireTenant(), id, req.Name, req.PermissionCodes ?? [], tc.UserId, ct));
+        });
+        authz.MapDelete("/roles/{id:guid}", async (Guid id, HttpContext ctx, AuthorizationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.AuthorizationManage);
+            await svc.DeleteRoleAsync(ctx.RequireTenant(), id, tc.UserId, ct);
+            return Results.Ok(new { deleted = true });
         });
         authz.MapGet("/permissions", async (HttpContext ctx, AuthorizationService svc, CancellationToken ct) =>
         {
@@ -111,6 +148,12 @@ public static class EndpointsOrgAuthConfig
             await ctx.RequirePermissionAsync(Permissions.AuthorizationManage);
             return Results.Ok(await svc.CreateApprovalLimitAsync(ctx.RequireTenant(), req.RoleId, req.PositionId, req.UserId, req.Currency ?? "BDT", req.MaxAmount, tc.UserId, ct));
         });
+        authz.MapDelete("/approval-limits/{id:guid}", async (Guid id, HttpContext ctx, AuthorizationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.AuthorizationManage);
+            await svc.RemoveApprovalLimitAsync(ctx.RequireTenant(), id, tc.UserId, ct);
+            return Results.Ok(new { deleted = true });
+        });
         authz.MapGet("/delegations", async (HttpContext ctx, AuthorizationService svc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.AuthorizationRead);
@@ -120,6 +163,17 @@ public static class EndpointsOrgAuthConfig
         {
             await ctx.RequirePermissionAsync(Permissions.AuthorizationManage);
             return Results.Ok(await svc.CreateDelegationAsync(ctx.RequireTenant(), req.DelegatorMembershipId, req.DelegateMembershipId, req.StartsAtUtc, req.EndsAtUtc, req.ScopeJson, tc.UserId, ct));
+        });
+        authz.MapPost("/delegations/{id:guid}/revoke", async (Guid id, HttpContext ctx, AuthorizationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.AuthorizationManage);
+            await svc.RevokeDelegationAsync(ctx.RequireTenant(), id, tc.UserId, ct);
+            return Results.Ok(new { revoked = true, id });
+        });
+        authz.MapGet("/data-access-policies", async (HttpContext ctx, AuthorizationService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.AuthorizationRead);
+            return Results.Ok(await svc.ListDataAccessPoliciesAsync(ctx.RequireTenant(), ct));
         });
         authz.MapPost("/data-access-policies", async (DataPolicyRequest req, HttpContext ctx, AuthorizationService svc, ITenantContext tc, CancellationToken ct) =>
         {

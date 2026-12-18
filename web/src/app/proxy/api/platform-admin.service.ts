@@ -38,10 +38,14 @@ export class PlatformAdminService {
   saveTenantAddress = (req: any, config?: Partial<Rest.Config>) => this.req('POST', '/api/app/addresses', req, undefined, config);
   deleteTenantAddress = (id: string, config?: Partial<Rest.Config>) => this.req('DELETE', `/api/app/addresses/${id}`, undefined, undefined, config);
 
-  getPlatformEventLogs = (limit = 500, config?: Partial<Rest.Config>) => this.req('GET', '/api/app/platform/event-logs', undefined, { limit }, config);
-  getTenantEventLogs = (limit = 500, config?: Partial<Rest.Config>) => this.req('GET', '/api/app/event-logs', undefined, { limit }, config);
+  getPlatformEventLogs = (limit = 500, page?: number, pageSize?: number, severity?: string, fromUtc?: string, toUtc?: string, config?: Partial<Rest.Config>) => this.req('GET', '/api/app/platform/event-logs', undefined, { limit, page, pageSize, severity, fromUtc, toUtc }, config);
+  getTenantEventLogs = (limit = 500, page?: number, pageSize?: number, severity?: string, fromUtc?: string, toUtc?: string, config?: Partial<Rest.Config>) => this.req('GET', '/api/app/event-logs', undefined, { limit, page, pageSize, severity, fromUtc, toUtc }, config);
   getPlatformEventLog = (id: string, config?: Partial<Rest.Config>) => this.req('GET', `/api/app/platform/event-logs/${id}`, undefined, undefined, config);
   getTenantEventLog = (id: string, config?: Partial<Rest.Config>) => this.req('GET', `/api/app/event-logs/${id}`, undefined, undefined, config);
+  getTenantCompanyProfile = (config?: Partial<Rest.Config>) => this.req('GET', '/api/app/tenants/current/profile', undefined, undefined, config);
+  updateTenantCompanyProfile = (req: any, config?: Partial<Rest.Config>) => this.req('PUT', '/api/app/tenants/current/profile', req, undefined, config);
+  getTenantCompanyDomains = (config?: Partial<Rest.Config>) => this.req('GET', '/api/app/tenants/current/domains', undefined, undefined, config);
+  getTenantCompanyAddresses = (config?: Partial<Rest.Config>) => this.req('GET', '/api/app/addresses', undefined, undefined, config);
   getTenantUserProfile = (id: string, config?: Partial<Rest.Config>) => this.req('GET', `/api/app/users/${id}/profile`, undefined, undefined, config);
   postUserCareerEvent = (id: string, req: any, config?: Partial<Rest.Config>) => this.req('POST', `/api/app/users/${id}/career-events`, req, undefined, config);
   postUserAttendance = (id: string, req: any, config?: Partial<Rest.Config>) => this.req('POST', `/api/app/users/${id}/attendance`, req, undefined, config);

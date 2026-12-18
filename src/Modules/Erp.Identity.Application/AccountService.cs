@@ -111,6 +111,28 @@ public sealed class AccountService
         return new InvitationCreated(invitation, rawToken);
     }
 
+    public async Task<IReadOnlyList<object>> ListInvitationsAsync(Guid tenantId, CancellationToken ct = default)
+    {
+        var invitations = await _invitations.ListByTenantAsync(tenantId, ct);
+        return invitations.OrderByDescending(i => i.CreatedAtUtc).Select(i => (object)new
+        {
+            i.Id, i.Email, i.EmployeeId, i.RoleId, i.DataScope, i.OrgUnitId, i.Status,
+            i.ExpiresAtUtc, i.CreatedAtUtc, i.AcceptedAtUtc, isExpired = i.Status == "Pending" && i.ExpiresAtUtc <= _clock.UtcNow
+        }).ToList();
+    }
+
+    public async Task<Invitation> CancelInvitationAsync(Guid tenantId, Guid invitationId, Guid? actorUserId, CancellationToken ct = default)
+    {
+        var invitation = await _invitations.GetByIdAsync(invitationId, ct);
+        if (invitation is null || invitation.TenantId != tenantId) throw new ErpException(404, ErrorCodes.NotFound, "Invitation not found.");
+        if (invitation.Status == "Accepted") throw new ErpException(409, ErrorCodes.Conflict, "Invitation already accepted.");
+        invitation.Status = "Cancelled";
+        await _invitations.UpdateAsync(invitation, ct);
+        await _uow.SaveChangesAsync(ct);
+        await _audit.AppendAsync(tenantId, "invitation.cancel", "Invitation", invitation.Id.ToString(), actorUserId: actorUserId, ct: ct);
+        return invitation;
+    }
+
     public async Task<InvitationCreated> ResendInvitationAsync(Guid tenantId, Guid invitationId, Guid? actorUserId, CancellationToken ct = default)
     {
         var invitation = await _invitations.GetByIdAsync(invitationId, ct);

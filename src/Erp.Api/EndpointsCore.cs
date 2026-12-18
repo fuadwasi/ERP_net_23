@@ -162,6 +162,24 @@ public static class EndpointsCore
             var t = await svc.RetireAsync(id, tc.UserId, ct);
             return Results.Ok(new { t.Id, t.Status });
         });
+        tenants.MapGet("/tenants/current/profile", async (HttpContext ctx, TenantService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.ConfigRead);
+            var t = await svc.GetCurrentProfileAsync(ctx.RequireTenant(), ct);
+            return Results.Ok(new { t.Id, t.Code, t.Name, t.LegalName, t.RegistrationDetails, t.Status, t.Country, t.Currency, t.TimeZone, t.DefaultLanguage, t.SupportedLanguages, t.PlanCode, t.MaxUsers, t.CreatedAtUtc, t.UpdatedAtUtc });
+        });
+        tenants.MapPut("/tenants/current/profile", async (TenantProfileUpdateRequest req, HttpContext ctx, TenantService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.ConfigManage);
+            var t = await svc.UpdateCurrentProfileAsync(ctx.RequireTenant(), req.Name, req.LegalName, req.RegistrationDetails, req.DefaultLanguage, req.TimeZone, tc.UserId, ct);
+            return Results.Ok(new { t.Id, t.Code, t.Name, t.LegalName, t.RegistrationDetails, t.Status, t.Country, t.Currency, t.TimeZone, t.DefaultLanguage, t.SupportedLanguages, t.PlanCode, t.MaxUsers, t.UpdatedAtUtc });
+        });
+        tenants.MapGet("/tenants/current/domains", async (HttpContext ctx, TenantService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.ConfigRead);
+            var domains = await svc.ListDomainsAsync(ctx.RequireTenant(), ct);
+            return Results.Ok(domains.Select(d => new { d.Id, d.TenantId, d.Domain, d.CreatedAtUtc }));
+        });
         tenants.MapGet("/tenants/current/usage", async (HttpContext ctx, TenantService svc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.UsersRead);
@@ -198,11 +216,31 @@ public static class EndpointsCore
                 return Results.Ok(await svc.ListUsersPagedAsync(tenantId, page, pageSize, search, ct));
             return Results.Ok(await svc.ListUsersAsync(tenantId, ct));
         });
-        users.MapPost("/invitations", async (CreateInvitationRequest req, HttpContext ctx, AccountService svc, ITenantContext tc, CancellationToken ct) =>
+        users.MapPost("/invitations", async (CreateInvitationRequest req, HttpContext ctx, AccountService svc, OrganizationService orgSvc, ITenantContext tc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.InvitationsManage);
-            var created = await svc.CreateInvitationAsync(ctx.RequireTenant(), req.Email, req.EmployeeId, req.RoleId, req.DataScope ?? "Own", req.OrgUnitId, req.Locale, tc.UserId, ct);
+            var tenantId = ctx.RequireTenant();
+            var created = await svc.CreateInvitationAsync(tenantId, req.Email, req.EmployeeId, req.RoleId, req.DataScope ?? "Own", req.OrgUnitId, req.Locale, tc.UserId, ct);
+            if (req.OrgUnitId.HasValue && !string.IsNullOrWhiteSpace(req.EmployeeId))
+            {
+                try
+                {
+                    await orgSvc.TransferAsync(tenantId, req.EmployeeId!, req.EmployeeId, req.OrgUnitId.Value, req.PositionId, DateOnly.FromDateTime(DateTime.UtcNow), "Invitation", tc.UserId, ct);
+                }
+                catch (ErpException) { }
+            }
             return Results.Ok(new { created.Invitation.Id, created.Invitation.Email, created.Invitation.EmployeeId, created.Invitation.RoleId, created.Invitation.DataScope, created.Invitation.Status, created.Invitation.ExpiresAtUtc });
+        });
+        users.MapGet("/invitations", async (HttpContext ctx, AccountService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.InvitationsManage);
+            return Results.Ok(await svc.ListInvitationsAsync(ctx.RequireTenant(), ct));
+        });
+        users.MapPost("/invitations/{id:guid}/cancel", async (Guid id, HttpContext ctx, AccountService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.InvitationsManage);
+            var invitation = await svc.CancelInvitationAsync(ctx.RequireTenant(), id, tc.UserId, ct);
+            return Results.Ok(new { invitation.Id, invitation.Status });
         });
         users.MapPost("/invitations/{id:guid}/resend", async (Guid id, HttpContext ctx, AccountService svc, ITenantContext tc, CancellationToken ct) =>
         {

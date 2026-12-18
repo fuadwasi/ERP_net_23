@@ -111,4 +111,27 @@ export class OrganizationService {
       },
       { apiName: this.apiName, ...config },
     );
+
+  putOrgUnitsById = (id: string, req: any, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>(
+      { method: 'PUT', url: `/api/app/org/units/${id}`, body: req },
+      { apiName: this.apiName, ...config },
+    );
+
+  putOrgPositionsById = (id: string, req: any, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>(
+      { method: 'PUT', url: `/api/app/org/positions/${id}`, body: req },
+      { apiName: this.apiName, ...config },
+    );
+
+  deleteOrgPositionsById = (id: string, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>(
+      { method: 'DELETE', url: `/api/app/org/positions/${id}` },
+      { apiName: this.apiName, ...config },
+    );
+
+
+  getOrgReporting = (config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>({ method: 'GET', url: '/api/app/org/reporting' }, { apiName: this.apiName, ...config });
+
 }

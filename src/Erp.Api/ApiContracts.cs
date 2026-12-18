@@ -22,7 +22,7 @@ public sealed record MfaCodeRequest(string Code, string? Label);
 public sealed record LanguagePackRequest(string Code, string Name, string? NativeName, bool IsRtl = false);
 public sealed record LocalizationCellRequest(Guid? TenantId, string? Module, string Key, string Locale, string Text);
 public sealed record EventLogRequest(Guid? TenantId, string Severity, string Source, string EventType, string Message, object? Details);
-public sealed record CreateInvitationRequest(string? Email, string? EmployeeId, Guid RoleId, string? DataScope, Guid? OrgUnitId, string? Locale);
+public sealed record CreateInvitationRequest(string? Email, string? EmployeeId, Guid RoleId, string? DataScope, Guid? OrgUnitId, string? Locale, Guid? PositionId = null);
 public sealed record AcceptInvitationRequest(string Token, string? DisplayName, string Password, string? PreferredLanguage, string? PhoneNumber = null);
 public sealed record TransitionUserRequest(string? Reason);
 public sealed record PreferencesRequest(string Language);
@@ -81,3 +81,8 @@ public sealed record LegalDocumentRequirementInput(string Category, string Docum
 public sealed record CareerEventRequest(string EventType, string Title, DateOnly EffectiveDate, string? PreviousPosition, string? NewPosition, string? Score, string? Details);
 public sealed record AttendanceRequest(DateOnly WorkDate, string Status, decimal WorkHours, string? Notes);
 public sealed record LeaveRequestInput(Guid LeaveTypeId, DateOnly StartDate, DateOnly EndDate, string? Reason);
+
+public sealed record UpdateOrgUnitRequest(string Type, string Code, string Name, Guid? ParentId);
+public sealed record UpdatePositionRequest(string Code, string Title, string? Grade, Guid? OrganizationUnitId);
+public sealed record UpdateRoleRequest(string Name, List<string>? PermissionCodes);
+public sealed record TenantProfileUpdateRequest(string Name, string LegalName, string? RegistrationDetails, string DefaultLanguage, string TimeZone);

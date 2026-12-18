@@ -89,6 +89,12 @@ public sealed class RoleRepository : RepositoryBase<Role>, IRoleRepository
     }
     public async Task DeleteAsync(Role role, CancellationToken ct = default) => Set.Remove(role);
     public async Task AddPermissionAsync(RolePermission rolePermission, CancellationToken ct = default) => await Db.RolePermissions.AddAsync(rolePermission, ct);
+    public async Task ReplacePermissionsAsync(Role role, IEnumerable<Guid> permissionIds, CancellationToken ct = default)
+    {
+        var existing = await Db.RolePermissions.Where(rp => rp.RoleId == role.Id).ToListAsync(ct);
+        if (existing.Count > 0) Db.RolePermissions.RemoveRange(existing);
+        foreach (var pid in permissionIds.Distinct()) await Db.RolePermissions.AddAsync(new RolePermission { RoleId = role.Id, PermissionId = pid }, ct);
+    }
 }
 public sealed class PermissionRepository : RepositoryBase<Permission>, IPermissionRepository
 {
@@ -107,15 +113,18 @@ public sealed class DataAccessPolicyRepository : RepositoryBase<DataAccessPolicy
 {
     public DataAccessPolicyRepository(ErpDbContext db) : base(db) { }
     public async Task<IReadOnlyList<DataAccessPolicy>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default) => await Set.Where(p => p.TenantId == tenantId).ToListAsync(ct);
+    public Task DeleteAsync(DataAccessPolicy policy, CancellationToken ct = default) { Set.Remove(policy); return Task.CompletedTask; }
 }
 public sealed class ApprovalLimitRepository : RepositoryBase<ApprovalLimit>, IApprovalLimitRepository
 {
     public ApprovalLimitRepository(ErpDbContext db) : base(db) { }
     public async Task<IReadOnlyList<ApprovalLimit>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default) => await Set.Where(l => l.TenantId == tenantId).ToListAsync(ct);
+    public Task DeleteAsync(ApprovalLimit limit, CancellationToken ct = default) { Set.Remove(limit); return Task.CompletedTask; }
 }
 public sealed class DelegationRepository : RepositoryBase<Delegation>, IDelegationRepository
 {
     public DelegationRepository(ErpDbContext db) : base(db) { }
+    public new Task UpdateAsync(Delegation delegation, CancellationToken ct = default) => base.UpdateAsync(delegation, ct);
     public async Task<IReadOnlyList<Delegation>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default) => await Set.Where(d => d.TenantId == tenantId).ToListAsync(ct);
     public async Task<Delegation?> GetActiveForDelegateAsync(Guid tenantId, Guid delegateMembershipId, DateTime now, CancellationToken ct = default)
         => await Set.FirstOrDefaultAsync(d => d.TenantId == tenantId && d.DelegateMembershipId == delegateMembershipId && d.IsActive && d.StartsAtUtc <= now && d.EndsAtUtc >= now, ct);

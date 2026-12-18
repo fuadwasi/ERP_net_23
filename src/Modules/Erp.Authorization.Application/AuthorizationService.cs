@@ -228,6 +228,40 @@ public sealed class AuthorizationService : IAuthorizationService
         return role;
     }
 
+    public async Task<Role> UpdateRoleAsync(Guid tenantId, Guid roleId, string name, IEnumerable<string> permissionCodes, Guid? actorUserId, CancellationToken ct = default)
+    {
+        var role = await _roles.GetByIdAsync(roleId, ct);
+        if (role is null || (role.TenantId.HasValue && role.TenantId.Value != tenantId)) throw new ErpException(404, ErrorCodes.NotFound, "Role not found.");
+        if (role.IsSystem || role.TenantId is null) throw new ErpException(409, ErrorCodes.Conflict, "System roles cannot be modified.");
+        if (string.IsNullOrWhiteSpace(name)) throw new ErpException(422, ErrorCodes.ValidationFailed, "Role name is required.");
+        var permissionIds = new List<Guid>();
+        foreach (var pc in permissionCodes.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var perm = await _permissions.GetByCodeAsync(pc, ct) ?? throw new ErpException(422, ErrorCodes.ValidationFailed, $"Unknown permission {pc}.");
+            permissionIds.Add(perm.Id);
+        }
+        role.Name = name.Trim(); role.Version += 1;
+        await _roles.UpdateAsync(role, ct);
+        await _roles.ReplacePermissionsAsync(role, permissionIds, ct);
+        await _uow.SaveChangesAsync(ct);
+        await _cacheInvalidation.InvalidateTenantAsync(tenantId, "Permissions", ct);
+        await _audit.AppendAsync(tenantId, "role.update", "Role", role.Id.ToString(), actorUserId: actorUserId, details: new { role.Code, role.Name }, ct: ct);
+        return role;
+    }
+
+    public async Task DeleteRoleAsync(Guid tenantId, Guid roleId, Guid? actorUserId, CancellationToken ct = default)
+    {
+        var role = await _roles.GetByIdAsync(roleId, ct);
+        if (role is null || (role.TenantId.HasValue && role.TenantId.Value != tenantId)) throw new ErpException(404, ErrorCodes.NotFound, "Role not found.");
+        if (role.IsSystem || role.TenantId is null) throw new ErpException(409, ErrorCodes.Conflict, "System roles cannot be deleted.");
+        if ((await _assignments.ListByRoleAsync(roleId, ct)).Any()) throw new ErpException(409, ErrorCodes.Conflict, "Role is assigned to users.");
+        await _roles.ReplacePermissionsAsync(role, Array.Empty<Guid>(), ct);
+        await _roles.DeleteAsync(role, ct);
+        await _uow.SaveChangesAsync(ct);
+        await _cacheInvalidation.InvalidateTenantAsync(tenantId, "Permissions", ct);
+        await _audit.AppendAsync(tenantId, "role.delete", "Role", role.Id.ToString(), actorUserId: actorUserId, details: new { role.Code }, ct: ct);
+    }
+
     public async Task<RoleAssignment> AssignRoleAsync(Guid tenantId, Guid membershipId, Guid roleId, string dataScope, Guid? orgUnitId, Guid? actorUserId, CancellationToken ct = default)
     {
         if (!DomainConstants.DataScopes.Contains(dataScope)) throw new ErpException(422, ErrorCodes.ValidationFailed, "Invalid data scope.");
@@ -267,6 +301,10 @@ public sealed class AuthorizationService : IAuthorizationService
     public async Task<Delegation> CreateDelegationAsync(Guid tenantId, Guid delegatorMembershipId, Guid delegateMembershipId, DateTime startsAtUtc, DateTime endsAtUtc, string? scopeJson, Guid? actorUserId, CancellationToken ct = default)
     {
         if (endsAtUtc <= startsAtUtc) throw new ErpException(422, ErrorCodes.InvalidEffectiveRange, "Delegation end must be after start.");
+        if (!string.IsNullOrWhiteSpace(scopeJson) && scopeJson.Trim() != "{}")
+        {
+            try { using var _ = JsonDocument.Parse(scopeJson); } catch { throw new ErpException(422, ErrorCodes.ValidationFailed, "Delegation scope JSON is invalid."); }
+        }
         var delegator = await _memberships.GetByIdAsync(delegatorMembershipId, ct);
         var del = await _memberships.GetByIdAsync(delegateMembershipId, ct);
         if (delegator is null || delegator.TenantId != tenantId || del is null || del.TenantId != tenantId) throw new ErpException(404, ErrorCodes.NotFound, "Membership not found.");
@@ -287,7 +325,35 @@ public sealed class AuthorizationService : IAuthorizationService
         return policy;
     }
 
+    public async Task RemoveApprovalLimitAsync(Guid tenantId, Guid limitId, Guid? actorUserId, CancellationToken ct = default)
+    {
+        var limit = await _limits.GetByIdAsync(limitId, ct);
+        if (limit is null || limit.TenantId != tenantId) throw new ErpException(404, ErrorCodes.NotFound, "Approval limit not found.");
+        await _limits.DeleteAsync(limit, ct);
+        await _uow.SaveChangesAsync(ct);
+        await _audit.AppendAsync(tenantId, "approval-limit.delete", "ApprovalLimit", limit.Id.ToString(), actorUserId: actorUserId, ct: ct);
+    }
+
+    public async Task RevokeDelegationAsync(Guid tenantId, Guid delegationId, Guid? actorUserId, CancellationToken ct = default)
+    {
+        var delegation = (await _delegations.ListByTenantAsync(tenantId, ct)).FirstOrDefault(d => d.Id == delegationId)
+            ?? throw new ErpException(404, ErrorCodes.NotFound, "Delegation not found.");
+        delegation.IsActive = false;
+        await _delegations.UpdateAsync(delegation, ct);
+        await _uow.SaveChangesAsync(ct);
+        await _audit.AppendAsync(tenantId, "delegation.revoke", "Delegation", delegation.Id.ToString(), actorUserId: actorUserId, ct: ct);
+    }
+
+    public async Task<IReadOnlyList<DataAccessPolicy>> ListDataAccessPoliciesAsync(Guid tenantId, CancellationToken ct = default) => await _policies.ListByTenantAsync(tenantId, ct);
+
     public async Task<IReadOnlyList<Role>> ListRolesAsync(Guid? tenantId, CancellationToken ct = default) => await _roles.ListAsync(tenantId, ct);
+    public async Task<IReadOnlyList<Permission>> GetRolePermissionsAsync(Guid tenantId, Guid roleId, CancellationToken ct = default)
+    {
+        var role = await _roles.GetByIdAsync(roleId, ct);
+        if (role is null || (role.TenantId.HasValue && role.TenantId.Value != tenantId)) throw new ErpException(404, ErrorCodes.NotFound, "Role not found.");
+        return await _roles.GetPermissionsAsync(roleId, ct);
+    }
+
     public async Task<IReadOnlyList<Permission>> ListPermissionsAsync(CancellationToken ct = default) => await _cache.GetOrCreateAsync("platform", "Permissions", "catalog", token => _permissions.ListAsync(token), new CachePolicy(60), ct);
     public async Task<IReadOnlyList<RoleAssignment>> ListAssignmentsAsync(Guid tenantId, CancellationToken ct = default) => await _assignments.ListByTenantAsync(tenantId, ct);
     public async Task<IReadOnlyList<ApprovalLimit>> ListLimitsAsync(Guid tenantId, CancellationToken ct = default) => await _limits.ListByTenantAsync(tenantId, ct);

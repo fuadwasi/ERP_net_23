@@ -111,4 +111,39 @@ export class AuthorizationService {
       },
       { apiName: this.apiName, ...config },
     );
+
+  putRolesById = (id: string, req: any, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>(
+      { method: 'PUT', url: `/api/app/roles/${id}`, body: req },
+      { apiName: this.apiName, ...config },
+    );
+
+  deleteRolesById = (id: string, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>(
+      { method: 'DELETE', url: `/api/app/roles/${id}` },
+      { apiName: this.apiName, ...config },
+    );
+
+  deleteApprovalLimitsById = (id: string, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>(
+      { method: 'DELETE', url: `/api/app/approval-limits/${id}` },
+      { apiName: this.apiName, ...config },
+    );
+
+  postDelegationsByIdRevoke = (id: string, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>(
+      { method: 'POST', url: `/api/app/delegations/${id}/revoke` },
+      { apiName: this.apiName, ...config },
+    );
+
+  getDataAccessPolicies = (config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>(
+      { method: 'GET', url: '/api/app/data-access-policies' },
+      { apiName: this.apiName, ...config },
+    );
+
+
+  getRolesByIdPermissions = (id: string, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>({ method: 'GET', url: `/api/app/roles/${id}/permissions` }, { apiName: this.apiName, ...config });
+
 }

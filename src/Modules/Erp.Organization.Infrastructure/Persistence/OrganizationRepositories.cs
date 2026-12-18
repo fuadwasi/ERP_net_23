@@ -15,6 +15,8 @@ public sealed class PositionRepository : RepositoryBase<Position>, IPositionRepo
 {
     public PositionRepository(ErpDbContext db) : base(db) { }
     public async Task<IReadOnlyList<Position>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default) => await Set.Where(p => p.TenantId == tenantId).ToListAsync(ct);
+    public new Task UpdateAsync(Position position, CancellationToken ct = default) => base.UpdateAsync(position, ct);
+    public Task DeleteAsync(Position position, CancellationToken ct = default) { Set.Remove(position); return Task.CompletedTask; }
 }
 public sealed class EmployeeAssignmentRepository : RepositoryBase<EmployeeOrganizationAssignment>, IEmployeeAssignmentRepository
 {

@@ -73,6 +73,7 @@ public interface IAddressRepository
 public interface IEventLogRepository
 {
     Task<IReadOnlyList<EventLog>> ListAsync(Guid? tenantId, bool platformView, int limit = 500, CancellationToken ct = default);
+    Task<PagedResult<EventLog>> ListPagedAsync(Guid? tenantId, bool platformView, int page, int pageSize, string? severity = null, DateTime? fromUtc = null, DateTime? toUtc = null, CancellationToken ct = default);
     Task<EventLog?> GetByIdAsync(Guid id, CancellationToken ct = default);
     Task AddAsync(EventLog log, CancellationToken ct = default);
 }
@@ -180,6 +181,7 @@ public interface IRoleRepository
     Task UpdateAsync(Role role, CancellationToken ct = default);
     Task DeleteAsync(Role role, CancellationToken ct = default);
     Task AddPermissionAsync(RolePermission rolePermission, CancellationToken ct = default);
+    Task ReplacePermissionsAsync(Role role, IEnumerable<Guid> permissionIds, CancellationToken ct = default);
 }
 
 public interface IPermissionRepository
@@ -209,6 +211,7 @@ public interface IApprovalLimitRepository
     Task<IReadOnlyList<ApprovalLimit>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default);
     Task<ApprovalLimit?> GetByIdAsync(Guid id, CancellationToken ct = default);
     Task AddAsync(ApprovalLimit limit, CancellationToken ct = default);
+    Task DeleteAsync(ApprovalLimit limit, CancellationToken ct = default);
 }
 
 public interface IDelegationRepository
@@ -216,6 +219,7 @@ public interface IDelegationRepository
     Task<IReadOnlyList<Delegation>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default);
     Task<Delegation?> GetActiveForDelegateAsync(Guid tenantId, Guid delegateMembershipId, DateTime now, CancellationToken ct = default);
     Task AddAsync(Delegation delegation, CancellationToken ct = default);
+    Task UpdateAsync(Delegation delegation, CancellationToken ct = default);
 }
 
 public interface IOrganizationUnitRepository
@@ -233,6 +237,8 @@ public interface IPositionRepository
     Task<Position?> GetByIdAsync(Guid id, CancellationToken ct = default);
     Task<IReadOnlyList<Position>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default);
     Task AddAsync(Position position, CancellationToken ct = default);
+    Task UpdateAsync(Position position, CancellationToken ct = default);
+    Task DeleteAsync(Position position, CancellationToken ct = default);
 }
 
 public interface IEmployeeAssignmentRepository

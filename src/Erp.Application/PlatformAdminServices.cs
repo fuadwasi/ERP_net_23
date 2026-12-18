@@ -117,6 +117,8 @@ public sealed class PlatformAdministrationService
 
     public async Task<IReadOnlyList<EventLog>> ListEventLogsAsync(bool platformView, int limit = 500, CancellationToken ct = default)
         => await _events.ListAsync(_tc.TenantId, platformView, limit, ct);
+    public async Task<PagedResult<EventLog>> ListEventLogsPagedAsync(bool platformView, int page, int pageSize, string? severity = null, DateTime? fromUtc = null, DateTime? toUtc = null, CancellationToken ct = default)
+        => await _events.ListPagedAsync(_tc.TenantId, platformView, page, pageSize, severity, fromUtc, toUtc, ct);
     public async Task<EventLog?> GetEventLogAsync(Guid id, bool platformView, CancellationToken ct = default)
     {
         var log = await _events.GetByIdAsync(id, ct);

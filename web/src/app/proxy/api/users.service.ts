@@ -101,4 +101,17 @@ export class UsersService {
       },
       { apiName: this.apiName, ...config },
     );
+
+  getInvitations = (config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>(
+      { method: 'GET', url: '/api/app/invitations' },
+      { apiName: this.apiName, ...config },
+    );
+
+  postInvitationsByIdCancel = (id: string, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>(
+      { method: 'POST', url: `/api/app/invitations/${id}/cancel` },
+      { apiName: this.apiName, ...config },
+    );
+
 }

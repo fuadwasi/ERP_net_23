@@ -43,3 +43,13 @@
 
 ### Phase 5 — Deploy
 - [x] Publish API (Linux x64) + Angular production bundle, deploy atomically with backup, run migration/seed, verify tenant profile/modules/users/table layout live.
+
+## Extended Pass ? 2026-12-18
+
+- [x] Company Profile & Addresses page (`/company-profile`) with profile edit, quota `current/max`, domains, tenant office address CRUD (BD districts) and onboarding legal-document checklist CRUD.
+- [x] Pending Invitations table with Resend/Cancel; invite form Department/Position selectors; lifecycle confirmation + reason + self-protection; Users search + page size.
+- [x] Organization Units/Positions Edit/Delete with in-use protection; Reporting Lines table; transfer pickers and as-of/history lookup.
+- [x] Roles permission catalog, custom role edit/delete + system role protection; readable assignments + remove; limits Role/Position/User + delete; Delegations table + revoke + datetime inputs; ABAC Data Access Policies form/table.
+- [x] Configuration effective resolve + history + custom definition form + richer secrets table; Email providers/suppressions tables, queue status filter, preview/attempts, template preview/edit; Localization Text/search/filter/server paging/missing check; Legal versions/approve/retire/calendars/templates/sign-offs; Workflow filter/history/resubmit; Document hold/version history; Numbering allocations/void; Job executions; Webhook deliveries; Notification user picker; Audit actor/details; Event Logs server paging + severity/date filters.
+- [x] Local suites re-run: API 124/124, Unit 25/25, Architecture 26/26, Angular 24/24; production build; redeployed to live with backup `/opt/erp-backups/abp-full-20261218160952`.
+- [x] Updated gitignored test report with live evidence and remaining per-suite gaps.

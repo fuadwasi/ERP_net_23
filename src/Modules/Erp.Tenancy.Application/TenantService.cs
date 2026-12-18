@@ -212,6 +212,26 @@ public sealed class TenantService
 
     public async Task<Tenant> GetAsync(Guid id, CancellationToken ct = default) => await _cache.GetOrCreateAsync(id.ToString("D"), "Tenants", "by-id", async token => await _tenants.GetByIdAsync(id, token) ?? throw new ErpException(404, ErrorCodes.NotFound, "Tenant not found."), new CachePolicy(300), ct);
 
+    public async Task<Tenant> GetCurrentProfileAsync(Guid tenantId, CancellationToken ct = default) => await _tenants.GetByIdAsync(tenantId, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "Tenant not found.");
+
+    public async Task<Tenant> UpdateCurrentProfileAsync(Guid tenantId, string name, string legalName, string? registrationDetails, string defaultLanguage, string timeZone, Guid? actorUserId, CancellationToken ct = default)
+    {
+        var tenant = await _tenants.GetByIdAsync(tenantId, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "Tenant not found.");
+        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(legalName)) throw new ErpException(422, ErrorCodes.ValidationFailed, "Tenant name and legal name are required.");
+        var lang = new LocaleFormatter().ResolveLocale(defaultLanguage, null, tenant.DefaultLanguage);
+        if (!string.Equals(lang, "en", StringComparison.OrdinalIgnoreCase) && !string.Equals(lang, "bn-BD", StringComparison.OrdinalIgnoreCase))
+            throw new ErpException(422, ErrorCodes.ValidationFailed, "Unsupported default language.");
+        if (string.IsNullOrWhiteSpace(timeZone) || !TimeZoneInfo.TryFindSystemTimeZoneById(timeZone, out _))
+            throw new ErpException(422, ErrorCodes.ValidationFailed, "Invalid timezone.");
+        tenant.Name = name.Trim(); tenant.LegalName = legalName.Trim(); tenant.RegistrationDetails = registrationDetails?.Trim();
+        tenant.DefaultLanguage = lang; tenant.TimeZone = timeZone.Trim(); tenant.UpdatedAtUtc = _clock.UtcNow;
+        await _tenants.UpdateAsync(tenant, ct);
+        await _uow.SaveChangesAsync(ct);
+        await _cacheInvalidation.InvalidateTenantAsync(tenantId, "Tenants", ct);
+        await _audit.AppendAsync(tenantId, "tenant.profile.update", "Tenant", tenantId.ToString(), actorUserId: actorUserId, details: new { tenant.Name, tenant.LegalName, tenant.DefaultLanguage, tenant.TimeZone }, ct: ct);
+        return tenant;
+    }
+
     public async Task<IReadOnlyList<TenantLegalDocumentRequirement>> ListLegalDocumentRequirementsAsync(Guid tenantId, CancellationToken ct = default) => await _requirements.ListByTenantAsync(tenantId, ct);
 
     public async Task<TenantLegalDocumentRequirement> AddLegalDocumentRequirementAsync(Guid tenantId, string category, string documentName, bool isRequired, CancellationToken ct = default)

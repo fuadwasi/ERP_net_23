@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { JsonPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -28,7 +29,7 @@ import { WorkflowService } from './proxy/api/workflow.service';
 
 @Component({
   selector: 'app-admin-section',
-  imports: [FormsModule, PagerComponent, RouterLink],
+  imports: [FormsModule, PagerComponent, RouterLink, JsonPipe],
   template: `
     <div class="page-content platform-wide">
       <header class="section-head">
@@ -49,6 +50,15 @@ import { WorkflowService } from './proxy/api/workflow.service';
         @case ('users') {
           <section class="card">
             <h2>{{ i18n.t('nav.usersInvites') }}</h2>
+            <form (ngSubmit)="applyUserSearch()" class="form-grid">
+              <label>Search users<input name="usersSearch" [(ngModel)]="usersSearch" placeholder="Name, email, employee ID, phone" /></label>
+              <label>Page size
+                <select name="usersPageSize" [ngModel]="usersPageSize" (ngModelChange)="changeUsersPageSize($event)">
+                  <option [ngValue]="10">10</option><option [ngValue]="20">20</option><option [ngValue]="50">50</option>
+                </select>
+              </label>
+              <div><button type="submit">Search</button></div>
+            </form>
             <form (ngSubmit)="inviteUser()">
               <div class="form-grid">
                 <label>{{ i18n.t('common.email') }}<input name="inviteEmail" type="email" [(ngModel)]="inviteEmail" /></label>
@@ -58,6 +68,12 @@ import { WorkflowService } from './proxy/api/workflow.service';
                     <option value="">{{ i18n.t('common.select') }}</option>
                     @for (r of rows('roles'); track r.id) { <option [value]="r.id">{{ r.code }}</option> }
                   </select>
+                </label>
+                <label>Department / Organization unit
+                  <select name="inviteOrgUnitId" [(ngModel)]="inviteOrgUnitId"><option value="">Select department/unit</option>@for (u of rows('units'); track u.id) { <option [value]="u.id">{{ u.code }} - {{ u.name }}</option> }</select>
+                </label>
+                <label>Position
+                  <select name="invitePositionId" [(ngModel)]="invitePositionId"><option value="">Select position</option>@for (p of rows('positions'); track p.id) { <option [value]="p.id">{{ p.title }} ({{ unitLabel(p.organizationUnitId) }})</option> }</select>
                 </label>
                 <label>Data scope
                   <select name="inviteDataScope" [(ngModel)]="inviteDataScope">
@@ -85,16 +101,30 @@ import { WorkflowService } from './proxy/api/workflow.service';
                       <a [routerLink]="['/users', u.id]"><button type="button" class="secondary">Profile</button></a>
                       <button type="button" class="secondary" (click)="editTenantUser(u)">Edit</button>
                       <button type="button" class="secondary" (click)="toggleTenantUserMfa(u)">{{ u.mfaEnabled ? 'Disable MFA' : 'Enable MFA' }}</button>
-                      <button type="button" class="secondary" (click)="userAction(u.id, 'suspend')">Suspend</button>
-                      <button type="button" class="secondary" (click)="userAction(u.id, 'disable')">Disable</button>
-                      <button type="button" class="secondary" (click)="userAction(u.id, 'reactivate')">Reactivate</button>
-                      <button type="button" class="secondary" (click)="userAction(u.id, 'terminate')">Terminate</button>
+                      @if (!isSelf(u)) {
+                        <button type="button" class="secondary" (click)="requestUserAction(u, 'suspend')">Suspend</button>
+                        <button type="button" class="secondary" (click)="requestUserAction(u, 'disable')">Disable</button>
+                        <button type="button" class="secondary" (click)="requestUserAction(u, 'reactivate')">Reactivate</button>
+                        <button type="button" class="secondary" (click)="requestUserAction(u, 'terminate')">Terminate</button>
+                      }
                     </td>
                   </tr>
                 }
               </tbody>
             </table>
-            <app-pager [page]="usersPage()" [pageSize]="20" [totalCount]="usersTotal()" (pageChange)="changeUsersPage($event)" />
+            <app-pager [page]="usersPage()" [pageSize]="usersPageSize" [totalCount]="usersTotal()" (pageChange)="changeUsersPage($event)" />
+            @if (pendingAction(); as pa) {
+              <div class="card" style="background: var(--erp-surface-alt)">
+                <h3>Confirm {{ pa.action }} for {{ pa.email }}</h3>
+                <div class="form-grid">
+                  <label>Reason<input name="actionReason" [(ngModel)]="actionReason" placeholder="Reason for audit trail" required /></label>
+                  <div class="actions">
+                    <button type="button" class="danger" (click)="confirmUserAction()">Confirm {{ pa.action }}</button>
+                    <button type="button" class="secondary" (click)="pendingAction.set(null)">Cancel</button>
+                  </div>
+                </div>
+              </div>
+            }
             @if (editingUserId()) {
               <div class="card" style="background: var(--erp-surface-alt)">
                 <h3>Edit user ? {{ tuEmail }}</h3>
@@ -115,6 +145,22 @@ import { WorkflowService } from './proxy/api/workflow.service';
                 </form>
               </div>
             }
+            <h3>Pending invitations</h3>
+            <div class="table-wrap">
+              <table><thead><tr><th>Email / Employee</th><th>Role</th><th>Scope</th><th>Status</th><th>Expires</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
+                @for (i of rows('invitations'); track i.id) {
+                  <tr><td>{{ i.email || i.employeeId }}</td><td>{{ roleLabel(i.roleId) }}</td><td>{{ i.dataScope }}</td>
+                    <td><span class="status-badge" [class.status-active]="i.status === 'Accepted'" [class.status-pending]="i.status === 'Pending'">{{ i.isExpired ? 'Expired' : i.status }}</span></td>
+                    <td>{{ formatDate(i.expiresAtUtc) }}</td>
+                    <td class="actions">
+                      @if (i.status !== 'Accepted' && i.status !== 'Cancelled') {
+                        <button type="button" class="secondary" (click)="resendInvitation(i.id)">Resend</button>
+                        <button type="button" class="danger" (click)="cancelInvitation(i.id)">Cancel</button>
+                      }
+                    </td></tr>
+                } @empty { <tr><td colspan="6" class="muted">{{ i18n.t('common.noData') }}</td></tr> }
+              </tbody></table>
+            </div>
           </section>
         }
         @case ('organization') {
@@ -127,12 +173,15 @@ import { WorkflowService } from './proxy/api/workflow.service';
                 <label>Name<input name="unitName" [(ngModel)]="unitName" required /></label>
                 <label>Parent unit<select name="unitParentId" [(ngModel)]="unitParentId"><option value="">—</option>@for (u of rows('units'); track u.id) { <option [value]="u.id">{{ u.code }} - {{ u.name }}</option> }</select></label>
               </div>
-              <button type="submit">Create unit</button>
+              <div class="actions">
+                <button type="submit">{{ editingUnitId ? 'Update unit' : 'Create unit' }}</button>
+                @if (editingUnitId) { <button type="button" class="secondary" (click)="cancelEditUnit()">Cancel</button> }
+              </div>
             </form>
             <h3>Organization hierarchy</h3>
             <div class="table-wrap">
-              <table><thead><tr><th>Hierarchy</th><th>Code</th><th>Name</th><th>Type</th><th>Parent</th></tr></thead><tbody>
-                @for (u of hierarchyUnits(); track u.id) { <tr><td>{{ u.indent }}<span class="muted">{{ u.branch }}</span></td><td>{{ u.code }}</td><td>{{ u.name }}</td><td>{{ u.type }}</td><td>{{ unitLabel(u.parentId) }}</td></tr> }
+              <table><thead><tr><th>Hierarchy</th><th>Code</th><th>Name</th><th>Type</th><th>Parent</th><th>Actions</th></tr></thead><tbody>
+                @for (u of hierarchyUnits(); track u.id) { <tr><td>{{ u.indent }}<span class="muted">{{ u.branch }}</span></td><td>{{ u.code }}</td><td>{{ u.name }}</td><td>{{ u.type }}</td><td>{{ unitLabel(u.parentId) }}</td><td class="actions"><button type="button" class="secondary" (click)="editUnit(u)">Edit</button><button type="button" class="danger" (click)="deleteUnit(u.id)">Delete</button></td></tr> }
               </tbody></table>
             </div>
           </section>
@@ -145,24 +194,41 @@ import { WorkflowService } from './proxy/api/workflow.service';
                 <label>Grade<input name="posGrade" [(ngModel)]="posGrade" /></label>
                 <label>Unit<select name="posUnitId" [(ngModel)]="posUnitId"><option value="">—</option>@for (u of rows('units'); track u.id) { <option [value]="u.id">{{ u.code }}</option> }</select></label>
               </div>
-              <button type="submit">Create position</button>
+              <div class="actions">
+                <button type="submit">{{ editingPositionId ? 'Update position' : 'Create position' }}</button>
+                @if (editingPositionId) { <button type="button" class="secondary" (click)="cancelEditPosition()">Cancel</button> }
+              </div>
             </form>
-            <table><thead><tr><th>Code</th><th>Title</th><th>Grade</th></tr></thead><tbody>
-              @for (p of rows('positions'); track p.id) { <tr><td>{{ p.code }}</td><td>{{ p.title }}</td><td>{{ p.grade }}</td></tr> }
-            </tbody></table>
+            <div class="table-wrap"><table><thead><tr><th>Code</th><th>Title</th><th>Grade</th><th>Unit</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
+              @for (p of rows('positions'); track p.id) { <tr><td>{{ p.code }}</td><td>{{ p.title }}</td><td>{{ p.grade }}</td><td>{{ unitLabel(p.organizationUnitId) }}</td><td class="actions"><button type="button" class="secondary" (click)="editPosition(p)">Edit</button><button type="button" class="danger" (click)="deletePosition(p.id)">Delete</button></td></tr> }
+            </tbody></table></div>
           </section>
           <section class="card">
             <h2>Effective-dated transfer & reporting</h2>
             <form (ngSubmit)="createTransfer()">
               <div class="form-grid">
-                <label>Employee ref<input name="transferEmpRef" [(ngModel)]="transferEmpRef" /></label>
+                <label>User / Employee<select name="transferEmpRef" [(ngModel)]="transferEmpRef" (ngModelChange)="onTransferUserChange($event)"><option value="">Select user</option>@for (u of rows('users'); track u.id) { <option [value]="u.employeeId || u.employeeReference || u.id">{{ u.displayName }} ({{ u.email }}) - {{ u.employeeId || u.employeeReference || 'no ref' }}</option> }</select></label>
                 <label>Employee name<input name="transferEmpName" [(ngModel)]="transferEmpName" /></label>
                 <label>Target unit<select name="transferUnitId" [(ngModel)]="transferUnitId"><option value="">—</option>@for (u of rows('units'); track u.id) { <option [value]="u.id">{{ u.code }} - {{ u.name }}</option> }</select></label>
+                <label>Position<select name="transferPositionId" [(ngModel)]="transferPositionId"><option value="">-</option>@for (p of rows('positions'); track p.id) { <option [value]="p.id">{{ p.title }} ({{ unitLabel(p.organizationUnitId) }})</option> }</select></label>
                 <label>Effective from<input name="transferDate" type="date" [(ngModel)]="transferDate" /></label>
                 <label>Reason<input name="transferReason" [(ngModel)]="transferReason" /></label>
               </div>
               <button type="submit">Transfer</button>
             </form>
+            <h3>Employee assignment history & reporting lookup</h3>
+            <form (ngSubmit)="lookupOrgHistory()" class="form-grid">
+              <label>Employee ref<input name="orgLookupRef" [(ngModel)]="orgLookupRef" /></label>
+              <label>As of date<input name="orgLookupAsOf" type="date" [(ngModel)]="orgLookupAsOf" /></label>
+              <div><button type="submit">View history & reporting</button></div>
+            </form>
+            @if (rows('orgHistory').length || rows('orgReporting').length || rows('orgAssignment').length) {
+              <div class="table-wrap"><table><thead><tr><th>Type</th><th>Unit</th><th>Position</th><th>From</th><th>To</th></tr></thead><tbody>
+                @for (a of rows('orgAssignment'); track a.id) { <tr><td>As of {{ orgLookupAsOf }}</td><td>{{ unitLabel(a.organizationUnitId) }}</td><td>{{ positionLabel(a.positionId) }}</td><td>{{ a.effectiveFrom }}</td><td>{{ a.effectiveTo || 'Current' }}</td></tr> }
+                @for (a of rows('orgHistory'); track a.id) { <tr><td>History</td><td>{{ unitLabel(a.organizationUnitId) }}</td><td>{{ positionLabel(a.positionId) }}</td><td>{{ a.effectiveFrom }}</td><td>{{ a.effectiveTo || 'Current' }}</td></tr> }
+                @for (r of rows('orgReporting'); track r.id) { <tr><td>Reporting: {{ r.relationshipType }}</td><td colspan="4">Manager: {{ r.managerEmployeeReference }} - From {{ r.effectiveFrom }} to {{ r.effectiveTo || 'Current' }}</td></tr> }
+              </tbody></table></div>
+            }
             <form (ngSubmit)="createReporting()">
               <div class="form-grid">
                 <label>Employee ref<input name="reportEmpRef" [(ngModel)]="reportEmpRef" /></label>
@@ -175,6 +241,14 @@ import { WorkflowService } from './proxy/api/workflow.service';
               </div>
               <button type="submit">Add reporting line</button>
             </form>
+            <h3>Reporting lines</h3>
+            <div class="table-wrap">
+              <table><thead><tr><th>Employee ref</th><th>Manager ref</th><th>Type</th><th>Effective from</th><th>Effective to</th><th>Flags</th></tr></thead><tbody>
+                @for (r of rows('reporting'); track r.id) {
+                  <tr><td>{{ r.employeeReference }}</td><td>{{ r.managerEmployeeReference }}</td><td>{{ r.relationshipType }}</td><td>{{ r.effectiveFrom }}</td><td>{{ r.effectiveTo || 'Current' }}</td><td>{{ r.isActing ? 'Acting ' : '' }}{{ r.isDelegated ? 'Delegated' : '' }}</td></tr>
+                } @empty { <tr><td colspan="6" class="muted">{{ i18n.t('common.noData') }}</td></tr> }
+              </tbody></table>
+            </div>
           </section>
         }
         @case ('roles') {
@@ -182,21 +256,37 @@ import { WorkflowService } from './proxy/api/workflow.service';
             <h2>{{ i18n.t('nav.roles') }}</h2>
             <form (ngSubmit)="createRole()">
               <div class="form-grid">
-                <label>Code<input name="roleCode" [(ngModel)]="roleCode" /></label>
+                <label>Code<input name="roleCode" [(ngModel)]="roleCode" [disabled]="!!editingRoleId" /></label>
                 <label>Name<input name="roleName" [(ngModel)]="roleName" /></label>
-                <label>Permissions (comma separated)<input name="rolePermissions" [(ngModel)]="rolePermissions" placeholder="organization.read,users.read" /></label>
               </div>
-              <button type="submit">Create role</button>
+              <h3>Permissions catalog</h3>
+              <div class="form-grid">
+                @for (perm of rows('permissions'); track perm.code) {
+                  <label class="check"><input type="checkbox" [name]="'perm-' + perm.code" [checked]="selectedPermissions.includes(perm.code)" (change)="togglePermission(perm.code, $event)" /> <span>{{ perm.code }}</span></label>
+                }
+              </div>
+              <div class="actions">
+                <button type="submit">{{ editingRoleId ? 'Update role' : 'Create role' }}</button>
+                @if (editingRoleId) { <button type="button" class="secondary" (click)="cancelEditRole()">Cancel</button> }
+              </div>
             </form>
-            <table><thead><tr><th>Code</th><th>Name</th><th>System</th></tr></thead><tbody>
-              @for (r of rows('roles'); track r.id) { <tr><td>{{ r.code }}</td><td>{{ r.name }}</td><td>{{ r.isSystem }}</td></tr> }
-            </tbody></table>
+            <div class="table-wrap"><table><thead><tr><th>Code</th><th>Name</th><th>System</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
+              @for (r of rows('roles'); track r.id) {
+                <tr><td>{{ r.code }}</td><td>{{ r.name }}</td><td>{{ r.isSystem }}</td>
+                  <td class="actions">
+                    @if (!r.isSystem) {
+                      <button type="button" class="secondary" (click)="editRole(r)">Edit</button>
+                      <button type="button" class="danger" (click)="deleteRole(r)">Delete</button>
+                    }
+                  </td></tr>
+              }
+            </tbody></table></div>
           </section>
           <section class="card">
             <h2>Assignments, approval limits & delegations</h2>
             <form (ngSubmit)="assignRole()">
               <div class="form-grid">
-                <label>Membership ID<input name="assignMembershipId" [(ngModel)]="assignMembershipId" /></label>
+                <label>User<select name="assignMembershipId" [(ngModel)]="assignMembershipId"><option value="">Select user</option>@for (u of rows('users'); track u.membershipId) { <option [value]="u.membershipId">{{ u.displayName }} ({{ u.email }})</option> }</select></label>
                 <label>Role<select name="assignRoleId" [(ngModel)]="assignRoleId"><option value="">—</option>@for (r of rows('roles'); track r.id) { <option [value]="r.id">{{ r.code }}</option> }</select></label>
                 <label>Data scope<select name="assignDataScope" [(ngModel)]="assignDataScope">@for (s of dataScopes; track s) { <option [value]="s">{{ s }}</option> }</select></label>
                 <label>Org unit<select name="assignOrgUnitId" [(ngModel)]="assignOrgUnitId"><option value="">—</option>@for (u of rows('units'); track u.id) { <option [value]="u.id">{{ u.code }}</option> }</select></label>
@@ -206,6 +296,8 @@ import { WorkflowService } from './proxy/api/workflow.service';
             <form (ngSubmit)="createLimit()">
               <div class="form-grid">
                 <label>Role<select name="limitRoleId" [(ngModel)]="limitRoleId"><option value="">—</option>@for (r of rows('roles'); track r.id) { <option [value]="r.id">{{ r.code }}</option> }</select></label>
+                <label>Position<select name="limitPositionId" [(ngModel)]="limitPositionId"><option value="">-</option>@for (p of rows('positions'); track p.id) { <option [value]="p.id">{{ p.title }}</option> }</select></label>
+                <label>User<select name="limitUserId" [(ngModel)]="limitUserId"><option value="">-</option>@for (u of rows('users'); track u.id) { <option [value]="u.id">{{ u.displayName }} ({{ u.email }})</option> }</select></label>
                 <label>Max amount<input name="limitMaxAmount" type="number" [(ngModel)]="limitMaxAmount" /></label>
                 <label>Currency<input name="limitCurrency" [(ngModel)]="limitCurrency" /></label>
               </div>
@@ -213,19 +305,40 @@ import { WorkflowService } from './proxy/api/workflow.service';
             </form>
             <form (ngSubmit)="createDelegation()">
               <div class="form-grid">
-                <label>Delegator membership<input name="delegatorMembershipId" [(ngModel)]="delegatorMembershipId" /></label>
-                <label>Delegate membership<input name="delegateMembershipId" [(ngModel)]="delegateMembershipId" /></label>
-                <label>Starts (UTC)<input name="delegationStart" [(ngModel)]="delegationStart" placeholder="2026-12-01T00:00:00Z" /></label>
-                <label>Ends (UTC)<input name="delegationEnd" [(ngModel)]="delegationEnd" placeholder="2026-12-31T23:59:59Z" /></label>
+                <label>Delegator<select name="delegatorMembershipId" [(ngModel)]="delegatorMembershipId"><option value="">Select user</option>@for (u of rows('users'); track u.membershipId) { <option [value]="u.membershipId">{{ u.displayName }} ({{ u.email }})</option> }</select></label>
+                <label>Delegate<select name="delegateMembershipId" [(ngModel)]="delegateMembershipId"><option value="">Select user</option>@for (u of rows('users'); track u.membershipId) { <option [value]="u.membershipId">{{ u.displayName }} ({{ u.email }})</option> }</select></label>
+                <label>Starts<input name="delegationStart" type="datetime-local" [(ngModel)]="delegationStart" /></label>
+                <label>Ends<input name="delegationEnd" type="datetime-local" [(ngModel)]="delegationEnd" /></label>
               </div>
               <button type="submit">Create delegation</button>
             </form>
-            <table><thead><tr><th>Membership</th><th>Role</th><th>Scope</th></tr></thead><tbody>
-              @for (a of rows('assignments'); track a.id) { <tr><td>{{ a.membershipId }}</td><td>{{ a.roleId }}</td><td>{{ a.dataScope }}</td></tr> }
-            </tbody></table>
-            <table><thead><tr><th>Role/Limit</th><th>Currency</th><th>Max amount</th></tr></thead><tbody>
-              @for (l of rows('limits'); track l.id) { <tr><td>{{ l.roleId || l.userId }}</td><td>{{ l.currency }}</td><td>{{ l.maxAmount }}</td></tr> }
-            </tbody></table>
+            <h3>Role assignments</h3>
+            <div class="table-wrap"><table><thead><tr><th>User</th><th>Role</th><th>Scope</th><th>Unit</th><th>Actions</th></tr></thead><tbody>
+              @for (a of rows('assignments'); track a.id) { <tr><td>{{ userByMembership(a.membershipId) }}</td><td>{{ roleLabel(a.roleId) }}</td><td>{{ a.dataScope }}</td><td>{{ unitLabel(a.orgUnitId) }}</td><td><button type="button" class="danger" (click)="removeAssignment(a.id)">Remove</button></td></tr> }
+            </tbody></table></div>
+            <h3>Approval limits</h3>
+            <div class="table-wrap"><table><thead><tr><th>Scope / target</th><th>Currency</th><th>Max amount</th><th>Actions</th></tr></thead><tbody>
+              @for (l of rows('limits'); track l.id) { <tr><td>{{ limitTarget(l) }}</td><td>{{ l.currency }}</td><td>{{ l.maxAmount }}</td><td><button type="button" class="danger" (click)="deleteLimit(l.id)">Delete</button></td></tr> }
+            </tbody></table></div>
+            <h3>Delegations</h3>
+            <div class="table-wrap"><table><thead><tr><th>Delegator</th><th>Delegate</th><th>Starts</th><th>Ends</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+              @for (d of rows('delegations'); track d.id) { <tr><td>{{ userByMembership(d.delegatorMembershipId) }}</td><td>{{ userByMembership(d.delegateMembershipId) }}</td><td>{{ d.startsAtUtc }}</td><td>{{ d.endsAtUtc }}</td><td><span class="status-badge" [class.status-active]="d.isActive" [class.status-inactive]="!d.isActive">{{ d.isActive ? 'Active' : 'Inactive' }}</span></td><td>@if (d.isActive) { <button type="button" class="danger" (click)="revokeDelegation(d.id)">Revoke</button> }</td></tr> }
+            </tbody></table></div>
+            <h3>ABAC data access policies</h3>
+            <form (ngSubmit)="createDataPolicy()">
+              <div class="form-grid">
+                <label>Resource type<input name="policyResourceType" [(ngModel)]="policyResourceType" required /></label>
+                <label>Data scope<select name="policyDataScope" [(ngModel)]="policyDataScope">@for (s of dataScopes; track s) { <option [value]="s">{{ s }}</option> }</select></label>
+                <label>Role<select name="policyRoleId" [(ngModel)]="policyRoleId"><option value="">-</option>@for (r of rows('roles'); track r.id) { <option [value]="r.id">{{ r.code }}</option> }</select></label>
+                <label>User<select name="policyMembershipId" [(ngModel)]="policyMembershipId"><option value="">-</option>@for (u of rows('users'); track u.membershipId) { <option [value]="u.membershipId">{{ u.displayName }} ({{ u.email }})</option> }</select></label>
+                <label>Conditions JSON<input name="policyConditionsJson" [(ngModel)]="policyConditionsJson" /></label>
+              </div>
+              <button type="submit">Create data access policy</button>
+            </form>
+            <div class="table-wrap"><table><thead><tr><th>Resource</th><th>Scope</th><th>Role</th><th>User</th><th>Conditions</th><th>Active</th></tr></thead><tbody>
+              @for (p of rows('policies'); track p.id) { <tr><td>{{ p.resourceType }}</td><td>{{ p.dataScope }}</td><td>{{ p.roleId ? roleLabel(p.roleId) : '-' }}</td><td>{{ p.membershipId ? userByMembership(p.membershipId) : '-' }}</td><td>{{ p.conditionsJson }}</td><td>{{ p.isActive }}</td></tr> }
+              @if (!rows('policies').length) { <tr><td colspan="6" class="muted">{{ i18n.t('common.noData') }}</td></tr> }
+            </tbody></table></div>
           </section>
         }
         @case ('configuration') {
@@ -234,16 +347,46 @@ import { WorkflowService } from './proxy/api/workflow.service';
             <form (ngSubmit)="saveConfig()">
               <div class="form-grid">
                 <label>Key<input name="configKey" [(ngModel)]="configKey" /></label>
-                <label>Scope<select name="configScope" [(ngModel)]="configScope"><option>Tenant</option><option>Branch</option><option>Module</option><option>User</option><option>Platform</option></select></label>
+                <label>Scope<select name="configScope" [(ngModel)]="configScope"><option>Tenant</option><option>Branch</option><option>Module</option><option>User</option></select></label>
                 <label>Scope reference<input name="configScopeRef" [(ngModel)]="configScopeRef" /></label>
                 <label>Value<input name="configValue" [(ngModel)]="configValue" /></label>
-                <label>Effective from<input name="configEffective" [(ngModel)]="configEffective" placeholder="optional ISO UTC" /></label>
+                <label>Effective from<input name="configEffective" type="datetime-local" [(ngModel)]="configEffective" /></label>
               </div>
               <button type="submit">Save configuration</button>
             </form>
-            <table><thead><tr><th>Key</th><th>Default</th><th>Allowed scopes</th><th>Overridable</th><th>Minimum</th></tr></thead><tbody>
-              @for (d of rows('definitions'); track d.key) { <tr><td>{{ d.key }}</td><td>{{ d.defaultValue }}</td><td>{{ d.allowedScopesCsv }}</td><td>{{ d.isOverridable }}</td><td>{{ d.isMandatoryMinimum }}</td></tr> }
-            </tbody></table>
+            <div class="form-grid">
+              <label>Resolve key<select name="configResolveKey" [(ngModel)]="configResolveKey"><option value="">Select key</option>@for (d of rows('definitions'); track d.key) { <option [value]="d.key">{{ d.key }}</option> }</select></label>
+              <label>Branch<input name="configResolveBranch" [(ngModel)]="configResolveBranch" /></label>
+              <label>Module<input name="configResolveModule" [(ngModel)]="configResolveModule" /></label>
+              <div><button type="button" class="secondary" (click)="resolveConfig()">Resolve effective value</button></div>
+            </div>
+            @if (configResolveResult(); as r) {
+              <p class="success">Resolved: {{ r.key }} = <strong>{{ r.value }}</strong> (source {{ r.sourceScope }}, version {{ r.version }})</p>
+            }
+            <div class="table-wrap">
+              <table><thead><tr><th>Key</th><th>Default</th><th>Allowed scopes</th><th>Overridable</th><th>Minimum</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
+                @for (d of rows('definitions'); track d.key) { <tr><td>{{ d.key }}</td><td>{{ d.defaultValue }}</td><td>{{ d.allowedScopesCsv }}</td><td>{{ d.isOverridable }}</td><td>{{ d.isMandatoryMinimum }}</td><td class="actions"><button type="button" class="secondary" (click)="configKey = d.key">Use</button><button type="button" class="secondary" (click)="loadConfigHistory(d.key)">History</button></td></tr> }
+              </tbody></table>
+            </div>
+            @if (configHistory().length) {
+              <h3>Configuration history ? {{ configHistoryKey }}</h3>
+              <div class="table-wrap"><table><thead><tr><th>Scope</th><th>Reference</th><th>Value</th><th>Version</th><th>Effective from</th><th>Effective to</th></tr></thead><tbody>
+                @for (h of configHistory(); track h.id) { <tr><td>{{ h.scope }}</td><td>{{ h.scopeReference }}</td><td>{{ h.value }}</td><td>{{ h.version }}</td><td>{{ h.effectiveFromUtc }}</td><td>{{ h.effectiveToUtc || 'Current' }}</td></tr> }
+              </tbody></table></div>
+            }
+            <h3>Custom configuration definition</h3>
+            <form (ngSubmit)="createConfigDefinition()" class="form-grid">
+              <label>Key<input name="configDefKey" [(ngModel)]="configDefKey" required /></label>
+              <label>Display name key<input name="configDefNameKey" [(ngModel)]="configDefNameKey" required /></label>
+              <label>Data type<select name="configDefType" [(ngModel)]="configDefType"><option>string</option><option>int</option><option>decimal</option><option>bool</option></select></label>
+              <label>Default value<input name="configDefDefault" [(ngModel)]="configDefDefault" /></label>
+              <label>Allowed scopes<input name="configDefAllowedScopes" [(ngModel)]="configDefAllowedScopes" /></label>
+              <label>Validation pattern<input name="configDefPattern" [(ngModel)]="configDefPattern" /></label>
+              <label>Sensitivity<select name="configDefSensitivity" [(ngModel)]="configDefSensitivity"><option>Public</option><option>Sensitive</option><option>Secret</option></select></label>
+              <label class="check"><input type="checkbox" name="configDefOverridable" [(ngModel)]="configDefOverridable" /> Overridable</label>
+              <label class="check"><input type="checkbox" name="configDefMandatory" [(ngModel)]="configDefMandatory" /> Mandatory minimum</label>
+              <div><button type="submit">Create definition</button></div>
+            </form>
           </section>
           <section class="card">
             <h2>Secrets</h2>
@@ -262,9 +405,9 @@ import { WorkflowService } from './proxy/api/workflow.service';
               </div>
               <button type="submit">Rotate secret</button>
             </form>
-            <table><thead><tr><th>Name</th><th>Hint</th><th>Version</th></tr></thead><tbody>
-              @for (x of rows('secrets'); track x.id) { <tr><td>{{ x.name }}</td><td>{{ x.maskedHint }}</td><td>{{ x.version }}</td></tr> }
-            </tbody></table>
+            <div class="table-wrap"><table><thead><tr><th>Name</th><th>Provider key</th><th>Hint</th><th>Version</th><th>Last rotated</th><th>Status</th></tr></thead><tbody>
+              @for (x of rows('secrets'); track x.id) { <tr><td>{{ x.name }}</td><td>{{ x.providerKey }}</td><td>{{ x.maskedHint }}</td><td>{{ x.version }}</td><td>{{ x.lastRotatedAtUtc || x.createdAtUtc }}</td><td><span class="status-badge" [class.status-active]="!x.isRevoked" [class.status-inactive]="x.isRevoked">{{ x.isRevoked ? 'Revoked' : 'Active' }}</span></td></tr> }
+            </tbody></table></div>
           </section>
         }
         @case ('email-queue') {
@@ -308,13 +451,43 @@ import { WorkflowService } from './proxy/api/workflow.service';
               </div>
               <button type="submit">Add suppression</button>
             </form>
-            <table><thead><tr><th>Subject</th><th>To</th><th>Status</th><th>Template</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
+            <div class="form-grid">
+              <label>Queue status filter
+                <select name="queueStatusFilter" [ngModel]="queueStatusFilter" (ngModelChange)="changeQueueStatus($event)">
+                  <option value="">All statuses</option><option>Queued</option><option>Processing</option><option>Sent</option><option>Failed</option><option>DeadLettered</option><option>Cancelled</option><option>Suppressed</option>
+                </select>
+              </label>
+            </div>
+            <table><thead><tr><th>Subject</th><th>To</th><th>Status</th><th>Template</th><th>Locale</th><th>Attempts</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
               @for (m of rows('queue'); track m.id) {
-                <tr><td>{{ m.subject }}</td><td>{{ m.toAddress }}</td><td>{{ m.status }}</td><td>{{ m.templateKey }}</td>
-                  <td class="actions"><button type="button" class="secondary" (click)="cancelMail(m.id)">Cancel</button><button type="button" class="secondary" (click)="retryMail(m.id)">Retry</button></td></tr>
+                <tr><td>{{ m.subject }}</td><td>{{ m.toAddress }}</td><td><span class="status-badge" [class.status-active]="m.status === 'Sent'" [class.status-disabled]="m.status === 'Cancelled' || m.status === 'DeadLettered'">{{ m.status }}</span></td><td>{{ m.templateKey }}</td><td>{{ m.locale }}</td><td>{{ m.attemptCount }}/{{ m.maxAttempts }}</td>
+                  <td class="actions"><button type="button" class="secondary" (click)="inspectMail(m)">Inspect</button><button type="button" class="secondary" (click)="cancelMail(m.id)">Cancel</button><button type="button" class="secondary" (click)="retryMail(m.id)">Retry</button></td></tr>
               }
             </tbody></table>
             <app-pager [page]="queuePage()" [pageSize]="20" [totalCount]="queueTotal()" (pageChange)="changeQueuePage($event)" />
+            @if (selectedMail(); as sm) {
+              <div class="card" style="background: var(--erp-surface-alt)">
+                <h3>Email preview ? {{ sm.subject }}</h3>
+                <p><strong>To:</strong> {{ sm.toAddress }} ? <strong>Status:</strong> {{ sm.status }} ? <strong>Locale:</strong> {{ sm.locale }} ? <strong>Last error:</strong> {{ sm.lastErrorCode || '-' }} {{ sm.lastErrorMessageMasked || '' }}</p>
+                <pre class="code-block">{{ sm.safePreview || sm.htmlBody || sm.textBody || sm.subject }}</pre>
+                <h3>Delivery attempts</h3>
+                <table><thead><tr><th>Attempt</th><th>Started</th><th>Outcome</th><th>Error</th><th>Duration ms</th></tr></thead><tbody>
+                  @for (a of mailAttempts(); track a.id) { <tr><td>{{ a.attemptNumber }}</td><td>{{ a.startedAtUtc }}</td><td>{{ a.outcome }}</td><td>{{ a.errorMessage || '-' }}</td><td>{{ a.durationMs }}</td></tr> }
+                  @if (!mailAttempts().length) { <tr><td colspan="5" class="muted">No delivery attempts yet.</td></tr> }
+                </tbody></table>
+                <button type="button" class="secondary" (click)="selectedMail.set(null); mailAttempts.set([])">Close preview</button>
+              </div>
+            }
+            <h3>Email providers</h3>
+            <div class="table-wrap"><table><thead><tr><th>Host</th><th>Port</th><th>From</th><th>From name</th><th>TLS</th><th>Active</th><th>Default</th></tr></thead><tbody>
+              @for (p of rows('providers'); track p.id) { <tr><td>{{ p.host }}</td><td>{{ p.port }}</td><td>{{ p.fromAddress }}</td><td>{{ p.fromName }}</td><td>{{ p.useTls ? 'Yes' : 'No' }}</td><td>{{ p.isActive ? 'Yes' : 'No' }}</td><td>{{ p.isDefault ? 'Yes' : 'No' }}</td></tr> }
+              @if (!rows('providers').length) { <tr><td colspan="7" class="muted">{{ i18n.t('common.noData') }}</td></tr> }
+            </tbody></table></div>
+            <h3>Email suppressions</h3>
+            <div class="table-wrap"><table><thead><tr><th>Email</th><th>Reason</th><th>Created</th></tr></thead><tbody>
+              @for (s of rows('suppressions'); track s.id) { <tr><td>{{ s.email }}</td><td>{{ s.reason }}</td><td>{{ s.createdAtUtc }}</td></tr> }
+              @if (!rows('suppressions').length) { <tr><td colspan="3" class="muted">{{ i18n.t('common.noData') }}</td></tr> }
+            </tbody></table></div>
             <h3>Templates</h3>
             <form (ngSubmit)="saveTemplate()">
               <div class="form-grid">
@@ -324,16 +497,28 @@ import { WorkflowService } from './proxy/api/workflow.service';
                 <label>HTML<input name="templateHtml" [(ngModel)]="templateHtml" /></label>
                 <label>Text<input name="templateText" [(ngModel)]="templateText" /></label>
               </div>
-              <button type="submit">Save template</button>
+              <div class="actions">
+                <button type="submit">{{ editingTemplateId ? 'Update template' : 'Save template' }}</button>
+                @if (editingTemplateId) { <button type="button" class="secondary" (click)="cancelEditTemplate()">Cancel</button> }
+              </div>
             </form>
-            <table><thead><tr><th>Key</th><th>Locale</th><th>Version</th><th>Status</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
-              @for (t of rows('templates'); track t.id) { <tr><td>{{ t.templateKey }}</td><td>{{ t.locale }}</td><td>{{ t.version }}</td><td>{{ t.status }}</td><td><button type="button" class="secondary" (click)="publishTemplate(t.id)">Publish</button></td></tr> }
-            </tbody></table>
+            <div class="table-wrap"><table><thead><tr><th>Key</th><th>Locale</th><th>Version</th><th>Status</th><th>Subject</th><th>HTML preview</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
+              @for (t of rows('templates'); track t.id) { <tr><td>{{ t.templateKey }}</td><td>{{ t.locale }}</td><td>{{ t.version }}</td><td>{{ t.status }}</td><td>{{ t.subject }}</td><td>{{ t.html || t.text }}</td><td class="actions"><button type="button" class="secondary" (click)="editTemplate(t)">Edit</button><button type="button" class="secondary" (click)="publishTemplate(t.id)">Publish</button></td></tr> }
+            </tbody></table></div>
           </section>
         }
         @case ('localization') {
           <section class="card">
             <h2>{{ i18n.t('nav.localization') }}</h2>
+            <form (ngSubmit)="applyLocalizationFilters()" class="form-grid">
+              <label>Module filter<input name="locModuleFilter" [(ngModel)]="locModuleFilter" /></label>
+              <label>Locale filter<select name="locLocaleFilter" [(ngModel)]="locLocaleFilter"><option value="">All</option><option value="en">en</option><option value="bn-BD">bn-BD</option></select></label>
+              <label>Key search<input name="locKeyFilter" [(ngModel)]="locKeyFilter" /></label>
+              <div class="actions"><button type="submit">Filter</button><button type="button" class="secondary" (click)="checkMissingTranslations()">Check missing translations</button></div>
+            </form>
+            @if (locCheckResult(); as cr) {
+              <pre class="code-block">{{ cr | json }}</pre>
+            }
             <form (ngSubmit)="saveResource()">
               <div class="form-grid">
                 <label>Module<input name="resModule" [(ngModel)]="resModule" /></label>
@@ -341,14 +526,19 @@ import { WorkflowService } from './proxy/api/workflow.service';
                 <label>Locale<select name="resLocale" [(ngModel)]="resLocale"><option value="en">en</option><option value="bn-BD">bn-BD</option></select></label>
                 <label>Text<input name="resText" [(ngModel)]="resText" /></label>
               </div>
-              <button type="submit">Create resource</button>
+              <div class="actions">
+                <button type="submit">{{ editingResourceId ? 'Save translation version' : 'Create resource' }}</button>
+                @if (editingResourceId) { <button type="button" class="secondary" (click)="cancelEditResource()">Cancel</button> }
+              </div>
             </form>
-            <table><thead><tr><th>Module</th><th>Key</th><th>Locale</th><th>Version</th><th>Status</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
-              @for (r of rows('resources'); track r.id) {
-                <tr><td>{{ r.module }}</td><td>{{ r.resourceKey }}</td><td>{{ r.locale }}</td><td>{{ r.version }}</td><td>{{ r.status }}</td>
-                  <td class="actions"><button type="button" class="secondary" (click)="publishResource(r.id)">Publish</button><button type="button" class="secondary" (click)="retireResource(r.id)">Retire</button></td></tr>
+            <div class="table-wrap"><table><thead><tr><th>Module</th><th>Key</th><th>Locale</th><th>Text</th><th>Version</th><th>Status</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
+              @for (r of filteredResources(); track r.id) {
+                <tr><td>{{ r.module }}</td><td>{{ r.resourceKey }}</td><td>{{ r.locale }}</td><td>{{ r.text }}</td><td>{{ r.version }}</td><td>{{ r.status }}</td>
+                  <td class="actions"><button type="button" class="secondary" (click)="editResource(r)">Edit</button><button type="button" class="secondary" (click)="publishResource(r.id)">Publish</button><button type="button" class="secondary" (click)="retireResource(r.id)">Retire</button></td></tr>
               }
-            </tbody></table>
+              @if (!filteredResources().length) { <tr><td colspan="7" class="muted">{{ i18n.t('common.noData') }}</td></tr> }
+            </tbody></table></div>
+            <app-pager [page]="locPage()" [pageSize]="locPageSize" [totalCount]="locTotal()" (pageChange)="changeLocPage($event)" />
           </section>
         }
         @case ('legal') {
@@ -363,9 +553,30 @@ import { WorkflowService } from './proxy/api/workflow.service';
               </div>
               <button type="submit">Create legal rule set</button>
             </form>
-            <table><thead><tr><th>Code</th><th>Name</th><th>Jurisdiction</th><th>Status</th></tr></thead><tbody>
-              @for (r of rows('ruleSets'); track r.id) { <tr><td>{{ r.code }}</td><td>{{ r.name }}</td><td>{{ r.jurisdiction }}</td><td>{{ r.status }}</td></tr> }
-            </tbody></table>
+            <div class="table-wrap"><table><thead><tr><th>Code</th><th>Name</th><th>Jurisdiction</th><th>Status</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
+              @for (r of rows('ruleSets'); track r.id) { <tr><td>{{ r.code }}</td><td>{{ r.name }}</td><td>{{ r.jurisdiction }}</td><td>{{ r.status }}</td><td class="actions"><button type="button" class="secondary" (click)="loadLegalVersions(r)">Versions</button></td></tr> }
+            </tbody></table></div>
+            @if (selectedRuleSetId) {
+              <h3>Rule versions ? {{ selectedRuleSetId }}</h3>
+              <form (ngSubmit)="addLegalVersion()" class="form-grid">
+                <label>Version<input name="legalVersionNumber" type="number" [(ngModel)]="legalVersionNumber" /></label>
+                <label>Effective from<input name="legalVersionEffective" type="date" [(ngModel)]="legalVersionEffective" /></label>
+                <label>Parameters JSON<input name="legalVersionRulesJson" [(ngModel)]="legalVersionRulesJson" /></label>
+                <label>Labels JSON<input name="legalVersionLabelsJson" [(ngModel)]="legalVersionLabelsJson" /></label>
+                <label>Legal review reference<input name="legalReviewRef" [(ngModel)]="legalReviewRef" /></label>
+                <div><button type="submit">Add rule version</button></div>
+              </form>
+              <div class="table-wrap"><table><thead><tr><th>Version</th><th>Effective from</th><th>Status</th><th>Approved by</th><th>Review ref</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
+                @for (v of legalVersions(); track v.id) {
+                  <tr><td>{{ v.version }}</td><td>{{ v.effectiveFrom }}</td><td><span class="status-badge" [class.status-active]="v.status === 'Approved'" [class.status-pending]="v.status === 'Draft'">{{ v.status }}</span></td><td>{{ v.approvedByUserId || '-' }}</td><td>{{ v.legalReviewReference || '-' }}</td>
+                    <td class="actions">
+                      @if (v.status !== 'Approved' && v.status !== 'Retired') { <button type="button" class="secondary" (click)="approveLegalVersion(v.id)">Approve</button> }
+                      @if (v.status === 'Approved') { <button type="button" class="secondary" (click)="retireLegalVersion(v.id)">Retire</button> }
+                    </td></tr>
+                }
+                @if (!legalVersions().length) { <tr><td colspan="6" class="muted">{{ i18n.t('common.noData') }}</td></tr> }
+              </tbody></table></div>
+            }
           </section>
           <section class="card">
             <h2>Statutory calendars & sign-offs</h2>
@@ -380,12 +591,34 @@ import { WorkflowService } from './proxy/api/workflow.service';
               </div>
               <button type="submit">Create calendar</button>
             </form>
-            <table><thead><tr><th>Version</th><th>Effective from</th><th>Status</th></tr></thead><tbody>
-              @for (c of rows('calendars'); track c.id) { <tr><td>{{ c.version }}</td><td>{{ c.effectiveFrom }}</td><td>{{ c.status }}</td></tr> }
-            </tbody></table>
-            <table><thead><tr><th>Template key</th><th>Locale</th><th>Title</th><th>Status</th></tr></thead><tbody>
-              @for (t of rows('legalTemplates'); track t.id) { <tr><td>{{ t.templateKey }}</td><td>{{ t.locale }}</td><td>{{ t.title }}</td><td>{{ t.status }}</td></tr> }
-            </tbody></table>
+            <div class="table-wrap"><table><thead><tr><th>Version</th><th>Effective from</th><th>Status</th><th>Review ref</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
+              @for (c of rows('calendars'); track c.id) { <tr><td>{{ c.version }}</td><td>{{ c.effectiveFrom }}</td><td>{{ c.status }}</td><td>{{ c.legalReviewReference || '-' }}</td><td>@if (c.status !== 'Approved') { <button type="button" class="secondary" (click)="approveCalendar(c.id)">Approve</button> }</td></tr> }
+            </tbody></table></div>
+            <h3>Statutory templates</h3>
+            <form (ngSubmit)="createStatutoryTemplate()" class="form-grid">
+              <label>Template key<input name="statTemplateKey" [(ngModel)]="statTemplateKey" required /></label>
+              <label>Locale<select name="statTemplateLocale" [(ngModel)]="statTemplateLocale"><option value="en">en</option><option value="bn-BD">bn-BD</option></select></label>
+              <label>Version<input name="statTemplateVersion" type="number" [(ngModel)]="statTemplateVersion" /></label>
+              <label>Title<input name="statTemplateTitle" [(ngModel)]="statTemplateTitle" required /></label>
+              <label>Effective from<input name="statTemplateEffective" type="date" [(ngModel)]="statTemplateEffective" /></label>
+              <label>Body template<input name="statTemplateBody" [(ngModel)]="statTemplateBody" required /></label>
+              <div><button type="submit">Create statutory template</button></div>
+            </form>
+            <div class="table-wrap"><table><thead><tr><th>Template key</th><th>Locale</th><th>Version</th><th>Title</th><th>Status</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
+              @for (t of rows('legalTemplates'); track t.id) { <tr><td>{{ t.templateKey }}</td><td>{{ t.locale }}</td><td>{{ t.version }}</td><td>{{ t.title }}</td><td>{{ t.status }}</td><td>@if (t.status !== 'Approved') { <button type="button" class="secondary" (click)="approveLegalTemplate(t.id)">Approve</button> }</td></tr> }
+            </tbody></table></div>
+            <h3>Legal review sign-offs</h3>
+            <form (ngSubmit)="createSignoff()" class="form-grid">
+              <label>Rule version ID<input name="signoffRuleVersionId" [(ngModel)]="signoffRuleVersionId" /></label>
+              <label>Reviewer name<input name="signoffReviewerName" [(ngModel)]="signoffReviewerName" required /></label>
+              <label>Reviewer organization<input name="signoffReviewerOrg" [(ngModel)]="signoffReviewerOrg" required /></label>
+              <label>Sign-off reference<input name="signoffReference" [(ngModel)]="signoffReference" required /></label>
+              <label>Scope<input name="signoffScope" [(ngModel)]="signoffScope" /></label>
+              <div><button type="submit">Record sign-off</button></div>
+            </form>
+            <div class="table-wrap"><table><thead><tr><th>Reviewer</th><th>Organization</th><th>Reference</th><th>Scope</th><th>Signed at</th></tr></thead><tbody>
+              @for (s of rows('signoffs'); track s.id) { <tr><td>{{ s.reviewerName }}</td><td>{{ s.reviewerOrganization }}</td><td>{{ s.signoffReference }}</td><td>{{ s.scope }}</td><td>{{ s.signedAtUtc || s.createdAtUtc }}</td></tr> }
+            </tbody></table></div>
           </section>
         }
         @case ('workflows') {
@@ -408,6 +641,10 @@ import { WorkflowService } from './proxy/api/workflow.service';
               </div>
               <button type="submit">Simulate</button>
             </form>
+            <div class="form-grid">
+              <label>Instance status filter<input name="wfStatusFilter" [(ngModel)]="wfStatusFilter" placeholder="Draft / Pending / Approved / Rejected" /></label>
+              <label>Reject reason<input name="wfRejectReason" [(ngModel)]="wfRejectReason" /></label>
+            </div>
             <form (ngSubmit)="submitWorkflow()">
               <div class="form-grid">
                 <label>Code<input name="submitCode" [(ngModel)]="submitCode" /></label>
@@ -421,12 +658,19 @@ import { WorkflowService } from './proxy/api/workflow.service';
             <table><thead><tr><th>Code</th><th>Name</th><th>Version</th><th>Status</th></tr></thead><tbody>
               @for (d of rows('wfDefinitions'); track d.id) { <tr><td>{{ d.code }}</td><td>{{ d.name }}</td><td>{{ d.version }}</td><td>{{ d.status }}</td></tr> }
             </tbody></table>
-            <table><thead><tr><th>Entity</th><th>Amount</th><th>Status</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
-              @for (i of rows('wfInstances'); track i.id) {
-                <tr><td>{{ i.entityType }} / {{ i.entityId }}</td><td>{{ formatMoney(i.amount) }}</td><td>{{ i.status }}</td>
-                  <td class="actions"><button type="button" class="secondary" (click)="approveWorkflow(i.id)">Approve</button><button type="button" class="secondary" (click)="rejectWorkflow(i.id)">Reject</button><button type="button" class="secondary" (click)="cancelWorkflow(i.id)">Cancel</button></td></tr>
+            <div class="table-wrap"><table><thead><tr><th>Entity</th><th>Amount</th><th>Status</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
+              @for (i of filteredWorkflowInstances(); track i.id) {
+                <tr><td>{{ i.entityType }} / {{ i.entityId }}</td><td>{{ formatMoney(i.amount) }}</td><td><span class="status-badge" [class.status-active]="i.status === 'Approved'" [class.status-suspended]="i.status === 'Rejected' || i.status === 'Pending'">{{ i.status }}</span></td>
+                  <td class="actions"><button type="button" class="secondary" (click)="viewWorkflow(i.id)">History</button><button type="button" class="secondary" (click)="approveWorkflow(i.id)">Approve</button><button type="button" class="secondary" (click)="rejectWorkflow(i.id, wfRejectReason)">Reject</button><button type="button" class="secondary" (click)="resubmitWorkflow(i.id)">Resubmit</button><button type="button" class="secondary" (click)="cancelWorkflow(i.id)">Cancel</button></td></tr>
               }
-            </tbody></table>
+            </tbody></table></div>
+            @if (wfInstanceDetail(); as wd) {
+              <div class="card" style="background: var(--erp-surface-alt)">
+                <h3>Workflow history ? {{ wd.id }}</h3>
+                <pre class="code-block">{{ wd | json }}</pre>
+                <button type="button" class="secondary" (click)="wfInstanceDetail.set(null)">Close</button>
+              </div>
+            }
           </section>
         }
         @case ('documents') {
@@ -440,12 +684,19 @@ import { WorkflowService } from './proxy/api/workflow.service';
               </div>
               <button type="submit">Upload document</button>
             </form>
-            <table><thead><tr><th>File</th><th>Category</th><th>Version</th><th>Size</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
+            <div class="table-wrap"><table><thead><tr><th>File</th><th>Category</th><th>Version</th><th>Size</th><th>Legal hold</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
               @for (d of rows('documents'); track d.id) {
                 <tr><td>{{ d.fileName }}</td><td>{{ d.category }}</td><td>{{ d.version }}</td><td>{{ d.sizeBytes }}</td>
-                  <td class="actions"><button type="button" class="secondary" (click)="downloadDocument(d.id, d.fileName)">Download</button><button type="button" class="secondary" (click)="toggleHold(d.id, !d.legalHold)">Hold</button><button type="button" class="secondary" (click)="deleteDocument(d.id)">Delete</button></td></tr>
+                  <td><span class="status-badge" [class.status-suspended]="d.legalHold" [class.status-active]="!d.legalHold">{{ d.legalHold ? 'Under Legal Hold' : 'Normal' }}</span></td>
+                  <td class="actions"><button type="button" class="secondary" (click)="downloadDocument(d.id, d.fileName)">Download</button><button type="button" class="secondary" (click)="loadDocVersions(d)">Versions</button><button type="button" class="secondary" (click)="toggleHold(d.id, !d.legalHold)">{{ d.legalHold ? 'Release hold' : 'Hold' }}</button><button type="button" class="secondary" (click)="deleteDocument(d.id)">Delete</button></td></tr>
               }
-            </tbody></table>
+            </tbody></table></div>
+            @if (docVersions().length) {
+              <h3>Version history ? {{ docVersionsTitle }}</h3>
+              <div class="table-wrap"><table><thead><tr><th>Version</th><th>File</th><th>Category</th><th>Created</th></tr></thead><tbody>
+                @for (v of docVersions(); track v.id) { <tr><td>{{ v.version }}</td><td>{{ v.fileName }}</td><td>{{ v.category }}</td><td>{{ v.createdAtUtc }}</td></tr> }
+              </tbody></table></div>
+            }
           </section>
         }
         @case ('numbering') {
@@ -464,9 +715,16 @@ import { WorkflowService } from './proxy/api/workflow.service';
               </div>
               <button type="submit">Create sequence</button>
             </form>
-            <table><thead><tr><th>Type</th><th>Branch</th><th>Prefix</th><th>Gap policy</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
-              @for (s of rows('sequences'); track s.id) { <tr><td>{{ s.documentType }}</td><td>{{ s.branchReference }}</td><td>{{ s.prefix }}</td><td>{{ s.gapPolicy }}</td><td><button type="button" class="secondary" (click)="allocateSequence(s.id)">Allocate</button></td></tr> }
-            </tbody></table>
+            <div class="table-wrap"><table><thead><tr><th>Type</th><th>Branch</th><th>Prefix</th><th>Gap policy</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
+              @for (s of rows('sequences'); track s.id) { <tr><td>{{ s.documentType }}</td><td>{{ s.branchReference }}</td><td>{{ s.prefix }}</td><td>{{ s.gapPolicy }}</td><td class="actions"><button type="button" class="secondary" (click)="allocateSequence(s.id)">Allocate</button><button type="button" class="secondary" (click)="loadAllocations(s.id)">Allocations</button></td></tr> }
+            </tbody></table></div>
+            @if (seqAllocationsSeqId) {
+              <h3>Allocations ? {{ seqAllocationsSeqId }}</h3>
+              <div class="table-wrap"><table><thead><tr><th>Allocated number</th><th>Allocated at</th><th>Status</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
+                @for (a of seqAllocations(); track a.id) { <tr><td>{{ a.allocatedNumber || a.number }}</td><td>{{ a.allocatedAtUtc || a.createdAtUtc }}</td><td>{{ a.status }}</td><td>@if (a.status !== 'Voided') { <button type="button" class="danger" (click)="voidAllocation(seqAllocationsSeqId, a.id)">Void</button> }</td></tr> }
+                @if (!seqAllocations().length) { <tr><td colspan="4" class="muted">{{ i18n.t('common.noData') }}</td></tr> }
+              </tbody></table></div>
+            }
           </section>
         }
         @case ('jobs') {
@@ -484,12 +742,18 @@ import { WorkflowService } from './proxy/api/workflow.service';
               </div>
               <button type="submit">Create job</button>
             </form>
-            <table><thead><tr><th>Name</th><th>Type</th><th>Timezone</th><th>Status</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
+            <div class="table-wrap"><table><thead><tr><th>Name</th><th>Type</th><th>Timezone</th><th>Status</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
               @for (j of rows('jobs'); track j.id) {
                 <tr><td>{{ j.name }}</td><td>{{ j.jobType }}</td><td>{{ j.timeZone }}</td><td>{{ j.status }}</td>
-                  <td class="actions"><button type="button" class="secondary" (click)="executeJob(j.id)">Execute</button><button type="button" class="secondary" (click)="cancelJob(j.id)">Cancel</button></td></tr>
+                  <td class="actions"><button type="button" class="secondary" (click)="loadJobExecutions(j.id)">Executions</button><button type="button" class="secondary" (click)="executeJob(j.id)">Execute</button><button type="button" class="secondary" (click)="cancelJob(j.id)">Cancel</button></td></tr>
               }
-            </tbody></table>
+            </tbody></table></div>
+            @if (jobExecutions().length) {
+              <h3>Job execution history</h3>
+              <div class="table-wrap"><table><thead><tr><th>Started</th><th>Status</th><th>Attempt</th><th>Error</th></tr></thead><tbody>
+                @for (e of jobExecutions(); track e.id) { <tr><td>{{ e.startedAtUtc || e.createdAtUtc }}</td><td>{{ e.status }}</td><td>{{ e.attempt }}</td><td>{{ e.errorMessage || '-' }}</td></tr> }
+              </tbody></table></div>
+            }
           </section>
         }
         @case ('integrations') {
@@ -512,9 +776,14 @@ import { WorkflowService } from './proxy/api/workflow.service';
               </div>
               <button type="submit">Create webhook subscription</button>
             </form>
-            <table><thead><tr><th>Target URL</th><th>Events</th><th>Active</th></tr></thead><tbody>
-              @for (w of rows('webhooks'); track w.id) { <tr><td>{{ w.targetUrl }}</td><td>{{ w.eventTypesCsv }}</td><td>{{ w.isActive }}</td></tr> }
-            </tbody></table>
+            <div class="table-wrap"><table><thead><tr><th>Target URL</th><th>Events</th><th>Active</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
+              @for (w of rows('webhooks'); track w.id) { <tr><td>{{ w.targetUrl }}</td><td>{{ w.eventTypesCsv }}</td><td>{{ w.isActive }}</td><td><button type="button" class="secondary" (click)="loadWebhookDeliveries(w.id)">Deliveries</button></td></tr> }
+            </tbody></table></div>
+            @if (webhookDeliveries().length) {
+              <div class="table-wrap"><table><thead><tr><th>Event</th><th>Attempt</th><th>Status</th><th>Response</th><th>Delivered</th></tr></thead><tbody>
+                @for (d of webhookDeliveries(); track d.id) { <tr><td>{{ d.eventType }}</td><td>{{ d.attemptNumber }}</td><td>{{ d.status }}</td><td>{{ d.responseStatusCode }}</td><td>{{ d.deliveredAtUtc || '-' }}</td></tr> }
+              </tbody></table></div>
+            }
           </section>
         }
         @case ('entitlements') {
@@ -568,9 +837,9 @@ import { WorkflowService } from './proxy/api/workflow.service';
               <button type="button" (click)="verifyAudit()">{{ i18n.t('common.verify') }}</button>
               <a routerLink="/event-logs"><button type="button" class="secondary">Event logs</button></a>
             </div>
-            <table><thead><tr><th>#</th><th>Action</th><th>Resource</th><th>Outcome</th><th>Time (UTC)</th></tr></thead><tbody>
-              @for (a of rows('audit'); track a.id) { <tr><td>{{ a.sequenceNumber }}</td><td>{{ a.action }}</td><td>{{ a.resourceType }}</td><td>{{ a.outcome }}</td><td>{{ a.occurredAtUtc }}</td></tr> }
-            </tbody></table>
+            <div class="table-wrap"><table><thead><tr><th>#</th><th>Action</th><th>Resource</th><th>Actor</th><th>Outcome</th><th>Details</th><th>Time (UTC)</th></tr></thead><tbody>
+              @for (a of rows('audit'); track a.id) { <tr><td>{{ a.sequenceNumber }}</td><td>{{ a.action }}</td><td>{{ a.resourceType }} {{ a.resourceId }}</td><td>{{ a.actorUserId || 'system' }}</td><td>{{ a.outcome }}</td><td>{{ a.detailsJson }}</td><td>{{ a.occurredAtUtc }}</td></tr> }
+            </tbody></table></div>
             <app-pager [page]="auditPage()" [pageSize]="20" [totalCount]="auditTotal()" (pageChange)="changeAuditPage($event)" />
             <h3>Retention policies</h3>
             <form (ngSubmit)="saveRetention()">
@@ -601,7 +870,7 @@ import { WorkflowService } from './proxy/api/workflow.service';
             <h2>{{ i18n.t('nav.notifications') }}</h2>
             <form (ngSubmit)="createNotification()">
               <div class="form-grid">
-                <label>Recipient user ID<input name="notificationRecipient" [(ngModel)]="notificationRecipient" /></label>
+                <label>Recipient<select name="notificationRecipient" [(ngModel)]="notificationRecipient"><option value="">Select user</option>@for (u of rows('users'); track u.id) { <option [value]="u.id">{{ u.displayName }} ({{ u.email }})</option> }</select></label>
                 <label>Template<input name="notificationTemplate" [(ngModel)]="notificationTemplate" /></label>
                 <label>Title<input name="notificationTitle" [(ngModel)]="notificationTitle" /></label>
                 <label>Body<input name="notificationBody" [(ngModel)]="notificationBody" /></label>
@@ -696,28 +965,51 @@ export class AdminSectionComponent implements OnInit {
   readonly queueTotal = signal(0);
   readonly auditPage = signal(1);
   readonly auditTotal = signal(0);
+  readonly locPage = signal(1);
+  readonly locTotal = signal(0);
+  locPageSize = 20;
   readonly mfaEnrollment = signal('');
   readonly editingUserId = signal<string | null>(null);
   tuName = ''; tuEmail = ''; tuPhone = ''; tuEmployee = ''; tuLang = 'en'; tuPassword = '';
   readonly dataScopes = ['Own', 'Assigned', 'DirectReports', 'Team', 'Department', 'Branch', 'BusinessUnit', 'AllTenant', 'Explicit'];
 
-  inviteEmail = ''; inviteEmployeeId = ''; inviteRoleId = ''; inviteDataScope = 'Own'; inviteLocale = 'en';
+  inviteEmail = ''; inviteEmployeeId = ''; inviteRoleId = ''; inviteDataScope = 'Own'; inviteLocale = 'en'; usersSearch = ''; selectedPermissions: string[] = [];
+  inviteOrgUnitId = ''; invitePositionId = ''; usersPageSize = 20;
+  readonly pendingAction = signal<{ id: string; action: string; email: string } | null>(null);
+  legalVersionNumber = 1; legalReviewRef = 'LEGAL-REVIEW-2026'; legalVersionLabelsJson = '{}';
+  statTemplateKey = ''; statTemplateLocale = 'en'; statTemplateVersion = 1; statTemplateTitle = ''; statTemplateBody = ''; statTemplateEffective = '2026-01-01';
+  signoffRuleVersionId = ''; signoffReviewerName = ''; signoffReviewerOrg = ''; signoffReference = ''; signoffScope = 'Labour Act compliance';
+  wfInstanceDetail = signal<any>(null);
+  seqAllocationsSeqId = '';
+  actionReason = ''; editingUnitId = ''; editingPositionId = ''; editingRoleId = '';
+  policyResourceType = 'Invoice'; policyDataScope = 'Department'; policyRoleId = ''; policyMembershipId = ''; policyConditionsJson = '{}';
+  configResolveKey = ''; configResolveBranch = ''; configResolveModule = ''; configResolveResult = signal<any>(null);
+  configHistoryKey = ''; configHistory = signal<any[]>([]);
+  queueStatusFilter = ''; selectedMail = signal<any>(null); mailAttempts = signal<any[]>([]);
+  locModuleFilter = ''; locLocaleFilter = ''; locKeyFilter = '';
+  locUrlFilterKey = '';
+  legalVersions = signal<any[]>([]); selectedRuleSetId = ''; legalVersionEffective = '2026-01-01'; legalVersionRulesJson = '[]';
+  wfStatusFilter = ''; wfRejectReason = 'Rejected via UI';
+  docVersions = signal<any[]>([]); docVersionsTitle = '';
+  jobExecutions = signal<any[]>([]); seqAllocations = signal<any[]>([]); webhookDeliveries = signal<any[]>([]);
   unitType = 'Department'; unitCode = ''; unitName = ''; unitParentId = '';
   posCode = ''; posTitle = ''; posGrade = ''; posUnitId = '';
-  transferEmpRef = ''; transferEmpName = ''; transferUnitId = ''; transferDate = '2026-01-01'; transferReason = '';
+  transferEmpRef = ''; transferEmpName = ''; transferUnitId = ''; transferPositionId = ''; transferDate = '2026-01-01'; transferReason = '';
   reportEmpRef = ''; reportMgrRef = ''; reportType = 'Primary'; reportFrom = '2026-01-01'; reportTo = ''; reportActing = false; reportDelegated = false;
   roleCode = ''; roleName = ''; rolePermissions = '';
+  orgLookupRef = ''; orgLookupAsOf = '2026-12-18';
   assignMembershipId = ''; assignRoleId = ''; assignDataScope = 'AllTenant'; assignOrgUnitId = '';
-  limitRoleId = ''; limitMaxAmount = 50000; limitCurrency = 'BDT';
+  limitRoleId = ''; limitPositionId = ''; limitUserId = ''; limitMaxAmount = 50000; limitCurrency = 'BDT';
   delegatorMembershipId = ''; delegateMembershipId = ''; delegationStart = ''; delegationEnd = '';
   configKey = ''; configScope = 'Tenant'; configScopeRef = ''; configValue = ''; configEffective = '';
+  configDefKey = ''; configDefNameKey = ''; configDefType = 'string'; configDefDefault = ''; configDefAllowedScopes = 'Platform,Tenant'; configDefOverridable = true; configDefMandatory = false; configDefPattern = ''; configDefSensitivity = 'Public';
   secretName = ''; secretProviderKey = ''; secretValue = ''; rotateSecretId = ''; rotateValue = '';
   testEmailTo = ''; testEmailLocale = 'en';
   providerHost = ''; providerPort = 587; providerTls = true; providerUsername = ''; providerFromAddress = ''; providerFromName = ''; providerReplyTo = ''; providerSecretId = '';
   enqueueTo = ''; enqueueSubject = ''; enqueueHtml = ''; enqueueText = ''; enqueueLocale = 'en'; enqueuePriority = 5;
   suppressionEmail = ''; suppressionReason = 'Manual';
-  templateKey = ''; templateLocale = 'en'; templateSubject = ''; templateHtml = ''; templateText = '';
-  resModule = 'Core'; resKey = ''; resLocale = 'en'; resText = '';
+  templateKey = ''; templateLocale = 'en'; templateSubject = ''; templateHtml = ''; templateText = ''; editingTemplateId = '';
+  resModule = 'Core'; resKey = ''; resLocale = 'en'; resText = ''; editingResourceId = ''; locCheckResult = signal<any>(null);
   legalCode = ''; legalJurisdiction = 'BD'; legalSource = 'Bangladesh Labour Act, 2006 (as amended)'; legalName = '';
   calendarVersion = 1; calendarEffectiveFrom = '2026-01-01'; calendarHolidayDate = '2026-03-26'; calendarNameBn = ''; calendarNameEn = ''; calendarType = 'Statutory';
   wfCode = ''; wfName = ''; wfVersion = 1; wfSteps = '[{"step":1}]'; wfConditions = '{}';
@@ -799,31 +1091,40 @@ export class AdminSectionComponent implements OnInit {
     try {
       switch (this.section()) {
         case 'users': {
-          const [usersResult, roles] = await Promise.all([
-            firstValueFrom(this.usersProxy.getUsers(this.usersPage(), 20)),
+          const [usersResult, roles, units, positions, invitations] = await Promise.all([
+            firstValueFrom(this.usersProxy.getUsers(this.usersPage(), this.usersPageSize, this.usersSearch || undefined)),
             firstValueFrom(this.authorizationProxy.getRoles()),
+            firstValueFrom(this.organizationProxy.getOrgUnits()).catch(() => []),
+            firstValueFrom(this.organizationProxy.getOrgPositions()).catch(() => []),
+            firstValueFrom(this.usersProxy.getInvitations()).catch(() => []),
           ]);
           const users = Array.isArray(usersResult) ? usersResult : (usersResult?.items ?? []);
           this.usersTotal.set(Array.isArray(usersResult) ? usersResult.length : Number(usersResult?.totalCount ?? users.length));
-          await this.setRows({ users: users || [], roles: roles || [] });
+          await this.setRows({ users: users || [], roles: roles || [], units: units || [], positions: positions || [], invitations: Array.isArray(invitations) ? invitations : [] });
           if (!this.inviteRoleId && roles?.length) this.inviteRoleId = roles[0].id;
           break;
         }
         case 'organization': {
-          const [units, positions] = await Promise.all([
+          const [units, positions, users, reporting] = await Promise.all([
             firstValueFrom(this.organizationProxy.getOrgUnits()),
             firstValueFrom(this.organizationProxy.getOrgPositions()),
+            firstValueFrom(this.usersProxy.getUsers(1, 100)).catch(() => []),
+            firstValueFrom(this.organizationProxy.getOrgReporting()).catch(() => []),
           ]);
-          await this.setRows({ units: units || [], positions: positions || [] });
+          await this.setRows({ units: units || [], positions: positions || [], users: Array.isArray(users) ? users : (users?.items ?? []), reporting: Array.isArray(reporting) ? reporting : [] });
           break;
         }
         case 'roles': {
-          const [roles, assignments, limits, delegations, units] = await Promise.all([
+          const [roles, assignments, limits, delegations, units, permissions, users, positions, policies] = await Promise.all([
             firstValueFrom(this.authorizationProxy.getRoles()),
             firstValueFrom(this.authorizationProxy.getRolesAssignments()),
             firstValueFrom(this.authorizationProxy.getApprovalLimits()),
             firstValueFrom(this.authorizationProxy.getDelegations()),
             firstValueFrom(this.organizationProxy.getOrgUnits()).catch(() => []),
+            firstValueFrom(this.authorizationProxy.getPermissions()).catch(() => []),
+            firstValueFrom(this.usersProxy.getUsers(1, 100)).catch(() => []),
+            firstValueFrom(this.organizationProxy.getOrgPositions()).catch(() => []),
+            firstValueFrom(this.authorizationProxy.getDataAccessPolicies()).catch(() => []),
           ]);
           await this.setRows({
             roles: roles || [],
@@ -831,6 +1132,10 @@ export class AdminSectionComponent implements OnInit {
             limits: limits || [],
             delegations: delegations || [],
             units: units || [],
+            permissions: permissions || [],
+            users: Array.isArray(users) ? users : (users?.items ?? []),
+            positions: positions || [],
+            policies: Array.isArray(policies) ? policies : [],
           });
           break;
         }
@@ -843,34 +1148,42 @@ export class AdminSectionComponent implements OnInit {
           break;
         }
         case 'email-queue': {
-          const [queue, templates, secrets] = await Promise.all([
-            firstValueFrom(this.communicationProxy.getEmailQueue(undefined, this.queuePage(), 20)),
+          const [queue, templates, secrets, providers, suppressions] = await Promise.all([
+            firstValueFrom(this.communicationProxy.getEmailQueue(this.queueStatusFilter || undefined, this.queuePage(), 20)),
             firstValueFrom(this.communicationProxy.getCommunicationsTemplates()),
             firstValueFrom(this.secretsProxy.getSecrets()).catch(() => []),
+            firstValueFrom(this.communicationProxy.getEmailProviders()).catch(() => []),
+            firstValueFrom(this.communicationProxy.getEmailQueueSuppressions()).catch(() => []),
           ]);
           this.queueTotal.set(Number(queue?.totalCount ?? queue?.items?.length ?? 0));
           await this.setRows({
             queue: queue?.items ?? [],
             templates: templates || [],
             secrets: secrets || [],
+            providers: Array.isArray(providers) ? providers : [],
+            suppressions: Array.isArray(suppressions) ? suppressions : [],
           });
           break;
         }
         case 'localization': {
-          const resources = await firstValueFrom(this.localizationProxy.getLocalizationResources());
-          await this.setRows({ resources: resources || [] });
+          const result: any = await firstValueFrom(this.localizationProxy.getLocalizationResources(this.locModuleFilter || undefined, this.locLocaleFilter || undefined, this.locPage(), this.locPageSize));
+          const resources = Array.isArray(result) ? result : (result?.items ?? []);
+          this.locTotal.set(Array.isArray(result) ? result.length : Number(result?.totalCount ?? resources.length));
+          await this.setRows({ resources });
           break;
         }
         case 'legal': {
-          const [ruleSets, calendars, legalTemplates] = await Promise.all([
+          const [ruleSets, calendars, legalTemplates, signoffs] = await Promise.all([
             firstValueFrom(this.legalProxy.getLegalRuleSets()),
             firstValueFrom(this.legalProxy.getLegalCalendars()),
             firstValueFrom(this.legalProxy.getLegalTemplates()),
+            firstValueFrom(this.legalProxy.getLegalSignoffs()).catch(() => []),
           ]);
           await this.setRows({
             ruleSets: ruleSets || [],
             calendars: calendars || [],
             legalTemplates: legalTemplates || [],
+            signoffs: Array.isArray(signoffs) ? signoffs : [],
           });
           break;
         }
@@ -926,8 +1239,11 @@ export class AdminSectionComponent implements OnInit {
           break;
         }
         case 'notifications': {
-          const notifications = await firstValueFrom(this.integrationsProxy.getNotifications());
-          await this.setRows({ notifications: notifications || [] });
+          const [notifications, users] = await Promise.all([
+            firstValueFrom(this.integrationsProxy.getNotifications()),
+            firstValueFrom(this.usersProxy.getUsers(1, 100)).catch(() => []),
+          ]);
+          await this.setRows({ notifications: notifications || [], users: Array.isArray(users) ? users : (users?.items ?? []) });
           if (!this.notificationRecipient && this.api.user()?.id) this.notificationRecipient = this.api.user()!.id;
           break;
         }
@@ -948,6 +1264,53 @@ export class AdminSectionComponent implements OnInit {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  applyUserSearch(): void { this.usersPage.set(1); void this.load(); }
+  togglePermission(code: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.selectedPermissions = checked ? Array.from(new Set([...this.selectedPermissions, code])) : this.selectedPermissions.filter((c) => c !== code);
+  }
+  userByMembership(membershipId: string | null | undefined): string {
+    if (!membershipId) return '-';
+    const u = this.rows('users').find((x) => x.membershipId === membershipId);
+    return u ? `${u.displayName} (${u.email})` : membershipId;
+  }
+  roleLabel(roleId: string | null | undefined): string {
+    if (!roleId) return '-';
+    return this.rows('roles').find((r) => r.id === roleId)?.code || this.rows('roles').find((r) => r.id === roleId)?.name || roleId;
+  }
+  positionLabel(positionId: string | null | undefined): string {
+    if (!positionId) return '-';
+    return this.rows('positions').find((p) => p.id === positionId)?.title || positionId;
+  }
+  limitTarget(l: any): string {
+    if (l.roleId) return 'Role: ' + this.roleLabel(l.roleId);
+    if (l.positionId) return 'Position: ' + this.positionLabel(l.positionId);
+    if (l.userId) { const u = this.rows('users').find((x) => x.id === l.userId); return 'User: ' + (u ? u.displayName + ' (' + u.email + ')' : l.userId); }
+    return '-';
+  }
+  onTransferUserChange(empRef: string): void {
+    const u = this.rows('users').find((x) => (x.employeeId || x.employeeReference || x.id) === empRef);
+    if (u) this.transferEmpName = u.displayName;
+  }
+  deleteUnit(id: string): Promise<void> {
+    return this.run(() => firstValueFrom(this.organizationProxy.deleteOrgUnitsById(id)), 'Organization unit deleted');
+  }
+  removeAssignment(id: string): Promise<void> {
+    return this.run(() => firstValueFrom(this.authorizationProxy.deleteRolesAssignmentsById(id)), 'Role assignment removed');
+  }
+  async lookupOrgHistory(): Promise<void> {
+    this.error.set(''); this.message.set('');
+    try {
+      const ref = this.orgLookupRef;
+      const [assignment, history, reporting] = await Promise.all([
+        firstValueFrom(this.organizationProxy.getOrgEmployeesByReferenceAssignment(ref, this.orgLookupAsOf || undefined)).catch(() => null),
+        firstValueFrom(this.organizationProxy.getOrgEmployeesByReferenceAssignments(ref)).catch(() => []),
+        firstValueFrom(this.organizationProxy.getOrgEmployeesByReferenceReporting(ref, this.orgLookupAsOf || undefined)).catch(() => []),
+      ]);
+      await this.setRows({ orgAssignment: assignment ? [assignment] : [], orgHistory: Array.isArray(history) ? history : [], orgReporting: Array.isArray(reporting) ? reporting : [] });
+    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
   }
 
   changeUsersPage(page: number): void {
@@ -989,6 +1352,8 @@ export class AdminSectionComponent implements OnInit {
             employeeId: this.inviteEmployeeId || null,
             roleId: this.inviteRoleId,
             dataScope: this.inviteDataScope,
+            orgUnitId: this.inviteOrgUnitId || null,
+            positionId: this.invitePositionId || null,
             locale: this.inviteLocale,
           }),
         ),
@@ -1025,50 +1390,80 @@ export class AdminSectionComponent implements OnInit {
     await this.run(() => firstValueFrom(this.platformAdmin.setTenantUserMfa(u.id, { enabled: !u.mfaEnabled })), `MFA ${u.mfaEnabled ? 'disabled' : 'enabled'}`);
   }
 
-  userAction(id: string, action: string): Promise<void> {
-    return this.run(() => {
-      const request = { reason: 'UI action' };
+  isSelf(u: any): boolean {
+    return !!u?.id && u.id === this.api.user()?.id;
+  }
+
+  changeUsersPageSize(size: number): void {
+    this.usersPageSize = Number(size) || 20;
+    this.usersPage.set(1);
+    void this.load();
+  }
+
+  requestUserAction(u: any, action: string): void {
+    if (this.isSelf(u)) { this.error.set('You cannot suspend, disable, or terminate your own account.'); return; }
+    this.actionReason = '';
+    this.pendingAction.set({ id: u.id, action, email: u.email || u.displayName });
+  }
+
+  confirmUserAction(): Promise<void> {
+    const pa = this.pendingAction();
+    if (!pa) return Promise.resolve();
+    return this.run(async () => {
+      const request = { reason: this.actionReason || `${pa.action} via tenant admin UI` };
       const call =
-        action === 'suspend'
-          ? this.usersProxy.postUsersByIdSuspend(id, request)
-          : action === 'disable'
-            ? this.usersProxy.postUsersByIdDisable(id, request)
-            : action === 'reactivate'
-              ? this.usersProxy.postUsersByIdReactivate(id, request)
-              : this.usersProxy.postUsersByIdTerminate(id, request);
-      return firstValueFrom(call);
-    }, `User ${action} done`);
+        pa.action === 'suspend'
+          ? this.usersProxy.postUsersByIdSuspend(pa.id, request)
+          : pa.action === 'disable'
+            ? this.usersProxy.postUsersByIdDisable(pa.id, request)
+            : pa.action === 'reactivate'
+              ? this.usersProxy.postUsersByIdReactivate(pa.id, request)
+              : this.usersProxy.postUsersByIdTerminate(pa.id, request);
+      await firstValueFrom(call);
+      this.pendingAction.set(null);
+      this.actionReason = '';
+    }, `User ${pa.action} done`);
+  }
+
+  resendInvitation(id: string): Promise<void> {
+    return this.run(() => firstValueFrom(this.usersProxy.postInvitationsByIdResend(id)), 'Invitation resent');
+  }
+
+  cancelInvitation(id: string): Promise<void> {
+    return this.run(() => firstValueFrom(this.usersProxy.postInvitationsByIdCancel(id)), 'Invitation cancelled');
   }
 
   createUnit(): Promise<void> {
+    const body = { type: this.unitType, code: this.unitCode, name: this.unitName, parentId: this.unitParentId || null };
     return this.run(
-      () =>
-        firstValueFrom(
-          this.organizationProxy.postOrgUnits({
-            type: this.unitType,
-            code: this.unitCode,
-            name: this.unitName,
-            parentId: this.unitParentId || null,
-          }),
-        ),
-      'Organization unit created',
-    );
+      () => firstValueFrom(this.editingUnitId ? this.organizationProxy.putOrgUnitsById(this.editingUnitId, body) : this.organizationProxy.postOrgUnits(body)),
+      this.editingUnitId ? 'Organization unit updated' : 'Organization unit created',
+    ).then(() => this.cancelEditUnit());
+  }
+
+  editUnit(u: any): void {
+    this.editingUnitId = u.id; this.unitType = u.type; this.unitCode = u.code; this.unitName = u.name; this.unitParentId = u.parentId ?? '';
+  }
+
+  cancelEditUnit(): void { this.editingUnitId = ''; this.unitCode = ''; this.unitName = ''; this.unitParentId = ''; }
+
+  deletePosition(id: string): Promise<void> {
+    return this.run(() => firstValueFrom(this.organizationProxy.deleteOrgPositionsById(id)), 'Position deleted');
   }
 
   createPosition(): Promise<void> {
+    const body = { code: this.posCode, title: this.posTitle, grade: this.posGrade || null, organizationUnitId: this.posUnitId || null };
     return this.run(
-      () =>
-        firstValueFrom(
-          this.organizationProxy.postOrgPositions({
-            code: this.posCode,
-            title: this.posTitle,
-            grade: this.posGrade || null,
-            organizationUnitId: this.posUnitId || null,
-          }),
-        ),
-      'Position created',
-    );
+      () => firstValueFrom(this.editingPositionId ? this.organizationProxy.putOrgPositionsById(this.editingPositionId, body) : this.organizationProxy.postOrgPositions(body)),
+      this.editingPositionId ? 'Position updated' : 'Position created',
+    ).then(() => this.cancelEditPosition());
   }
+
+  editPosition(p: any): void {
+    this.editingPositionId = p.id; this.posCode = p.code; this.posTitle = p.title; this.posGrade = p.grade ?? ''; this.posUnitId = p.organizationUnitId ?? '';
+  }
+
+  cancelEditPosition(): void { this.editingPositionId = ''; this.posCode = ''; this.posTitle = ''; this.posGrade = ''; this.posUnitId = ''; }
 
   createTransfer(): Promise<void> {
     return this.run(
@@ -1078,6 +1473,7 @@ export class AdminSectionComponent implements OnInit {
             employeeReference: this.transferEmpRef,
             employeeName: this.transferEmpName || null,
             targetOrgUnitId: this.transferUnitId,
+            positionId: this.transferPositionId || null,
             effectiveFrom: this.transferDate,
             reason: this.transferReason || null,
           }),
@@ -1105,19 +1501,52 @@ export class AdminSectionComponent implements OnInit {
   }
 
   createRole(): Promise<void> {
+    const permissionCodes = this.selectedPermissions.length
+      ? this.selectedPermissions
+      : this.rolePermissions.split(',').map((x) => x.trim()).filter(Boolean);
     return this.run(
-      () =>
-        firstValueFrom(
-          this.authorizationProxy.postRoles({
-            code: this.roleCode,
-            name: this.roleName,
-            permissionCodes: this.rolePermissions
-              .split(',')
-              .map((x) => x.trim())
-              .filter(Boolean),
-          }),
-        ),
-      'Role created',
+      () => firstValueFrom(this.editingRoleId
+        ? this.authorizationProxy.putRolesById(this.editingRoleId, { name: this.roleName, permissionCodes })
+        : this.authorizationProxy.postRoles({ code: this.roleCode, name: this.roleName, permissionCodes })),
+      this.editingRoleId ? 'Role updated' : 'Role created',
+    ).then(() => this.cancelEditRole());
+  }
+
+  async editRole(r: any): Promise<void> {
+    this.error.set('');
+    try {
+      const permissions = await firstValueFrom(this.authorizationProxy.getRolesByIdPermissions(r.id));
+      this.editingRoleId = r.id; this.roleCode = r.code; this.roleName = r.name;
+      this.selectedPermissions = Array.isArray(permissions) ? permissions.map((p: any) => p.code) : [];
+      this.rolePermissions = this.selectedPermissions.join(', ');
+      this.data.update((d) => ({ ...d }));
+    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
+  }
+
+  cancelEditRole(): void { this.editingRoleId = ''; this.roleCode = ''; this.roleName = ''; this.rolePermissions = ''; this.selectedPermissions = []; }
+
+  deleteRole(r: any): Promise<void> {
+    return this.run(() => firstValueFrom(this.authorizationProxy.deleteRolesById(r.id)), 'Role deleted');
+  }
+
+  deleteLimit(id: string): Promise<void> {
+    return this.run(() => firstValueFrom(this.authorizationProxy.deleteApprovalLimitsById(id)), 'Approval limit deleted');
+  }
+
+  revokeDelegation(id: string): Promise<void> {
+    return this.run(() => firstValueFrom(this.authorizationProxy.postDelegationsByIdRevoke(id)), 'Delegation revoked');
+  }
+
+  createDataPolicy(): Promise<void> {
+    return this.run(
+      () => firstValueFrom(this.authorizationProxy.postDataAccessPolicies({
+        roleId: this.policyRoleId || null,
+        membershipId: this.policyMembershipId || null,
+        resourceType: this.policyResourceType,
+        dataScope: this.policyDataScope,
+        conditionsJson: this.policyConditionsJson || '{}',
+      })),
+      'Data access policy created',
     );
   }
 
@@ -1142,6 +1571,8 @@ export class AdminSectionComponent implements OnInit {
         firstValueFrom(
           this.authorizationProxy.postApprovalLimits({
             roleId: this.limitRoleId || null,
+            positionId: this.limitPositionId || null,
+            userId: this.limitUserId || null,
             maxAmount: Number(this.limitMaxAmount),
             currency: this.limitCurrency,
           }),
@@ -1157,14 +1588,93 @@ export class AdminSectionComponent implements OnInit {
           this.authorizationProxy.postDelegations({
             delegatorMembershipId: this.delegatorMembershipId,
             delegateMembershipId: this.delegateMembershipId,
-            startsAtUtc: this.delegationStart,
-            endsAtUtc: this.delegationEnd,
+            startsAtUtc: new Date(this.delegationStart).toISOString(),
+            endsAtUtc: new Date(this.delegationEnd).toISOString(),
             scopeJson: '{}',
           }),
         ),
       'Delegation created',
     );
   }
+
+  async resolveConfig(): Promise<void> {
+    if (!this.configResolveKey) { this.error.set('Select a configuration key to resolve.'); return; }
+    this.error.set(''); this.message.set('');
+    try {
+      const result = await firstValueFrom(this.configurationProxy.getConfigResolve(this.configResolveKey, this.configResolveBranch || undefined, this.configResolveModule || undefined));
+      this.configResolveResult.set(result);
+    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
+  }
+
+  async loadConfigHistory(key: string): Promise<void> {
+    this.error.set(''); this.message.set('');
+    try {
+      const history = await firstValueFrom(this.configurationProxy.getConfigHistory(key));
+      this.configHistoryKey = key; this.configHistory.set(Array.isArray(history) ? history : []);
+    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
+  }
+
+  createConfigDefinition(): Promise<void> {
+    return this.run(
+      () => firstValueFrom(this.configurationProxy.postConfigDefinitions({
+        key: this.configDefKey, displayNameKey: this.configDefNameKey || this.configDefKey,
+        descriptionKey: this.configDefNameKey || this.configDefKey, dataType: this.configDefType,
+        defaultValue: this.configDefDefault, allowedScopesCsv: this.configDefAllowedScopes,
+        isOverridable: this.configDefOverridable, isMandatoryMinimum: this.configDefMandatory,
+        validationPattern: this.configDefPattern || null, sensitivity: this.configDefSensitivity,
+      })),
+      'Configuration definition created',
+    ).then(() => { this.configDefKey = ''; this.configDefNameKey = ''; this.configDefDefault = ''; this.configDefPattern = ''; });
+  }
+
+  changeQueueStatus(status: string): void {
+    this.queueStatusFilter = status;
+    this.queuePage.set(1);
+    void this.load();
+  }
+
+  async inspectMail(m: any): Promise<void> {
+    this.error.set('');
+    try {
+      const [detail, attempts] = await Promise.all([
+        firstValueFrom(this.communicationProxy.getEmailQueueById(m.id)),
+        firstValueFrom(this.communicationProxy.getEmailQueueByIdAttempts(m.id)).catch(() => []),
+      ]);
+      this.selectedMail.set({ ...m, ...(detail || {}) });
+      this.mailAttempts.set(Array.isArray(attempts) ? attempts : []);
+    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
+  }
+
+  editTemplate(t: any): void {
+    this.editingTemplateId = t.id; this.templateKey = t.templateKey; this.templateLocale = t.locale;
+    this.templateSubject = t.subject || ''; this.templateHtml = t.html || ''; this.templateText = t.text || '';
+  }
+
+  cancelEditTemplate(): void { this.editingTemplateId = ''; this.templateKey = ''; this.templateSubject = ''; this.templateHtml = ''; this.templateText = ''; }
+
+  applyLocalizationFilters(): void { this.locPage.set(1); void this.load(); }
+  changeLocPage(page: number): void { this.locPage.set(page); void this.load(); }
+
+  filteredResources(): any[] {
+    const key = (this.locKeyFilter || '').trim().toLowerCase();
+    if (!key) return this.rows('resources');
+    return this.rows('resources').filter((r) => String(r.resourceKey || '').toLowerCase().includes(key) || String(r.text || '').toLowerCase().includes(key));
+  }
+
+  async checkMissingTranslations(): Promise<void> {
+    this.error.set(''); this.message.set('');
+    try {
+      const result = await firstValueFrom(this.localizationProxy.getLocalizationCheck());
+      this.locCheckResult.set(result);
+    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
+  }
+
+  editResource(r: any): void {
+    this.editingResourceId = r.id; this.resModule = r.module || 'Core'; this.resKey = r.resourceKey || '';
+    this.resLocale = r.locale || 'en'; this.resText = r.text || '';
+  }
+
+  cancelEditResource(): void { this.editingResourceId = ''; this.resKey = ''; this.resText = ''; }
 
   saveConfig(): Promise<void> {
     return this.run(
@@ -1336,6 +1846,54 @@ export class AdminSectionComponent implements OnInit {
     );
   }
 
+  async loadLegalVersions(r: any): Promise<void> {
+    this.error.set(''); this.message.set('');
+    try {
+      const versions = await firstValueFrom(this.legalProxy.getLegalRuleSetsByIdVersions(r.id));
+      this.selectedRuleSetId = r.id;
+      this.legalVersions.set(Array.isArray(versions) ? versions : []);
+      this.legalVersionNumber = (this.legalVersions().reduce((m, v) => Math.max(m, Number(v.version) || 0), 0) || 0) + 1;
+    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
+  }
+
+  addLegalVersion(): Promise<void> {
+    return this.run(() => firstValueFrom(this.legalProxy.postLegalRuleSetsByIdVersions(this.selectedRuleSetId, {
+      version: Number(this.legalVersionNumber), effectiveFrom: this.legalVersionEffective, effectiveTo: null,
+      parametersJson: this.legalVersionRulesJson || '{}', labelsJson: this.legalVersionLabelsJson || '{}', status: 'Draft',
+    })), 'Legal rule version added').then(() => { const r = this.rows('ruleSets').find((x) => x.id === this.selectedRuleSetId); if (r) void this.loadLegalVersions(r); });
+  }
+
+  approveLegalVersion(id: string): Promise<void> {
+    return this.run(() => firstValueFrom(this.legalProxy.postLegalRuleVersionsByIdApprove(id, { legalReviewReference: this.legalReviewRef })), 'Legal rule version approved');
+  }
+
+  retireLegalVersion(id: string): Promise<void> {
+    return this.run(() => firstValueFrom(this.legalProxy.postLegalRuleVersionsByIdRetire(id)), 'Legal rule version retired');
+  }
+
+  approveCalendar(id: string): Promise<void> {
+    return this.run(() => firstValueFrom(this.legalProxy.postLegalCalendarsByIdApprove(id, { legalReviewReference: this.legalReviewRef })), 'Statutory calendar approved');
+  }
+
+  approveLegalTemplate(id: string): Promise<void> {
+    return this.run(() => firstValueFrom(this.legalProxy.postLegalTemplatesByIdApprove(id, { legalReviewReference: this.legalReviewRef })), 'Statutory template approved');
+  }
+
+  createStatutoryTemplate(): Promise<void> {
+    return this.run(() => firstValueFrom(this.legalProxy.postLegalTemplates({
+      templateKey: this.statTemplateKey, locale: this.statTemplateLocale, version: Number(this.statTemplateVersion),
+      title: this.statTemplateTitle, bodyTemplate: this.statTemplateBody, effectiveFrom: this.statTemplateEffective, effectiveTo: null,
+    })), 'Statutory template created');
+  }
+
+  createSignoff(): Promise<void> {
+    return this.run(() => firstValueFrom(this.legalProxy.postLegalSignoffs({
+      ruleVersionId: this.signoffRuleVersionId || null, statutoryCalendarId: null,
+      reviewerName: this.signoffReviewerName, reviewerOrganization: this.signoffReviewerOrg,
+      signoffReference: this.signoffReference, scope: this.signoffScope,
+    })), 'Legal sign-off recorded');
+  }
+
   createRuleSet(): Promise<void> {
     return this.run(
       () =>
@@ -1427,14 +1985,30 @@ export class AdminSectionComponent implements OnInit {
     );
   }
 
-  rejectWorkflow(id: string): Promise<void> {
+  rejectWorkflow(id: string, comment?: string): Promise<void> {
     return this.run(
       () =>
         firstValueFrom(
-          this.workflowProxy.postWorkflowInstancesByIdReject(id, { comment: this.rejectComment }),
+          this.workflowProxy.postWorkflowInstancesByIdReject(id, { comment: comment || this.rejectComment }),
         ),
       'Workflow rejected',
     );
+  }
+
+  filteredWorkflowInstances(): any[] {
+    const term = (this.wfStatusFilter || '').trim().toLowerCase();
+    if (!term) return this.rows('wfInstances');
+    return this.rows('wfInstances').filter((i) => String(i.status || '').toLowerCase().includes(term));
+  }
+
+  async viewWorkflow(id: string): Promise<void> {
+    this.error.set('');
+    try { this.wfInstanceDetail.set(await firstValueFrom(this.workflowProxy.getWorkflowInstancesById(id))); }
+    catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
+  }
+
+  resubmitWorkflow(id: string): Promise<void> {
+    return this.run(() => firstValueFrom(this.workflowProxy.postWorkflowInstancesByIdResubmit(id)), 'Workflow resubmitted');
   }
 
   cancelWorkflow(id: string): Promise<void> {
@@ -1478,6 +2052,15 @@ export class AdminSectionComponent implements OnInit {
     }
   }
 
+  async loadDocVersions(d: any): Promise<void> {
+    this.error.set('');
+    try {
+      const versions = await firstValueFrom(this.documentsProxy.getDocumentsByIdVersions(d.id));
+      this.docVersionsTitle = d.fileName;
+      this.docVersions.set(Array.isArray(versions) ? versions : []);
+    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
+  }
+
   toggleHold(id: string, hold: boolean): Promise<void> {
     return this.run(
       () => firstValueFrom(this.documentsProxy.postDocumentsByIdLegalHold(id, { hold })),
@@ -1511,6 +2094,19 @@ export class AdminSectionComponent implements OnInit {
     );
   }
 
+  async loadAllocations(id: string): Promise<void> {
+    this.error.set('');
+    try {
+      const allocations = await firstValueFrom(this.numberingProxy.getNumberingSequencesByIdAllocations(id));
+      this.seqAllocationsSeqId = id;
+      this.seqAllocations.set(Array.isArray(allocations) ? allocations : []);
+    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
+  }
+
+  voidAllocation(sequenceId: string, allocationId: string): Promise<void> {
+    return this.run(() => firstValueFrom(this.numberingProxy.postNumberingSequencesByIdAllocationsByAllocationIdVoid(sequenceId, allocationId, { reason: 'Voided via tenant UI' })), 'Allocation voided');
+  }
+
   async allocateSequence(id: string): Promise<void> {
     await this.run(async () => {
       const r = await firstValueFrom(this.numberingProxy.postNumberingSequencesByIdAllocate(id));
@@ -1534,6 +2130,14 @@ export class AdminSectionComponent implements OnInit {
         ),
       'Job created',
     );
+  }
+
+  async loadJobExecutions(id: string): Promise<void> {
+    this.error.set('');
+    try {
+      const exec = await firstValueFrom(this.jobsProxy.getJobsByIdExecutions(id));
+      this.jobExecutions.set(Array.isArray(exec) ? exec : []);
+    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
   }
 
   executeJob(id: string): Promise<void> {
@@ -1705,6 +2309,14 @@ export class AdminSectionComponent implements OnInit {
         ),
       'Grant revoked',
     );
+  }
+
+  async loadWebhookDeliveries(id: string): Promise<void> {
+    this.error.set('');
+    try {
+      const deliveries = await firstValueFrom(this.integrationsProxy.getWebhookSubscriptionsByIdDeliveries(id));
+      this.webhookDeliveries.set(Array.isArray(deliveries) ? deliveries : []);
+    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
   }
 
   createNotification(): Promise<void> {

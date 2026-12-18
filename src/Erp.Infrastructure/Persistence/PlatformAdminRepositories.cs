@@ -47,6 +47,18 @@ public sealed class EventLogRepository : RepositoryBase<EventLog>, IEventLogRepo
         if (!platformView) query = query.Where(e => e.TenantId == tenantId);
         return await query.OrderByDescending(e => e.OccurredAtUtc).Take(Math.Clamp(limit, 1, 2000)).ToListAsync(ct);
     }
+    public async Task<PagedResult<EventLog>> ListPagedAsync(Guid? tenantId, bool platformView, int page, int pageSize, string? severity = null, DateTime? fromUtc = null, DateTime? toUtc = null, CancellationToken ct = default)
+    {
+        page = Math.Max(1, page); pageSize = Math.Clamp(pageSize, 1, 200);
+        var query = Set.IgnoreQueryFilters().AsQueryable();
+        if (!platformView) query = query.Where(e => e.TenantId == tenantId);
+        if (!string.IsNullOrWhiteSpace(severity)) query = query.Where(e => e.Severity == severity);
+        if (fromUtc.HasValue) query = query.Where(e => e.OccurredAtUtc >= fromUtc.Value);
+        if (toUtc.HasValue) query = query.Where(e => e.OccurredAtUtc <= toUtc.Value);
+        var total = await query.CountAsync(ct);
+        var items = await query.OrderByDescending(e => e.OccurredAtUtc).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        return new PagedResult<EventLog>(items, page, pageSize, total);
+    }
     public override async Task<EventLog?> GetByIdAsync(Guid id, CancellationToken ct = default) => await Set.IgnoreQueryFilters().FirstOrDefaultAsync(e => e.Id == id, ct);
 }
 

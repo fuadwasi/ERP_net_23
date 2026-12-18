@@ -101,6 +101,13 @@ public static class EndpointsPlatformAdmin
             await admin.DeleteAddressAnyAsync(id, tc.UserId, ct);
             return Results.Ok(new { deleted = true });
         });
+        app.MapGet("/api/app/addresses", async (HttpContext ctx, PlatformAdministrationService admin, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.UsersRead);
+            var tenantId = ctx.RequireTenant();
+            var addresses = await admin.ListTenantAddressesAsync(tenantId, ct);
+            return Results.Ok(addresses.Select(a => new { a.Id, a.TenantId, a.OwnerType, a.OwnerId, a.Label, a.RecipientName, a.PhoneNumber, a.Line1, a.Line2, a.City, a.CountryId, a.StateProvinceId, a.PostalCode, a.IsDefault }));
+        });
         app.MapPost("/api/app/addresses", async (AddressRequest req, HttpContext ctx, PlatformAdministrationService admin, ITenantContext tc, CancellationToken ct) =>
         {
             await ctx.RequireAuthAsync();
@@ -118,9 +125,14 @@ public static class EndpointsPlatformAdmin
         });
 
         // Event logs
-        app.MapGet("/api/app/platform/event-logs", async (HttpContext ctx, PlatformAdministrationService admin, int limit = 500, CancellationToken ct = default) =>
+        app.MapGet("/api/app/platform/event-logs", async (HttpContext ctx, PlatformAdministrationService admin, int limit = 500, int page = 1, int pageSize = 20, string? severity = null, DateTime? fromUtc = null, DateTime? toUtc = null, CancellationToken ct = default) =>
         {
             await ctx.RequirePlatformAdminAsync();
+            if (PagingQuery.WantsPaging(ctx))
+            {
+                var paged = await admin.ListEventLogsPagedAsync(true, page, pageSize, severity, fromUtc, toUtc, ct);
+                return Results.Ok(new { items = paged.Items.Select(l => new { l.Id, l.TenantId, l.Severity, l.Source, l.EventType, l.Message, l.DetailsJson, l.CorrelationId, l.UserId, l.IpAddress, l.OccurredAtUtc, isGlobal = l.TenantId == null }), page = paged.Page, pageSize = paged.PageSize, totalCount = paged.TotalCount, totalPages = paged.TotalPages });
+            }
             var logs = await admin.ListEventLogsAsync(true, limit, ct);
             return Results.Ok(logs.Select(l => new { l.Id, l.TenantId, l.Severity, l.Source, l.EventType, l.Message, l.DetailsJson, l.CorrelationId, l.UserId, l.IpAddress, l.OccurredAtUtc, isGlobal = l.TenantId == null }));
         });
@@ -137,10 +149,15 @@ public static class EndpointsPlatformAdmin
             var log = await admin.GetEventLogAsync(id, false, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "Event log not found.");
             return Results.Ok(new { log.Id, log.TenantId, log.Severity, log.Source, log.EventType, log.Message, log.DetailsJson, log.CorrelationId, log.UserId, log.IpAddress, log.OccurredAtUtc, isGlobal = false });
         });
-        app.MapGet("/api/app/event-logs", async (HttpContext ctx, PlatformAdministrationService admin, int limit = 500, CancellationToken ct = default) =>
+        app.MapGet("/api/app/event-logs", async (HttpContext ctx, PlatformAdministrationService admin, int limit = 500, int page = 1, int pageSize = 20, string? severity = null, DateTime? fromUtc = null, DateTime? toUtc = null, CancellationToken ct = default) =>
         {
             await ctx.RequireAuthAsync();
             var tenantId = ctx.RequireTenant();
+            if (PagingQuery.WantsPaging(ctx))
+            {
+                var paged = await admin.ListEventLogsPagedAsync(false, page, pageSize, severity, fromUtc, toUtc, ct);
+                return Results.Ok(new { items = paged.Items.Select(l => new { l.Id, l.TenantId, l.Severity, l.Source, l.EventType, l.Message, l.DetailsJson, l.CorrelationId, l.UserId, l.IpAddress, l.OccurredAtUtc, isGlobal = false }), page = paged.Page, pageSize = paged.PageSize, totalCount = paged.TotalCount, totalPages = paged.TotalPages });
+            }
             var logs = await admin.ListEventLogsAsync(false, limit, ct);
             return Results.Ok(logs.Select(l => new { l.Id, l.TenantId, l.Severity, l.Source, l.EventType, l.Message, l.DetailsJson, l.CorrelationId, l.UserId, l.IpAddress, l.OccurredAtUtc, isGlobal = false }));
         });

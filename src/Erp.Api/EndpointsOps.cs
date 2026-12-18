@@ -108,10 +108,20 @@ public static class EndpointsOps
 
         // Localization
         var loc = app.MapGroup("/api/app/localization");
-        loc.MapGet("/resources", async (HttpContext ctx, LocalizationService svc, string? module, string? locale, CancellationToken ct) =>
+        loc.MapGet("/resources", async (HttpContext ctx, LocalizationService svc, string? module, string? locale, int page = 1, int pageSize = 20, CancellationToken ct = default) =>
         {
             await ctx.RequirePermissionAsync(Permissions.LocalizationRead);
-            return Results.Ok(await svc.ListResourcesAsync(module, locale, ctx.RequireTenant(), ct));
+            var tenantId = ctx.RequireTenant();
+            var resources = await svc.ListResourcesAsync(module, locale, tenantId, ct);
+            if (PagingQuery.WantsPaging(ctx))
+            {
+                page = Math.Max(1, page);
+                pageSize = Math.Clamp(pageSize, 1, 200);
+                var total = resources.Count;
+                var items = resources.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+                return Results.Ok(new { items, page, pageSize, totalCount = total, totalPages = (int)Math.Ceiling(total / (double)pageSize) });
+            }
+            return Results.Ok(resources);
         });
         loc.MapPost("/resources", async (LocalizationResourceRequest req, HttpContext ctx, LocalizationService svc, ITenantContext tc, CancellationToken ct) =>
         {

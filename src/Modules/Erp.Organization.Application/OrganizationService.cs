@@ -44,6 +44,29 @@ public sealed class OrganizationService
     public async Task<IReadOnlyList<OrganizationUnit>> ListUnitsAsync(Guid tenantId, CancellationToken ct = default)
         => await _cache.GetOrCreateAsync(tenantId.ToString("D"), "Organization", "units:all", async token => await _units.ListByTenantAsync(tenantId, token), new CachePolicy(300), ct);
 
+    public async Task<OrganizationUnit> UpdateUnitAsync(Guid tenantId, Guid unitId, string type, string code, string name, Guid? parentId, Guid? actorUserId, CancellationToken ct = default)
+    {
+        var allowed = new[] { "BusinessUnit", "Branch", "Department", "Team" };
+        if (!allowed.Contains(type, StringComparer.OrdinalIgnoreCase)) throw new ErpException(422, ErrorCodes.ValidationFailed, "Invalid organization unit type.");
+        if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(name)) throw new ErpException(422, ErrorCodes.ValidationFailed, "Code and name are required.");
+        var unit = await _units.GetByIdAsync(unitId, ct);
+        if (unit is null || unit.TenantId != tenantId) throw new ErpException(404, ErrorCodes.NotFound, "Organization unit not found.");
+        var duplicate = await _units.GetByCodeAsync(tenantId, code.Trim(), ct);
+        if (duplicate is not null && duplicate.Id != unitId) throw new ErpException(409, ErrorCodes.OrgCodeConflict, "Organization unit code already exists.");
+        if (parentId.HasValue)
+        {
+            if (parentId.Value == unitId) throw new ErpException(422, ErrorCodes.ValidationFailed, "Organization unit cannot be its own parent.");
+            var parent = await _units.GetByIdAsync(parentId.Value, ct);
+            if (parent is null || parent.TenantId != tenantId) throw new ErpException(422, ErrorCodes.ValidationFailed, "Parent organization unit not found.");
+        }
+        unit.Type = allowed.First(x => x.Equals(type, StringComparison.OrdinalIgnoreCase)); unit.Code = code.Trim(); unit.Name = name.Trim(); unit.ParentId = parentId;
+        await _units.UpdateAsync(unit, ct);
+        await _uow.SaveChangesAsync(ct);
+        await _invalidation.InvalidateTenantAsync(tenantId, "Organization", ct);
+        await _audit.AppendAsync(tenantId, "org.unit.update", "OrganizationUnit", unit.Id.ToString(), actorUserId: actorUserId, details: new { unit.Code, unit.Type, unit.Name }, ct: ct);
+        return unit;
+    }
+
     public async Task DeleteUnitAsync(Guid tenantId, Guid unitId, Guid? actorUserId, CancellationToken ct = default)
     {
         var unit = await _units.GetByIdAsync(unitId, ct);
@@ -51,6 +74,12 @@ public sealed class OrganizationService
         var assignments = await _assignments.ListByTenantAsync(tenantId, ct);
         if (assignments.Any(a => a.OrganizationUnitId == unitId && (a.EffectiveTo == null || a.EffectiveTo >= _clock.TodayBd)))
             throw new ErpException(409, ErrorCodes.OrgUnitInUse, "Organization unit is referenced by active assignments.");
+        var positions = await _positions.ListByTenantAsync(tenantId, ct);
+        if (positions.Any(p => p.OrganizationUnitId == unitId))
+            throw new ErpException(409, ErrorCodes.OrgUnitInUse, "Organization unit is referenced by positions.");
+        var allUnits = await _units.ListByTenantAsync(tenantId, ct);
+        if (allUnits.Any(u => u.ParentId == unitId))
+            throw new ErpException(409, ErrorCodes.OrgUnitInUse, "Organization unit has child units.");
         await _units.RemoveAsync(unit, ct);
         await _uow.SaveChangesAsync(ct);
         await _invalidation.InvalidateTenantAsync(tenantId, "Organization", ct);
@@ -75,6 +104,39 @@ public sealed class OrganizationService
     }
 
     public async Task<IReadOnlyList<Position>> ListPositionsAsync(Guid tenantId, CancellationToken ct = default) => await _positions.ListByTenantAsync(tenantId, ct);
+
+    public async Task<Position> UpdatePositionAsync(Guid tenantId, Guid positionId, string code, string title, string? grade, Guid? orgUnitId, Guid? actorUserId, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(title)) throw new ErpException(422, ErrorCodes.ValidationFailed, "Position code and title are required.");
+        var position = await _positions.GetByIdAsync(positionId, ct);
+        if (position is null || position.TenantId != tenantId) throw new ErpException(404, ErrorCodes.NotFound, "Position not found.");
+        if (orgUnitId.HasValue)
+        {
+            var unit = await _units.GetByIdAsync(orgUnitId.Value, ct);
+            if (unit is null || unit.TenantId != tenantId) throw new ErpException(422, ErrorCodes.ValidationFailed, "Organization unit not found.");
+        }
+        var existing = await _positions.ListByTenantAsync(tenantId, ct);
+        if (existing.Any(p => p.Id != positionId && string.Equals(p.Code, code, StringComparison.OrdinalIgnoreCase))) throw new ErpException(409, ErrorCodes.OrgCodeConflict, "Position code already exists.");
+        position.Code = code.Trim(); position.Title = title.Trim(); position.Grade = grade; position.OrganizationUnitId = orgUnitId;
+        await _positions.UpdateAsync(position, ct);
+        await _uow.SaveChangesAsync(ct);
+        await _invalidation.InvalidateTenantAsync(tenantId, "Organization", ct);
+        await _audit.AppendAsync(tenantId, "org.position.update", "Position", position.Id.ToString(), actorUserId: actorUserId, ct: ct);
+        return position;
+    }
+
+    public async Task DeletePositionAsync(Guid tenantId, Guid positionId, Guid? actorUserId, CancellationToken ct = default)
+    {
+        var position = await _positions.GetByIdAsync(positionId, ct);
+        if (position is null || position.TenantId != tenantId) throw new ErpException(404, ErrorCodes.NotFound, "Position not found.");
+        var assignments = await _assignments.ListByTenantAsync(tenantId, ct);
+        if (assignments.Any(a => a.PositionId == positionId && (a.EffectiveTo == null || a.EffectiveTo >= _clock.TodayBd)))
+            throw new ErpException(409, ErrorCodes.OrgUnitInUse, "Position is referenced by active assignments.");
+        await _positions.DeleteAsync(position, ct);
+        await _uow.SaveChangesAsync(ct);
+        await _invalidation.InvalidateTenantAsync(tenantId, "Organization", ct);
+        await _audit.AppendAsync(tenantId, "org.position.delete", "Position", position.Id.ToString(), actorUserId: actorUserId, ct: ct);
+    }
 
     public async Task<EmployeeOrganizationAssignment> TransferAsync(Guid tenantId, string employeeReference, string? employeeName, Guid targetOrgUnitId, Guid? positionId, DateOnly effectiveFrom, string? reason, Guid? approvedByUserId, CancellationToken ct = default)
     {
@@ -139,6 +201,8 @@ public sealed class OrganizationService
         await _audit.AppendAsync(tenantId, "org.reporting.create", "ReportingRelationship", relationship.Id.ToString(), actorUserId: actorUserId, ct: ct);
         return relationship;
     }
+
+    public async Task<IReadOnlyList<ReportingRelationship>> ListReportingAsync(Guid tenantId, CancellationToken ct = default) => await _reporting.ListByTenantAsync(tenantId, ct);
 
     public async Task<IReadOnlyList<ReportingRelationship>> GetReportingAsOfAsync(Guid tenantId, string employeeReference, DateOnly asOfDate, CancellationToken ct = default)
     {

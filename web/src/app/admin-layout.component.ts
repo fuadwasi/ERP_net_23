@@ -14,6 +14,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { key: 'nav.dashboard', path: '/dashboard', exact: true },
+  { key: 'nav.companyProfile', path: '/company-profile' },
   { key: 'nav.usersInvites', path: '/users' },
   { key: 'nav.organization', path: '/organization' },
   { key: 'nav.roles', path: '/roles' },
