@@ -22,14 +22,14 @@ import { PlatformAdminService } from './proxy/api/platform-admin.service';
       @if (message()) { <p class="success" role="status">{{ message() }}</p> }
       @if (profile(); as p) {
         <div class="kpi-grid">
-          <article class="kpi"><div class="kpi-label">Email</div><div class="kpi-value" style="font-size:1rem">{{ p.user.email }}</div></article>
-          <article class="kpi"><div class="kpi-label">Phone</div><div class="kpi-value" style="font-size:1.1rem">{{ p.user.phoneNumber || '-' }}</div></article>
-          <article class="kpi"><div class="kpi-label">Employee ID</div><div class="kpi-value" style="font-size:1.1rem">{{ p.organization.employeeReference || '-' }}</div></article>
-          <article class="kpi"><div class="kpi-label">Role(s)</div><div class="kpi-value" style="font-size:1rem">{{ roleCodes() }}</div></article>
-          <article class="kpi"><div class="kpi-label">Designation / Position</div><div class="kpi-value" style="font-size:1.1rem">{{ p.organization.positionTitle || '-' }}</div></article>
-          <article class="kpi"><div class="kpi-label">Department / Unit</div><div class="kpi-value" style="font-size:1.1rem">{{ p.organization.organizationUnitName || '-' }}</div></article>
-          <article class="kpi"><div class="kpi-label">Joining</div><div class="kpi-value" style="font-size:1rem">{{ formatDate(p.organization.joiningDateUtc) }}</div></article>
-          <article class="kpi"><div class="kpi-label">Status / Membership</div><div class="kpi-value" style="font-size:1rem">{{ p.user.status }} · {{ p.membership.status }}</div></article>
+          <article class="kpi"><div class="kpi-label">Email</div><div class="kpi-value">{{ p.user.email }}</div></article>
+          <article class="kpi"><div class="kpi-label">Phone</div><div class="kpi-value">{{ p.user.phoneNumber || '-' }}</div></article>
+          <article class="kpi"><div class="kpi-label">Employee ID</div><div class="kpi-value">{{ p.organization.employeeReference || '-' }}</div></article>
+          <article class="kpi"><div class="kpi-label">Role(s)</div><div class="kpi-value">{{ roleCodes() }}</div></article>
+          <article class="kpi"><div class="kpi-label">Designation / Position</div><div class="kpi-value">{{ p.organization.positionTitle || '-' }}</div></article>
+          <article class="kpi"><div class="kpi-label">Department / Unit</div><div class="kpi-value">{{ p.organization.organizationUnitName || '-' }}</div></article>
+          <article class="kpi"><div class="kpi-label">Joining</div><div class="kpi-value">{{ formatDate(p.organization.joiningDateUtc) }}</div></article>
+          <article class="kpi"><div class="kpi-label">Status / Membership</div><div class="kpi-value">{{ p.user.status }} · {{ p.membership.status }}</div></article>
         </div>
 
         <section class="card">
@@ -157,33 +157,44 @@ import { PlatformAdminService } from './proxy/api/platform-admin.service';
         </section>
 
         <section class="card">
-          <h2>Attendance log (daily / weekly / monthly)</h2>
+          <div class="section-head" style="margin-top:0">
+            <h2>Attendance log</h2>
+            <label class="inline-control">Group by
+              <select name="upAttendanceGroup" [(ngModel)]="attendanceGroup">
+                <option value="day">Day</option>
+                <option value="week">Week</option>
+                <option value="month">Month</option>
+              </select>
+            </label>
+          </div>
           <form (ngSubmit)="addAttendance()" class="form-grid">
             <label>Date<input name="attDate" type="date" [(ngModel)]="attDate" required /></label>
             <label>Status<select name="attStatus" [(ngModel)]="attStatus"><option>Present</option><option>Absent</option><option>Leave</option><option>Late</option><option>Holiday</option></select></label>
             <label>Work hours<input name="attHours" type="number" step="0.5" [(ngModel)]="attHours" /></label>
-            <label>Notes<input name="attNotes" [(ngModel)]="attNotes" /></label>
+            <label>Note / remarks<input name="attNotes" [(ngModel)]="attNotes" /></label>
             <div><button type="submit">Add attendance</button></div>
           </form>
-          <div class="panel-grid">
-            <div>
-              <h3>Daily (last 14 days)</h3>
-              <table><thead><tr><th>Date</th><th>Status</th><th>Hours</th></tr></thead><tbody>
-                @for (d of p.attendance?.daily || []; track d.date) { <tr><td>{{ d.date }}</td><td>{{ d.status }}</td><td>{{ d.hours }}</td></tr> }
-              </tbody></table>
-            </div>
-            <div>
-              <h3>Weekly</h3>
-              <table><thead><tr><th>Week</th><th>Days</th><th>Present</th><th>Hours</th></tr></thead><tbody>
-                @for (w of p.attendance?.weekly || []; track w.week) { <tr><td>{{ w.week }}</td><td>{{ w.days }}</td><td>{{ w.present }}</td><td>{{ w.hours }}</td></tr> }
-              </tbody></table>
-            </div>
-            <div>
-              <h3>Monthly</h3>
-              <table><thead><tr><th>Month</th><th>Days</th><th>Present</th><th>Hours</th></tr></thead><tbody>
-                @for (m of p.attendance?.monthly || []; track m.year + '-' + m.month) { <tr><td>{{ m.year }}-{{ m.month }}</td><td>{{ m.days }}</td><td>{{ m.present }}</td><td>{{ m.hours }}</td></tr> }
-              </tbody></table>
-            </div>
+          <div class="table-wrap">
+            <table class="attendance-table">
+              <thead><tr><th>Date</th><th>Entry time</th><th>Out time</th><th>Total working time</th><th>Working day status</th><th>Note / remarks</th></tr></thead>
+              <tbody>
+                @for (g of attendanceGroups(); track g.key) {
+                  @if (attendanceGroup !== 'day') {
+                    <tr class="group-row"><td colspan="6"><strong>{{ g.label }}</strong> ? {{ g.rows.length }} day(s), {{ g.totalHours }} working hour(s), {{ g.presentDays }} present</td></tr>
+                  }
+                  @for (a of g.rows; track a.id || a.date) {
+                    <tr>
+                      <td>{{ a.date }} <span class="muted">({{ a.dayOfWeek }})</span></td>
+                      <td>{{ a.entryTime || '-' }}</td>
+                      <td>{{ a.outTime || '-' }}</td>
+                      <td>{{ a.totalHours }} h</td>
+                      <td><span class="status-badge" [class.status-active]="a.status === 'Present'" [class.status-suspended]="a.status === 'Leave' || a.status === 'Late'" [class.status-failed]="a.status === 'Absent'">{{ a.workingDayStatus || a.status }}</span></td>
+                      <td>{{ a.notes || '-' }}</td>
+                    </tr>
+                  }
+                } @empty { <tr><td colspan="6" class="muted">{{ i18n.t('common.noData') }}</td></tr> }
+              </tbody>
+            </table>
           </div>
         </section>
 
@@ -235,6 +246,24 @@ import { PlatformAdminService } from './proxy/api/platform-admin.service';
       }
     </div>
   `,
+  styles: [`
+    :host .section-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    :host .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .85rem; margin-bottom: 1rem; }
+    :host .kpi { display: flex; flex-direction: column; justify-content: flex-start; gap: .3rem; min-width: 0; }
+    :host .kpi-label { font-size: .78rem; color: var(--erp-muted, #64748b); text-transform: uppercase; letter-spacing: .03em; }
+    :host .kpi-value { font-size: 1.08rem; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
+    :host .card h2 { display: flex; align-items: center; gap: .5rem; }
+    :host .form-grid { align-items: end; }
+    :host .form-grid > label { display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
+    :host .form-grid > div { display: flex; align-items: flex-end; }
+    :host .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+    :host .actions button, :host .form-grid button { white-space: nowrap; }
+    :host .table-wrap { overflow-x: auto; }
+    :host table td, :host table th { vertical-align: middle; }
+    :host .group-row td { background: var(--erp-surface-alt, #f8fafc); font-size: .88rem; }
+    :host .inline-control { display: flex; align-items: center; gap: .45rem; margin: 0; white-space: nowrap; }
+    @media (max-width: 720px) { :host .section-head { align-items: flex-start; } }
+  `],
 })
 export class UserProfileComponent implements OnInit {
   readonly i18n = inject(I18nService);
@@ -251,7 +280,7 @@ export class UserProfileComponent implements OnInit {
   managerRef = ''; managerType = 'Primary'; managerFrom = '2026-01-01';
   addrLabel = 'Primary'; addrRecipient = ''; addrPhone = ''; addrLine1 = ''; addrCity = ''; addrCountryId = ''; addrStateId = ''; addrPostal = '';
   careerType = 'Promotion'; careerTitle = ''; careerDate = '2026-01-01'; careerPrev = ''; careerNew = ''; careerScore = ''; careerDetails = '';
-  attDate = '2026-01-01'; attStatus = 'Present'; attHours = 8; attNotes = '';
+  attDate = '2026-01-01'; attStatus = 'Present'; attHours = 8; attNotes = ''; attendanceGroup = 'day';
   leaveTypeId = ''; leaveStart = ''; leaveEnd = ''; leaveReason = '';
 
   async ngOnInit(): Promise<void> {
@@ -338,6 +367,33 @@ export class UserProfileComponent implements OnInit {
       }));
       this.message.set('Career event added'); this.careerTitle = ''; this.careerDetails = ''; await this.load();
     } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
+  }
+
+  attendanceGroups(): any[] {
+    const records = this.profile()?.attendance?.records ?? [];
+    const groups = new Map<string, { key: string; label: string; rows: any[]; totalHours: number; presentDays: number }>();
+    for (const row of records) {
+      const date = String(row.date ?? '');
+      let key = date;
+      let label = date;
+      if (this.attendanceGroup === 'month') { key = date.slice(0, 7); label = key; }
+      else if (this.attendanceGroup === 'week') {
+        const d = new Date(date + 'T00:00:00Z');
+        if (!Number.isNaN(d.getTime())) {
+          const start = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+          const dayOfYear = Math.floor((d.getTime() - start.getTime()) / 86400000) + 1;
+          const week = Math.ceil((dayOfYear + new Date(Date.UTC(d.getUTCFullYear(), 0, 1)).getUTCDay()) / 7);
+          key = `${d.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
+          label = `Week ${key}`;
+        }
+      }
+      if (!groups.has(key)) groups.set(key, { key, label, rows: [], totalHours: 0, presentDays: 0 });
+      const group = groups.get(key)!;
+      group.rows.push(row);
+      group.totalHours = Math.round((group.totalHours + Number(row.totalHours ?? 0)) * 100) / 100;
+      if (row.status === 'Present') group.presentDays += 1;
+    }
+    return Array.from(groups.values());
   }
 
   async addAttendance(): Promise<void> {

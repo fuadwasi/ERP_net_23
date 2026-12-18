@@ -137,6 +137,7 @@ export const translations: Record<string, Record<Locale, string>> = {
   'common.total': { 'bn-BD': '???', en: 'Total' },
 
   'nav.companyProfile': { 'bn-BD': 'Company Profile & Addresses', en: 'Company Profile & Addresses' },
+  'nav.myWorkspace': { 'bn-BD': '\u0986\u09ae\u09be\u09b0 \u0993\u09af\u09bc\u09be\u09b0\u09cd\u0995\u09b8\u09cd\u09aa\u09c7\u09b8', en: 'My Workspace' },
 };
 
 @Injectable({ providedIn: 'root' })

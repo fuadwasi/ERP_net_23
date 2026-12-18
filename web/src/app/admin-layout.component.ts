@@ -11,29 +11,31 @@ interface NavItem {
   path: string;
   exact?: boolean;
   requiresPlatform?: boolean;
+  permission?: string;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { key: 'nav.dashboard', path: '/dashboard', exact: true },
-  { key: 'nav.companyProfile', path: '/company-profile' },
-  { key: 'nav.usersInvites', path: '/users' },
-  { key: 'nav.organization', path: '/organization' },
-  { key: 'nav.roles', path: '/roles' },
-  { key: 'nav.configuration', path: '/configuration' },
-  { key: 'nav.emailTemplates', path: '/email-queue' },
-  { key: 'nav.localization', path: '/localization' },
-  { key: 'nav.legal', path: '/legal' },
-  { key: 'nav.workflows', path: '/workflows' },
-  { key: 'nav.documents', path: '/documents' },
-  { key: 'nav.numbering', path: '/numbering' },
-  { key: 'nav.jobs', path: '/jobs' },
-  { key: 'nav.integrations', path: '/integrations' },
-  { key: 'nav.entitlements', path: '/entitlements' },
-  { key: 'nav.bulk', path: '/bulk' },
-  { key: 'nav.auditGov', path: '/audit' },
-  { key: 'nav.support', path: '/support-access' },
+  { key: 'nav.myWorkspace', path: '/me' },
+  { key: 'nav.dashboard', path: '/dashboard', exact: true, permission: 'users.manage' },
+  { key: 'nav.companyProfile', path: '/company-profile', permission: 'config.read' },
+  { key: 'nav.usersInvites', path: '/users', permission: 'users.read' },
+  { key: 'nav.organization', path: '/organization', permission: 'organization.read' },
+  { key: 'nav.roles', path: '/roles', permission: 'authorization.read' },
+  { key: 'nav.configuration', path: '/configuration', permission: 'config.read' },
+  { key: 'nav.emailTemplates', path: '/email-queue', permission: 'communication.email.queue.read' },
+  { key: 'nav.localization', path: '/localization', permission: 'localization.read' },
+  { key: 'nav.legal', path: '/legal', permission: 'legal.read' },
+  { key: 'nav.workflows', path: '/workflows', permission: 'workflow.read' },
+  { key: 'nav.documents', path: '/documents', permission: 'documents.read' },
+  { key: 'nav.numbering', path: '/numbering', permission: 'numbering.manage' },
+  { key: 'nav.jobs', path: '/jobs', permission: 'jobs.manage' },
+  { key: 'nav.integrations', path: '/integrations', permission: 'integrations.manage' },
+  { key: 'nav.entitlements', path: '/entitlements', permission: 'entitlements.manage' },
+  { key: 'nav.bulk', path: '/bulk', permission: 'imports.manage' },
+  { key: 'nav.auditGov', path: '/audit', permission: 'audit.read' },
+  { key: 'nav.support', path: '/support-access', permission: 'support.access.manage' },
   { key: 'nav.notifications', path: '/notifications' },
-  { key: 'nav.modules', path: '/modules' },
+  { key: 'nav.modules', path: '/modules', permission: 'modules.manage' },
   { key: 'nav.security', path: '/security' },
   { key: 'nav.platform', path: '/platform', requiresPlatform: true },
 ];
@@ -361,15 +363,32 @@ export class AdminLayoutComponent implements OnInit {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   readonly menuOpen = signal(false);
+  readonly permissions = signal<string[] | null>(null);
   globalSearchQuery = '';
-  readonly visibleNavItems = computed(() =>
-    NAV_ITEMS.filter((item) => !item.requiresPlatform || this.api.user()?.isPlatformAdmin),
-  );
+  readonly visibleNavItems = computed(() => {
+    const perms = this.permissions();
+    return NAV_ITEMS.filter((item) => {
+      if (item.requiresPlatform && !this.api.user()?.isPlatformAdmin) return false;
+      if (!item.permission) return true;
+      if (perms === null) return false;
+      return perms.includes(item.permission);
+    });
+  });
 
   ngOnInit(): void {
     this.i18n.applyUserPreference(this.api.user()?.preferredLanguage);
     void this.i18n.loadRemoteResources();
     void this.theme.loadRemote();
+    void this.loadPermissions();
+  }
+
+  private async loadPermissions(): Promise<void> {
+    try {
+      const workspace: any = await this.api.getMyWorkspace();
+      this.permissions.set(Array.isArray(workspace?.permissions) ? workspace.permissions : []);
+    } catch {
+      this.permissions.set([]);
+    }
   }
 
   toggleMenu(): void {

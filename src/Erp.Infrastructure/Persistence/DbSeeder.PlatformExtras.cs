@@ -234,6 +234,12 @@ public static partial class DbSeeder
                     }
                 }
             }
+            // Demo manager relationship: Nusrat (EMP-104) manages Mahmudul/Mehedi (EMP-103) so manager leave approval is demonstrable.
+            var reportRef = tenant.Code == "DEMO" ? "DEMO-EMP-103" : "DEMO2-EMP-103";
+            var reportManagerRef = tenant.Code == "DEMO" ? "DEMO-EMP-104" : "DEMO2-EMP-104";
+            var reportLink = await db.ReportingRelationships.IgnoreQueryFilters().FirstOrDefaultAsync(r => r.TenantId == tenant.Id && r.EmployeeReference == reportRef, ct);
+            if (reportLink is not null && !string.Equals(reportLink.ManagerEmployeeReference, reportManagerRef, StringComparison.OrdinalIgnoreCase))
+                reportLink.ManagerEmployeeReference = reportManagerRef;
         }
     }
 

@@ -90,3 +90,5 @@ public sealed record TenantProfileUpdateRequest(string Name, string LegalName, s
 public sealed record EndReportingRequest(DateOnly EffectiveTo);
 public sealed record OwnProfileUpdateRequest(string DisplayName, string PhoneNumber, string PreferredLanguage);
 public sealed record ChangeOwnPasswordRequest(string CurrentPassword, string NewPassword);
+
+public sealed record LeaveDecisionRequest(string? Comment);

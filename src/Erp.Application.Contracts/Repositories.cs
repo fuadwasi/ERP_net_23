@@ -88,7 +88,9 @@ public interface IEmployeeProfileRepository
     Task<IReadOnlyList<LeaveAllocation>> ListLeaveAllocationsAsync(Guid tenantId, string employeeReference, int year, CancellationToken ct = default);
     Task<IReadOnlyList<LeaveRequest>> ListLeaveRequestsAsync(Guid tenantId, string employeeReference, CancellationToken ct = default);
     Task AddLeaveRequestAsync(LeaveRequest request, CancellationToken ct = default);
+    Task UpdateLeaveRequestAsync(LeaveRequest request, CancellationToken ct = default);
     Task AddLeaveAllocationAsync(LeaveAllocation allocation, CancellationToken ct = default);
+    Task UpdateLeaveAllocationAsync(LeaveAllocation allocation, CancellationToken ct = default);
     Task AddLeaveTypeAsync(LeaveType type, CancellationToken ct = default);
 }
 

@@ -238,6 +238,42 @@ public static class EndpointsPlatformAdmin
             return Results.Ok(await admin.ListTenantAddressesAsync(id, ct));
         });
 
+        // Employee self-service workspace (available to any authenticated tenant member without admin permissions)
+        app.MapGet("/api/app/me/workspace", async (HttpContext ctx, AuthorizationService authz, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequireAuthAsync();
+            if (!tc.TenantId.HasValue || !tc.UserId.HasValue)
+                return Results.Ok(new { userId = tc.UserId, permissions = Array.Empty<string>() });
+            var permissions = await authz.GetEffectivePermissionsAsync(tc.TenantId.Value, tc.UserId.Value, tc.MembershipId, ct);
+            return Results.Ok(new { userId = tc.UserId, permissions });
+        });
+        app.MapGet("/api/app/me/profile", async (HttpContext ctx, EmployeeProfileService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequireAuthAsync();
+            var tenantId = ctx.RequireTenant();
+            return Results.Ok(await svc.GetUserProfileAsync(tenantId, tc.UserId!.Value, ct));
+        });
+        app.MapPost("/api/app/me/leave-requests", async (LeaveRequestInput req, HttpContext ctx, EmployeeProfileService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequireAuthAsync();
+            return Results.Ok(await svc.AddLeaveRequestAsync(ctx.RequireTenant(), tc.UserId!.Value, req.LeaveTypeId, req.StartDate, req.EndDate, req.Reason, tc.UserId, ct));
+        });
+        app.MapGet("/api/app/me/leave-approvals", async (HttpContext ctx, EmployeeProfileService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequireAuthAsync();
+            return Results.Ok(await svc.GetManagerLeaveApprovalsAsync(ctx.RequireTenant(), tc.UserId!.Value, ct));
+        });
+        app.MapPost("/api/app/me/leave-approvals/{id:guid}/approve", async (Guid id, LeaveDecisionRequest? req, HttpContext ctx, EmployeeProfileService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequireAuthAsync();
+            return Results.Ok(await svc.ReviewLeaveRequestAsync(ctx.RequireTenant(), tc.UserId!.Value, id, true, req?.Comment, ct));
+        });
+        app.MapPost("/api/app/me/leave-approvals/{id:guid}/reject", async (Guid id, LeaveDecisionRequest? req, HttpContext ctx, EmployeeProfileService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequireAuthAsync();
+            return Results.Ok(await svc.ReviewLeaveRequestAsync(ctx.RequireTenant(), tc.UserId!.Value, id, false, req?.Comment, ct));
+        });
+
         // Tenant user 360-degree profile: roles, organization, manager, career, attendance, leave, approval rules
         app.MapGet("/api/app/users/{id:guid}/profile", async (Guid id, HttpContext ctx, EmployeeProfileService svc, CancellationToken ct) =>
         {

@@ -148,8 +148,17 @@ export class LoginComponent {
     this.i18n.applyUserPreference(this.api.user()?.preferredLanguage);
     await this.i18n.loadRemoteResources();
     await this.theme.loadRemote();
-    const target =
-      this.api.user()?.isPlatformAdmin && !this.api.tenantId() ? '/platform' : '/dashboard';
+    let target = this.api.user()?.isPlatformAdmin && !this.api.tenantId() ? '/platform' : '/dashboard';
+    if (!target.startsWith('/platform')) {
+      try {
+        const workspace: any = await this.api.getMyWorkspace();
+        if (workspace && Array.isArray(workspace.permissions)) {
+          const perms: string[] = workspace.permissions;
+          const canAdmin = this.api.user()?.isPlatformAdmin || perms.includes('users.manage') || perms.includes('authorization.manage') || perms.includes('platform.tenants.manage');
+          if (!canAdmin) target = '/me';
+        }
+      } catch { /* default to dashboard */ }
+    }
     await this.router.navigateByUrl(target);
   }
 

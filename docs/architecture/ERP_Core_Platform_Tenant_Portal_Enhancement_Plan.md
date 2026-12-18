@@ -73,3 +73,11 @@
 - [x] Email provider edit/delete + suppression remove + scheduled enqueue + template preview; API client revoke/status; webhook secret picker + test delivery; bulk import batch history/error CSV/cancel + organization-units templates.
 - [x] Global Search header + `/search` page; legal resolve/validate/render tools; workflow definition dropdowns; document related resource fields; numbering branch dropdown; job datetime-local; retention cleanup button; support grant revoke reason/columns; notification body/link/status filter.
 - [x] Local suites re-run (API 124/124, Angular 24/24, build), live API/browser verified, redeployed (backup `/opt/erp-backups/abp-full-20261218164338`), report Section 9 appended.
+
+### Employee Workspace Pass
+
+- [x] `/me` My Workspace for employee self profile, attendance, leave balances/requests, apply leave, manager team leave approvals.
+- [x] `GET /api/app/me/workspace` effective permissions + permission-filtered sidebar menu; non-admin login landing `/me`.
+- [x] Attendance single list API/UI with day/week/month grouping and Entry time, Out time, Total working time, Working day status, Note/remarks columns.
+- [x] User detail/workspace alignment CSS; seeded manager relationship (Nusrat manages Mahmudul) for approval demo.
+- [x] Verified live with `nusrat.jahan@erp.local`; API 124/124, Angular 24/24, builds passed; deployed with backup `/opt/erp-backups/abp-full-20261218170100`.

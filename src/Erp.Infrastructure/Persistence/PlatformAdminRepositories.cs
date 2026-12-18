@@ -87,6 +87,8 @@ public sealed class EmployeeProfileRepository : RepositoryBase<EmployeeCareerEve
     public async Task<IReadOnlyList<LeaveRequest>> ListLeaveRequestsAsync(Guid tenantId, string employeeReference, CancellationToken ct = default)
         => await Db.LeaveRequests.IgnoreQueryFilters().Where(x => x.TenantId == tenantId && x.EmployeeReference == employeeReference).OrderByDescending(x => x.StartDate).ToListAsync(ct);
     public async Task AddLeaveRequestAsync(LeaveRequest request, CancellationToken ct = default) => await Db.LeaveRequests.AddAsync(request, ct);
+    public Task UpdateLeaveRequestAsync(LeaveRequest request, CancellationToken ct = default) { Db.LeaveRequests.Update(request); return Task.CompletedTask; }
     public async Task AddLeaveAllocationAsync(LeaveAllocation allocation, CancellationToken ct = default) => await Db.LeaveAllocations.AddAsync(allocation, ct);
+    public Task UpdateLeaveAllocationAsync(LeaveAllocation allocation, CancellationToken ct = default) { Db.LeaveAllocations.Update(allocation); return Task.CompletedTask; }
     public async Task AddLeaveTypeAsync(LeaveType type, CancellationToken ct = default) => await Db.LeaveTypes.AddAsync(type, ct);
 }

@@ -71,7 +71,7 @@ public sealed class EmployeeProfileService
         var addresses = await _addresses.ListAsync(tenantId, "User", userId, ct);
         var career = await _profile.ListCareerAsync(tenantId, employeeRef, ct);
         var todayDate = today;
-        var attendance = await _profile.ListAttendanceAsync(tenantId, employeeRef, todayDate.AddDays(-60), todayDate, ct);
+        var attendance = await _profile.ListAttendanceAsync(tenantId, employeeRef, todayDate.AddDays(-90), todayDate, ct);
         var leaveTypes = await _profile.ListLeaveTypesAsync(tenantId, ct);
         var leaveTypesById = leaveTypes.ToDictionary(t => t.Id);
         var leaveAllocations = await _profile.ListLeaveAllocationsAsync(tenantId, employeeRef, todayDate.Year, ct);
@@ -86,6 +86,23 @@ public sealed class EmployeeProfileService
             .Select(g => new { week = g.Key, days = g.Count(), present = g.Count(x => x.Status == "Present"), hours = g.Sum(x => x.WorkHours) }).ToList();
         var monthly = attendance.GroupBy(a => new { a.WorkDate.Year, a.WorkDate.Month }).OrderByDescending(g => g.Key.Year).ThenByDescending(g => g.Key.Month)
             .Select(g => new { year = g.Key.Year, month = g.Key.Month, days = g.Count(), present = g.Count(x => x.Status == "Present"), hours = g.Sum(x => x.WorkHours) }).ToList();
+        var attendanceRecords = attendance.OrderByDescending(a => a.WorkDate).ThenByDescending(a => a.CheckInUtc).Select(a =>
+        {
+            var hasTimes = a.CheckInUtc.HasValue && a.CheckOutUtc.HasValue;
+            var totalHours = hasTimes ? Math.Round((decimal)(a.CheckOutUtc!.Value - a.CheckInUtc!.Value).TotalHours, 2) : a.WorkHours;
+            return new
+            {
+                a.Id,
+                date = a.WorkDate.ToString("yyyy-MM-dd"),
+                dayOfWeek = a.WorkDate.DayOfWeek.ToString(),
+                entryTime = FormatBdTime(a.CheckInUtc),
+                outTime = FormatBdTime(a.CheckOutUtc),
+                totalHours,
+                status = a.Status,
+                workingDayStatus = a.Status == "Present" ? "Working Day" : a.Status,
+                notes = a.Notes ?? string.Empty
+            };
+        }).ToList();
 
         return new
         {
@@ -114,12 +131,111 @@ public sealed class EmployeeProfileService
             organizationUnits = units.Select(u => new { u.Id, u.Code, u.Name, u.Type, u.ParentId }),
             addresses = addresses.Select(a => new { a.Id, a.TenantId, a.OwnerType, a.OwnerId, a.Label, a.RecipientName, a.PhoneNumber, a.Line1, a.Line2, a.City, a.CountryId, a.StateProvinceId, a.PostalCode, a.IsDefault }),
             careerEvents = career.Select(c => new { c.Id, c.EventType, c.Title, c.EffectiveDate, c.PreviousPosition, c.NewPosition, c.Score, c.Details }),
-            attendance = new { daily, weekly, monthly, records = attendance.Take(30) },
+            attendance = new { daily, weekly, monthly, records = attendanceRecords },
             leaveTypes = leaveTypes.Select(t => new { t.Id, t.Code, t.Name, t.AnnualAllocationDays, t.IsPaid }),
             leaveAllocations = leaveAllocations.Select(a => new { a.Id, a.LeaveTypeId, leaveTypeCode = leaveTypesById.GetValueOrDefault(a.LeaveTypeId)?.Code, leaveTypeName = leaveTypesById.GetValueOrDefault(a.LeaveTypeId)?.Name, a.Year, a.AllocatedDays, a.UsedDays, remainingDays = a.AllocatedDays - a.UsedDays }),
             leaveRequests = leaveRequests.Select(r => new { r.Id, r.LeaveTypeId, leaveTypeName = leaveTypesById.GetValueOrDefault(r.LeaveTypeId)?.Name, r.StartDate, r.EndDate, r.Days, r.Status, r.Reason }),
             approvalRules = approvalLimits
         };
+    }
+
+    private static string? FormatBdTime(DateTime? utc)
+    {
+        if (!utc.HasValue) return null;
+        try
+        {
+            var tz = TimeZoneInfo.FindSystemTimeZoneById("Asia/Dhaka");
+            return TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc.Value, DateTimeKind.Utc), tz).ToString("HH:mm");
+        }
+        catch
+        {
+            return utc.Value.AddHours(6).ToString("HH:mm");
+        }
+    }
+
+    private async Task<(TenantMembership Membership, string EmployeeReference)> GetOwnMembershipAsync(Guid tenantId, Guid userId, CancellationToken ct)
+    {
+        var user = await _users.GetByIdAsync(userId, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "User not found.");
+        var membership = await _memberships.GetByTenantAndUserAsync(tenantId, userId, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "User is not a member of this tenant.");
+        var employeeRef = membership.EmployeeReference ?? user.EmployeeId ?? user.Id.ToString();
+        return (membership, employeeRef);
+    }
+
+    private async Task<List<string>> GetDirectReportReferencesAsync(Guid tenantId, string managerReference, CancellationToken ct)
+    {
+        var today = _clock.TodayBd;
+        var links = await _reporting.ListByTenantAsync(tenantId, ct);
+        return links.Where(r => string.Equals(r.ManagerEmployeeReference, managerReference, StringComparison.OrdinalIgnoreCase)
+                && r.EffectiveFrom <= today && (!r.EffectiveTo.HasValue || r.EffectiveTo.Value >= today))
+            .Select(r => r.EmployeeReference).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    public async Task<IReadOnlyList<object>> GetManagerLeaveApprovalsAsync(Guid tenantId, Guid managerUserId, CancellationToken ct = default)
+    {
+        var (_, managerRef) = await GetOwnMembershipAsync(tenantId, managerUserId, ct);
+        var directRefs = await GetDirectReportReferencesAsync(tenantId, managerRef, ct);
+        if (directRefs.Count == 0) return [];
+        var leaveTypes = (await _profile.ListLeaveTypesAsync(tenantId, ct)).ToDictionary(t => t.Id);
+        var memberships = await _memberships.ListByTenantAsync(tenantId, ct);
+        var assignments = await _employeeAssignments.ListByTenantAsync(tenantId, ct);
+        var result = new List<(int Sort, DateTime CreatedAtUtc, object Item)>();
+        foreach (var directRef in directRefs)
+        {
+            var member = memberships.FirstOrDefault(m => string.Equals(m.EmployeeReference, directRef, StringComparison.OrdinalIgnoreCase));
+            var user = member is null ? null : await _users.GetByIdAsync(member.UserId, ct);
+            var employeeName = user?.DisplayName ?? assignments.FirstOrDefault(a => string.Equals(a.EmployeeReference, directRef, StringComparison.OrdinalIgnoreCase))?.EmployeeName ?? directRef;
+            foreach (var request in await _profile.ListLeaveRequestsAsync(tenantId, directRef, ct))
+            {
+                var lt = leaveTypes.GetValueOrDefault(request.LeaveTypeId);
+                result.Add((request.Status == "Pending" ? 0 : 1, request.CreatedAtUtc, (object)new
+                {
+                    request.Id,
+                    request.EmployeeReference,
+                    employeeName,
+                    request.LeaveTypeId,
+                    leaveTypeCode = lt?.Code,
+                    leaveTypeName = lt?.Name ?? "Leave",
+                    request.StartDate,
+                    request.EndDate,
+                    request.Days,
+                    request.Status,
+                    request.Reason,
+                    request.CreatedAtUtc
+                }));
+            }
+        }
+        return result.OrderBy(r => r.Sort).ThenByDescending(r => r.CreatedAtUtc).Select(r => r.Item).ToList();
+    }
+
+    public async Task<object> ReviewLeaveRequestAsync(Guid tenantId, Guid managerUserId, Guid requestId, bool approve, string? comment, CancellationToken ct = default)
+    {
+        var (_, managerRef) = await GetOwnMembershipAsync(tenantId, managerUserId, ct);
+        var directRefs = await GetDirectReportReferencesAsync(tenantId, managerRef, ct);
+        LeaveRequest? request = null;
+        foreach (var directRef in directRefs)
+        {
+            var candidates = await _profile.ListLeaveRequestsAsync(tenantId, directRef, ct);
+            request = candidates.FirstOrDefault(r => r.Id == requestId);
+            if (request is not null) break;
+        }
+        if (request is null) throw new ErpException(404, ErrorCodes.NotFound, "Leave request not found or employee is not your direct report.");
+        if (request.Status != "Pending") throw new ErpException(409, ErrorCodes.Conflict, "Leave request is already processed.");
+        request.Status = approve ? "Approved" : "Rejected";
+        await _profile.UpdateLeaveRequestAsync(request, ct);
+        if (approve)
+        {
+            var allocation = (await _profile.ListLeaveAllocationsAsync(tenantId, request.EmployeeReference, request.StartDate.Year, ct))
+                .FirstOrDefault(a => a.LeaveTypeId == request.LeaveTypeId);
+            if (allocation is not null)
+            {
+                allocation.UsedDays += request.Days;
+                await _profile.UpdateLeaveAllocationAsync(allocation, ct);
+            }
+        }
+        await _uow.SaveChangesAsync(ct);
+        await _audit.AppendAsync(tenantId, approve ? "employee.leave.approve" : "employee.leave.reject", "LeaveRequest", request.Id.ToString(), actorUserId: managerUserId,
+            details: new { request.EmployeeReference, request.LeaveTypeId, request.StartDate, request.EndDate, request.Days, comment }, ct: ct);
+        return new { request.Id, request.EmployeeReference, request.Status, request.Days };
     }
 
     private static IReadOnlyList<object> BuildHierarchy(Guid? unitId, IReadOnlyList<OrganizationUnit> units)
@@ -167,7 +283,8 @@ public sealed class EmployeeProfileService
     {
         var membership = await _memberships.GetByTenantAndUserAsync(tenantId, userId, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "Membership not found.");
         if (endDate < startDate) throw new ErpException(422, ErrorCodes.ValidationFailed, "End date cannot be before start date.");
-        var employeeRef = membership.EmployeeReference ?? userId.ToString();
+        var currentUser = await _users.GetByIdAsync(userId, ct);
+        var employeeRef = membership.EmployeeReference ?? currentUser?.EmployeeId ?? userId.ToString();
         var leaveType = (await _profile.ListLeaveTypesAsync(tenantId, ct)).FirstOrDefault(t => t.Id == leaveTypeId) ?? throw new ErpException(422, ErrorCodes.ValidationFailed, "Leave type not found.");
         var days = endDate.DayNumber - startDate.DayNumber + 1;
         var request = new LeaveRequest { TenantId = tenantId, EmployeeReference = employeeRef, LeaveTypeId = leaveTypeId, StartDate = startDate, EndDate = endDate, Days = days, Status = "Pending", Reason = reason };

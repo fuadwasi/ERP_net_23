@@ -18,6 +18,7 @@ import { PlatformTenantDetailComponent } from './platform-tenant-detail.componen
 import { UserProfileComponent } from './user-profile.component';
 import { CompanyProfileComponent } from './company-profile.component';
 import { GlobalSearchComponent } from './search.component';
+import { MyWorkspaceComponent } from './my-workspace.component';
 import { AdminLayoutComponent } from './admin-layout.component';
 import { AdminSectionComponent } from './admin-section.component';
 import { InvitationAcceptComponent, RecoveryComponent } from './auth-pages.component';
@@ -55,6 +56,7 @@ export const routes: Routes = [
     canActivate: [authGuard],
     children: [
       { path: 'dashboard', component: DashboardComponent },
+      { path: 'me', component: MyWorkspaceComponent },
       { path: 'company-profile', component: CompanyProfileComponent },
       { path: 'search', component: GlobalSearchComponent },
       { path: 'users/:id', component: UserProfileComponent },

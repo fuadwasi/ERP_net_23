@@ -400,6 +400,32 @@ public sealed class AuthorizationService : IAuthorizationService
 
     public async Task<IReadOnlyList<DataAccessPolicy>> ListDataAccessPoliciesAsync(Guid tenantId, CancellationToken ct = default) => await _policies.ListByTenantAsync(tenantId, ct);
 
+    public async Task<IReadOnlyList<string>> GetEffectivePermissionsAsync(Guid tenantId, Guid userId, Guid? membershipId, CancellationToken ct = default)
+    {
+        var permissions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var user = await _users.GetByIdAsync(userId, ct);
+        if (user is null) return [];
+        if (user.IsPlatformAdmin)
+        {
+            foreach (var p in await _permissions.ListAsync(ct)) permissions.Add(p.Code);
+        }
+        var membership = membershipId.HasValue ? await _memberships.GetByIdAsync(membershipId.Value, ct) : null;
+        if (membership is null || membership.TenantId != tenantId)
+            membership = await _memberships.GetByTenantAndUserAsync(tenantId, userId, ct);
+        if (membership is not null && membership.Status == Statuses.MembershipActive)
+        {
+            var assignments = await _assignments.ListByMembershipAsync(membership.Id, ct);
+            foreach (var assignment in assignments)
+            {
+                var role = await _roles.GetByIdAsync(assignment.RoleId, ct);
+                if (role is null) continue;
+                foreach (var p in await _cache.GetOrCreateAsync("platform", "Permissions", $"role:{role.Id:D}", token => _roles.GetPermissionsAsync(role.Id, token), new CachePolicy(60), ct))
+                    permissions.Add(p.Code);
+            }
+        }
+        return permissions.OrderBy(x => x).ToList();
+    }
+
     public async Task<IReadOnlyList<Role>> ListRolesAsync(Guid? tenantId, CancellationToken ct = default) => await _roles.ListAsync(tenantId, ct);
     public async Task<IReadOnlyList<Permission>> GetRolePermissionsAsync(Guid tenantId, Guid roleId, CancellationToken ct = default)
     {

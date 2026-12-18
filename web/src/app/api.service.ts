@@ -167,6 +167,26 @@ export class ApiService {
     }
   }
 
+  async getMyWorkspace<T>(): Promise<T> {
+    return this.request<T>('/me/workspace');
+  }
+
+  async getMyProfile<T>(): Promise<T> {
+    return this.request<T>('/me/profile');
+  }
+
+  async getMyLeaveApprovals<T>(): Promise<T> {
+    return this.request<T>('/me/leave-approvals');
+  }
+
+  async postMyLeaveRequest<T>(body: unknown): Promise<T> {
+    return this.request<T>('/me/leave-requests', { method: 'POST', body: JSON.stringify(body) });
+  }
+
+  async postMyLeaveDecision<T>(id: string, approve: boolean, body: unknown): Promise<T> {
+    return this.request<T>(`/me/leave-approvals/${id}/${approve ? 'approve' : 'reject'}`, { method: 'POST', body: JSON.stringify(body) });
+  }
+
   async get<T>(path: string): Promise<T> {
     return this.request<T>(path);
   }
