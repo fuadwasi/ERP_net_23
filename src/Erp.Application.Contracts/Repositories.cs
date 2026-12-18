@@ -356,6 +356,7 @@ public interface IAuditRepository
     Task<IReadOnlyList<AuditEvent>> ListAsync(Guid? tenantId, int limit = 200, long? afterSequence = null, CancellationToken ct = default);
     Task<PagedResult<AuditEvent>> ListPagedAsync(Guid? tenantId, int page, int pageSize, string? action = null, Guid? actorUserId = null, DateTime? fromUtc = null, DateTime? toUtc = null, string? outcome = null, string? search = null, CancellationToken ct = default);
     Task<AuditEvent?> GetLastAsync(Guid? tenantId, CancellationToken ct = default);
+    Task<IReadOnlyList<AuditEvent>> ListByResourceAsync(Guid? tenantId, string resourceType, string resourceId, int limit = 200, CancellationToken ct = default);
     Task<IReadOnlyList<AuditEvent>> ListAllForVerifyAsync(Guid? tenantId, CancellationToken ct = default);
     Task AddAsync(AuditEvent auditEvent, CancellationToken ct = default);
 }

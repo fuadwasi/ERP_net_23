@@ -56,4 +56,24 @@ public static class ErrorCodes
     public const string PlanUserLimitExceeded = "PLAN_USER_LIMIT_EXCEEDED";
     public const string ApprovalLimitExceeded = "APPROVAL_LIMIT_EXCEEDED";
     public const string RateLimit = "RATE_LIMIT_EXCEEDED";
+    public const string ResourceNotFound = "RESOURCE_NOT_FOUND";
+    public const string LineQuantityInvalid = "LINE_QUANTITY_INVALID";
+    public const string QuotationNotEditable = "QUOTATION_NOT_EDITABLE";
+    public const string QuotationNoLines = "QUOTATION_NO_LINES";
+    public const string ApprovalRequired = "APPROVAL_REQUIRED";
+    public const string ApprovalPending = "APPROVAL_PENDING";
+    public const string ApprovalRejected = "APPROVAL_REJECTED";
+    public const string ApprovalStale = "APPROVAL_STALE";
+    public const string ApproverIsCreator = "APPROVER_IS_CREATOR";
+    public const string PriceListItemUnavailable = "PRICE_LIST_ITEM_UNAVAILABLE";
+    public const string QuotationExpired = "QUOTATION_EXPIRED";
+    public const string QuotationNotAcceptable = "QUOTATION_NOT_ACCEPTABLE";
+    public const string DealAlreadyClosed = "DEAL_ALREADY_CLOSED";
+    public const string EvidenceRequired = "EVIDENCE_REQUIRED";
+    public const string LostReasonRequired = "LOST_REASON_REQUIRED";
+    public const string DealWonByAcceptanceOnly = "DEAL_WON_BY_ACCEPTANCE_ONLY";
+    public const string IdempotencyKeyReused = "IDEMPOTENCY_KEY_REUSED";
+    public const string OwnerInactive = "OWNER_INACTIVE";
+    public const string ReopenNotAllowed = "REOPEN_NOT_ALLOWED";
+    public const string OwnerRequired = "OWNER_REQUIRED";
 }

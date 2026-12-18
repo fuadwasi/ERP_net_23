@@ -22,6 +22,7 @@
     <ProjectReference Include="..\Modules\Erp.Workflow.Infrastructure\Erp.Workflow.Infrastructure.csproj" />
     <ProjectReference Include="..\Modules\Erp.Legal.Infrastructure\Erp.Legal.Infrastructure.csproj" />
     <ProjectReference Include="..\Modules\Erp.Integrations.Infrastructure\Erp.Integrations.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Crm.Infrastructure\Erp.Crm.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

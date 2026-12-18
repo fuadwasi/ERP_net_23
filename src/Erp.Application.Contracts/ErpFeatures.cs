@@ -15,6 +15,7 @@ public static class ErpFeatures
     ];
 
     public const string HrEmployees = "module:hr.employees";
+    public const string CrmQuotations = "module:crm.quotations";
 
     public static IEnumerable<(string Key, string DefaultValue)> Definitions()
     {
@@ -23,6 +24,7 @@ public static class ErpFeatures
             yield return ("module:" + id, "true");
         }
         yield return (HrEmployees, "false");
+        yield return (CrmQuotations, "false");
     }
 }
 

@@ -16,6 +16,7 @@ public static partial class DbSeeder
             await EnsureErrorLocalizationAsync(db, ct);
             await SeedDemoDataAsync(db, hasher, config, ct);
             await SeedDemoUsersEnhancementsAsync(db, hasher, config, ct);
+            await SeedCrmCatalogAsync(db, ct);
             return;
         }
 
@@ -238,5 +239,6 @@ public static partial class DbSeeder
         await SeedPlatformCatalogAsync(db, config, ct);
         await SeedDemoDataAsync(db, hasher, config, ct);
         await SeedDemoUsersEnhancementsAsync(db, hasher, config, ct);
+        await SeedCrmCatalogAsync(db, ct);
     }
 }

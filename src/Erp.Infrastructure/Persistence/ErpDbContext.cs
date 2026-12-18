@@ -93,6 +93,21 @@ public sealed class ErpDbContext : DbContext
     public DbSet<LeaveType> LeaveTypes => Set<LeaveType>();
     public DbSet<LeaveAllocation> LeaveAllocations => Set<LeaveAllocation>();
     public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
+    public DbSet<CrmCustomer> CrmCustomers => Set<CrmCustomer>();
+    public DbSet<CrmProduct> CrmProducts => Set<CrmProduct>();
+    public DbSet<CrmPriceList> CrmPriceLists => Set<CrmPriceList>();
+    public DbSet<CrmPriceListItem> CrmPriceListItems => Set<CrmPriceListItem>();
+    public DbSet<CrmSalesperson> CrmSalespeople => Set<CrmSalesperson>();
+    public DbSet<CrmDeal> CrmDeals => Set<CrmDeal>();
+    public DbSet<CrmQuotation> CrmQuotations => Set<CrmQuotation>();
+    public DbSet<CrmQuotationLine> CrmQuotationLines => Set<CrmQuotationLine>();
+    public DbSet<CrmQuotationApproval> CrmQuotationApprovals => Set<CrmQuotationApproval>();
+    public DbSet<CrmQuotationEvidence> CrmQuotationEvidence => Set<CrmQuotationEvidence>();
+    public DbSet<CrmQuotationPdf> CrmQuotationPdfs => Set<CrmQuotationPdf>();
+    public DbSet<CrmIdempotencyKey> CrmIdempotencyKeys => Set<CrmIdempotencyKey>();
+    public DbSet<CrmNoticeLog> CrmNoticeLogs => Set<CrmNoticeLog>();
+    public DbSet<CrmSetting> CrmSettings => Set<CrmSetting>();
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -25,6 +25,8 @@ using Erp.Modules.Legal;
 using Erp.Modules.Operations;
 using Erp.Modules.Integrations;
 using Erp.Modules.Platform;
+using Erp.Modules.Crm;
+using Erp.Modules.Crm.Application;
 using Erp.Application;
 using Microsoft.Extensions.DependencyInjection;
 using Volo.Abp;
@@ -69,7 +71,9 @@ namespace Erp.Infrastructure;
     typeof(ErpLegalModule),
     typeof(ErpOperationsModule),
     typeof(ErpIntegrationsModule),
-    typeof(ErpPlatformModule))]
+    typeof(ErpPlatformModule),
+    typeof(ErpCrmModule),
+    typeof(ErpCrmApplicationModule))]
 public sealed class ErpInfrastructureModule : AbpModule
 {
     public override void ConfigureServices(ServiceConfigurationContext context)

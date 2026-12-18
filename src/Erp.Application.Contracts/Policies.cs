@@ -40,6 +40,54 @@ public static class Permissions
     public const string ModulesManage = "modules.manage";
     public const string ImportsManage = "imports.manage";
     public const string ExportsManage = "exports.manage";
+    public const string CrmCustomersRead = "crm.customers.read";
+    public const string CrmCustomersManage = "crm.customers.manage";
+    public const string CrmProductsRead = "crm.products.read";
+    public const string CrmProductsManage = "crm.products.manage";
+    public const string CrmPriceListsRead = "crm.price_lists.read";
+    public const string CrmPriceListsManage = "crm.price_lists.manage";
+    public const string CrmSalespeopleRead = "crm.salespeople.read";
+    public const string CrmSalespeopleManage = "crm.salespeople.manage";
+    public const string CrmDealsRead = "crm.deals.read";
+    public const string CrmDealsCreate = "crm.deals.create";
+    public const string CrmDealsUpdate = "crm.deals.update";
+    public const string CrmDealsReassign = "crm.deals.reassign";
+    public const string CrmDealsMarkLost = "crm.deals.mark_lost";
+    public const string CrmDealsDiscard = "crm.deals.discard";
+    public const string CrmQuotationsRead = "crm.quotations.read";
+    public const string CrmQuotationsManage = "crm.quotations.manage";
+    public const string CrmQuotationsApprove = "crm.quotations.approve";
+    public const string CrmQuotationsPdf = "crm.quotations.pdf";
+    public const string CrmDashboardDirector = "crm.dashboard.director";
+    public const string CrmAuditRead = "crm.audit.read";
+    public const string CrmSettingsManage = "crm.settings.manage";
+    public const string CrmDemoDataManage = "crm.demo_data.manage";
+}
+
+public static class CrmPermissions
+{
+    public const string CustomersRead = Permissions.CrmCustomersRead;
+    public const string CustomersManage = Permissions.CrmCustomersManage;
+    public const string ProductsRead = Permissions.CrmProductsRead;
+    public const string ProductsManage = Permissions.CrmProductsManage;
+    public const string PriceListsRead = Permissions.CrmPriceListsRead;
+    public const string PriceListsManage = Permissions.CrmPriceListsManage;
+    public const string SalespeopleRead = Permissions.CrmSalespeopleRead;
+    public const string SalespeopleManage = Permissions.CrmSalespeopleManage;
+    public const string DealsRead = Permissions.CrmDealsRead;
+    public const string DealsCreate = Permissions.CrmDealsCreate;
+    public const string DealsUpdate = Permissions.CrmDealsUpdate;
+    public const string DealsReassign = Permissions.CrmDealsReassign;
+    public const string DealsMarkLost = Permissions.CrmDealsMarkLost;
+    public const string DealsDiscard = Permissions.CrmDealsDiscard;
+    public const string QuotationsRead = Permissions.CrmQuotationsRead;
+    public const string QuotationsManage = Permissions.CrmQuotationsManage;
+    public const string QuotationsApprove = Permissions.CrmQuotationsApprove;
+    public const string QuotationsPdf = Permissions.CrmQuotationsPdf;
+    public const string DashboardDirector = Permissions.CrmDashboardDirector;
+    public const string AuditRead = Permissions.CrmAuditRead;
+    public const string SettingsManage = Permissions.CrmSettingsManage;
+    public const string DemoDataManage = Permissions.CrmDemoDataManage;
 }
 
 public static class Statuses
@@ -253,7 +301,8 @@ public static class CacheKeyPolicy
         ["Entitlements"] = 300,
         ["Permissions"] = 60,
         ["EmailTemplates"] = 600,
-        ["Organization"] = 300
+        ["Organization"] = 300,
+        ["CrmMetadata"] = 600
     };
 }
 

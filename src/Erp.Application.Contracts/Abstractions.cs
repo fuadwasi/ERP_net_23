@@ -145,6 +145,7 @@ public interface IAuditService
     Task<AuditChainResult> VerifyChainAsync(Guid? tenantId, CancellationToken ct = default);
     Task<IReadOnlyList<AuditEvent>> ListAsync(Guid? tenantId, int limit = 200, long? afterSequence = null, CancellationToken ct = default);
     Task<PagedResult<AuditEvent>> ListPagedAsync(Guid? tenantId, int page, int pageSize, string? action = null, Guid? actorUserId = null, DateTime? fromUtc = null, DateTime? toUtc = null, string? outcome = null, string? search = null, CancellationToken ct = default);
+    Task<IReadOnlyList<AuditEvent>> ListByResourceAsync(Guid? tenantId, string resourceType, string resourceId, int limit = 200, CancellationToken ct = default);
 }
 
 public sealed record AuditChainResult(bool Valid, long EventsChecked, long? BrokenSequence, string? Message);
@@ -230,6 +231,13 @@ public sealed class ModuleManifest
 
 public sealed record BulkImportRequest(Guid TenantId, string ImportType, string FileName, byte[] Content, string Mode, bool DryRun, string IdempotencyKey, string Locale, Guid? UserId, Guid? MembershipId);
 public sealed record BulkImportResult(Guid BatchId, string Status, int TotalRows, int ValidRows, int ErrorRows, int CommittedRows, bool DryRun, bool IsBackground);
+public interface IBulkImportTypeHandler
+{
+    string ImportType { get; }
+    Task<List<ImportRowError>> ValidateRowAsync(Guid tenantId, Dictionary<string, string> row, int rowNumber, CancellationToken ct = default);
+    Task CommitRowAsync(Guid tenantId, Dictionary<string, string> row, Guid? actorUserId, CancellationToken ct = default);
+    IReadOnlyList<IReadOnlyList<string>> GetTemplateRows(string locale);
+}
 public sealed record ImportRowError(int RowNumber, string Column, string Field, string Code, string Message);
 
 public interface IBulkImportFramework
