@@ -45,7 +45,7 @@ public static class EndpointsCore
             {
                 status = ready ? "ready" : "not-ready",
                 database = dbOk,
-                dispatcher = new { state.IsRunning, state.LastRunAtUtc, state.LastHeartbeatUtc, state.QueueDepth, state.OldestPendingAgeSeconds, state.DeadLetterCount, state.IntervalSeconds, heartbeatFresh }
+                dispatcher = new { state.IsRunning, state.LastRunAtUtc, state.LastHeartbeatUtc, state.QueueDepth, state.OldestPendingAgeSeconds, state.DeadLetterCount, state.IntervalSeconds, heartbeatFresh, lastError = state.LastError }
             }, statusCode: ready ? 200 : 503);
         });
         app.MapGet("/metrics", (IEmailDispatcher dispatcher, IEmailQueueMetrics queueMetrics, ICacheService cache, ApiMetrics apiMetrics) =>
@@ -53,7 +53,7 @@ public static class EndpointsCore
             var state = dispatcher.GetState();
             return Results.Ok(new
             {
-                queue = new { state.QueueDepth, state.OldestPendingAgeSeconds, state.DeadLetterCount, state.TotalSent, state.TotalFailed, state.IntervalSeconds, state.LastHeartbeatUtc, counters = queueMetrics.Snapshot() },
+                queue = new { state.QueueDepth, state.OldestPendingAgeSeconds, state.DeadLetterCount, state.TotalSent, state.TotalFailed, state.IntervalSeconds, state.LastHeartbeatUtc, lastError = state.LastError, counters = queueMetrics.Snapshot() },
                 cache = cache.GetMetrics(),
                 api = apiMetrics.Snapshot()
             });

@@ -129,6 +129,7 @@ public sealed class NumberSequenceService
     public async Task<NumberSequence> CreateAsync(Guid tenantId, string module, string documentType, string branchReference, string financialYear, string prefix, int padding, string gapPolicy, string? statutoryHookKey, Guid? actorUserId, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(documentType)) throw new ErpException(422, ErrorCodes.ValidationFailed, "Document type is required.");
+        if (padding <= 0) throw new ErpException(422, ErrorCodes.ValidationFailed, "Padding must be greater than zero.");
         if (gapPolicy is not ("AllowGaps" or "NoGaps")) throw new ErpException(422, ErrorCodes.ValidationFailed, "Gap policy must be AllowGaps or NoGaps.");
         var existing = await _sequences.GetByScopeAsync(tenantId, module, documentType, branchReference ?? string.Empty, financialYear ?? string.Empty, ct);
         if (existing is not null) throw new ErpException(409, ErrorCodes.Conflict, "Sequence already exists for this scope.");

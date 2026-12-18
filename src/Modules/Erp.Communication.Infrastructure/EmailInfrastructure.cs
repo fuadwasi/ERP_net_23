@@ -103,7 +103,7 @@ public sealed class EmailDispatcher : BackgroundService, IEmailDispatcher
             _intervalSeconds = ResolveIntervalSeconds();
             if (_configuration.GetValue("Communication:EmailQueue:Enabled", true))
             {
-                try { await DispatchDueAsync(stoppingToken); }
+                try { await DispatchDueAsync(stoppingToken); _lastError = null; }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
                 catch (Exception ex) { _lastError = ex.GetType().Name; _lastHeartbeatUtc = DateTime.UtcNow; }
             }
@@ -205,6 +205,7 @@ public sealed class EmailDispatcher : BackgroundService, IEmailDispatcher
                 await db.EmailDeliveryAttempts.IgnoreQueryFilters().Where(a => oldTerminal.Contains(a.EmailQueueMessageId)).ExecuteDeleteAsync(ct);
                 await db.EmailQueueMessages.IgnoreQueryFilters().Where(m => oldTerminal.Contains(m.Id)).ExecuteDeleteAsync(ct);
             }
+            _lastError = null;
         }
         catch (Exception ex)
         {

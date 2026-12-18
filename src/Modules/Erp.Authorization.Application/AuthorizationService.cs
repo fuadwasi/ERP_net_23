@@ -69,7 +69,7 @@ public sealed class AuthorizationService : IAuthorizationService
             var role = await _roles.GetByIdAsync(a.RoleId, ct);
             if (role is null) continue;
             roleCodes.Add(role.Code);
-            foreach (var p in await _cache.GetOrCreateAsync("platform", "Permissions", $"role:{role.Id:D}", token => _roles.GetPermissionsAsync(role.Id, token), new CachePolicy(60), ct)) permissionCodes.Add(p.Code);
+            foreach (var p in await _cache.GetOrCreateAsync(tenantId.ToString("D"), "Permissions", $"role:{role.Id:D}", token => _roles.GetPermissionsAsync(role.Id, token), new CachePolicy(60), ct)) permissionCodes.Add(p.Code);
         }
         var isAdminAccount = user.IsPlatformAdmin || roleCodes.Any(c => c is "PlatformAdministrator" or "TenantOwner" or "TenantAdministrator");
         if (isAdminAccount && !user.MfaEnabled)
@@ -90,7 +90,7 @@ public sealed class AuthorizationService : IAuthorizationService
                     {
                         var dRole = await _roles.GetByIdAsync(da.RoleId, ct);
                         if (dRole is null) continue;
-                        foreach (var p in await _cache.GetOrCreateAsync("platform", "Permissions", $"role:{dRole.Id:D}", token => _roles.GetPermissionsAsync(dRole.Id, token), new CachePolicy(60), ct)) dPermissions.Add(p.Code);
+                        foreach (var p in await _cache.GetOrCreateAsync(tenantId.ToString("D"), "Permissions", $"role:{dRole.Id:D}", token => _roles.GetPermissionsAsync(dRole.Id, token), new CachePolicy(60), ct)) dPermissions.Add(p.Code);
                     }
                     if (dPermissions.Contains(permissionCode))
                     {
@@ -301,6 +301,7 @@ public sealed class AuthorizationService : IAuthorizationService
     public async Task<Delegation> CreateDelegationAsync(Guid tenantId, Guid delegatorMembershipId, Guid delegateMembershipId, DateTime startsAtUtc, DateTime endsAtUtc, string? scopeJson, Guid? actorUserId, CancellationToken ct = default)
     {
         if (endsAtUtc <= startsAtUtc) throw new ErpException(422, ErrorCodes.InvalidEffectiveRange, "Delegation end must be after start.");
+        if (delegatorMembershipId == delegateMembershipId) throw new ErpException(422, ErrorCodes.ValidationFailed, "Delegator and delegate must be different memberships.");
         if (!string.IsNullOrWhiteSpace(scopeJson) && scopeJson.Trim() != "{}")
         {
             try { using var _ = JsonDocument.Parse(scopeJson); } catch { throw new ErpException(422, ErrorCodes.ValidationFailed, "Delegation scope JSON is invalid."); }
@@ -318,6 +319,7 @@ public sealed class AuthorizationService : IAuthorizationService
     public async Task<Delegation> UpdateDelegationAsync(Guid tenantId, Guid delegationId, Guid delegatorMembershipId, Guid delegateMembershipId, DateTime startsAtUtc, DateTime endsAtUtc, string? scopeJson, Guid? actorUserId, CancellationToken ct = default)
     {
         if (endsAtUtc <= startsAtUtc) throw new ErpException(422, ErrorCodes.InvalidEffectiveRange, "Delegation end must be after start.");
+        if (delegatorMembershipId == delegateMembershipId) throw new ErpException(422, ErrorCodes.ValidationFailed, "Delegator and delegate must be different memberships.");
         if (!string.IsNullOrWhiteSpace(scopeJson) && scopeJson.Trim() != "{}")
         {
             try { using var _ = JsonDocument.Parse(scopeJson); } catch { throw new ErpException(422, ErrorCodes.ValidationFailed, "Delegation scope JSON is invalid."); }
@@ -419,7 +421,7 @@ public sealed class AuthorizationService : IAuthorizationService
             {
                 var role = await _roles.GetByIdAsync(assignment.RoleId, ct);
                 if (role is null) continue;
-                foreach (var p in await _cache.GetOrCreateAsync("platform", "Permissions", $"role:{role.Id:D}", token => _roles.GetPermissionsAsync(role.Id, token), new CachePolicy(60), ct))
+                foreach (var p in await _cache.GetOrCreateAsync(tenantId.ToString("D"), "Permissions", $"role:{role.Id:D}", token => _roles.GetPermissionsAsync(role.Id, token), new CachePolicy(60), ct))
                     permissions.Add(p.Code);
             }
         }

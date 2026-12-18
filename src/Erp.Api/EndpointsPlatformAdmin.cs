@@ -126,15 +126,34 @@ public static class EndpointsPlatformAdmin
         {
             await ctx.RequireAuthAsync();
             var tenantId = ctx.RequireTenant();
-            if (req.OwnerType == "User" && req.OwnerId.HasValue && req.OwnerId != tc.UserId)
-                await ctx.RequirePermissionAsync(Permissions.UsersManage);
-            var address = await admin.SaveAddressAsync(tenantId, req.OwnerId, req.OwnerType, req.Id, req.Label ?? "Primary", req.RecipientName, req.PhoneNumber, req.Line1, req.Line2, req.City, req.CountryId, req.StateProvinceId, req.PostalCode, req.IsDefault, tc.UserId, ct);
+            var ownerType = string.IsNullOrWhiteSpace(req.OwnerType) ? "User" : req.OwnerType.Trim();
+            if (ownerType.Equals("User", StringComparison.OrdinalIgnoreCase))
+            {
+                if (req.OwnerId.HasValue && req.OwnerId != tc.UserId)
+                    await ctx.RequirePermissionAsync(Permissions.UsersManage);
+            }
+            else
+            {
+                await ctx.RequirePermissionAsync(Permissions.ConfigManage);
+            }
+            var address = await admin.SaveAddressAsync(tenantId, req.OwnerId, ownerType, req.Id, req.Label ?? "Primary", req.RecipientName, req.PhoneNumber, req.Line1, req.Line2, req.City, req.CountryId, req.StateProvinceId, req.PostalCode, req.IsDefault, tc.UserId, ct);
             return Results.Ok(address);
         });
         app.MapDelete("/api/app/addresses/{id:guid}", async (Guid id, HttpContext ctx, PlatformAdministrationService admin, ITenantContext tc, CancellationToken ct) =>
         {
             await ctx.RequireAuthAsync();
-            await admin.DeleteAddressAsync(ctx.RequireTenant(), id, tc.UserId, ct);
+            var tenantId = ctx.RequireTenant();
+            var address = await admin.GetAddressAsync(tenantId, id, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "Address not found.");
+            if (address.OwnerType.Equals("User", StringComparison.OrdinalIgnoreCase))
+            {
+                if (address.OwnerId != tc.UserId)
+                    await ctx.RequirePermissionAsync(Permissions.UsersManage);
+            }
+            else
+            {
+                await ctx.RequirePermissionAsync(Permissions.ConfigManage);
+            }
+            await admin.DeleteAddressAsync(tenantId, id, tc.UserId, ct);
             return Results.Ok(new { deleted = true });
         });
 
@@ -158,14 +177,14 @@ public static class EndpointsPlatformAdmin
         });
         app.MapGet("/api/app/event-logs/{id:guid}", async (Guid id, HttpContext ctx, PlatformAdministrationService admin, CancellationToken ct) =>
         {
-            await ctx.RequireAuthAsync();
+            await ctx.RequirePermissionAsync(Permissions.AuditRead);
             ctx.RequireTenant();
             var log = await admin.GetEventLogAsync(id, false, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "Event log not found.");
             return Results.Ok(new { log.Id, log.TenantId, log.Severity, log.Source, log.EventType, log.Message, log.DetailsJson, log.CorrelationId, log.UserId, log.IpAddress, log.OccurredAtUtc, isGlobal = false });
         });
         app.MapGet("/api/app/event-logs", async (HttpContext ctx, PlatformAdministrationService admin, int limit = 500, int page = 1, int pageSize = 20, string? severity = null, DateTime? fromUtc = null, DateTime? toUtc = null, CancellationToken ct = default) =>
         {
-            await ctx.RequireAuthAsync();
+            await ctx.RequirePermissionAsync(Permissions.AuditRead);
             var tenantId = ctx.RequireTenant();
             if (PagingQuery.WantsPaging(ctx))
             {

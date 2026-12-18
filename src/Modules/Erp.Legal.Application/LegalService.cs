@@ -71,9 +71,17 @@ public sealed class LegalService : ILegalRuleProvider, IStatutoryCalendarProvide
         var signoffs = await _legal.ListSignoffsAsync(tenantId, ct);
         if (!signoffs.Any(s => s.RuleVersionId == version.Id && string.Equals(s.SignoffReference, reference, StringComparison.OrdinalIgnoreCase) && s.Status == "Signed"))
             throw new ErpException(422, ErrorCodes.LegalReviewRequired, "A recorded legal review signoff matching the reference is required before approval.");
-        version.Status = Statuses.LegalApproved; version.LegalReviewReference = reference; version.ApprovedByUserId = approvedByUserId; version.ApprovedAtUtc = _clock.UtcNow;
         var siblings = await _legal.ListVersionsAsync(version.RuleSetId, tenantId, ct);
-        foreach (var prior in siblings.Where(v => v.Id != version.Id && v.Status == Statuses.LegalApproved && (v.EffectiveTo == null || v.EffectiveTo > version.EffectiveFrom) && v.EffectiveFrom < version.EffectiveFrom))
+        var activeSiblings = siblings.Where(v => v.Id != version.Id && v.Status == Statuses.LegalApproved).ToList();
+        var versionEnd = version.EffectiveTo ?? DateOnly.MaxValue;
+        var overlappingNonSuperseded = activeSiblings.Where(v =>
+            v.EffectiveFrom >= version.EffectiveFrom
+            && v.EffectiveFrom <= versionEnd
+            && (v.EffectiveTo == null || v.EffectiveTo >= version.EffectiveFrom)).ToList();
+        if (overlappingNonSuperseded.Count > 0)
+            throw new ErpException(409, ErrorCodes.LegalRuleAmbiguous, "Approved legal rule versions have overlapping effective dates.");
+        version.Status = Statuses.LegalApproved; version.LegalReviewReference = reference; version.ApprovedByUserId = approvedByUserId; version.ApprovedAtUtc = _clock.UtcNow;
+        foreach (var prior in activeSiblings.Where(v => (v.EffectiveTo == null || v.EffectiveTo >= version.EffectiveFrom) && v.EffectiveFrom < version.EffectiveFrom))
         {
             prior.EffectiveTo = version.EffectiveFrom.AddDays(-1);
             prior.Status = Statuses.LegalRetired; prior.RetiredAtUtc = DateTime.SpecifyKind(version.EffectiveFrom.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);

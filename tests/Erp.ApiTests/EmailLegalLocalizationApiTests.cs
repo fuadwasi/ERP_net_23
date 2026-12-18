@@ -184,6 +184,23 @@ public class EmailLegalLocalizationApiTests
     }
 
     [Fact]
+    public async Task LegalRule_WhenApprovedOverlapCannotSupersede_RejectsConflict()
+    {
+        var demo = await _fx.GetDemoTokenAsync();
+        var code = "OVL-RULE-" + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        var set = await _fx.PostJsonAsync("/api/app/legal/rule-sets", new { code, jurisdiction = "BD", legalSourceTitle = "Bangladesh Labour Act, 2006", name = "Overlap Rule" }, demo);
+        var setId = set.GetProperty("id").GetString()!;
+        var v1 = await _fx.PostJsonAsync($"/api/app/legal/rule-sets/{setId}/versions", new { version = 1, effectiveFrom = "2026-06-01", effectiveTo = "2027-06-01", parametersJson = "{\"annualLeaveDaysMin\":20}", labelsJson = "{}", status = "Draft" }, demo);
+        await ApproveRuleVersionWithSignoffAsync(demo, v1.GetProperty("id").GetString()!, "LR-OVL-1");
+        var v2 = await _fx.PostJsonAsync($"/api/app/legal/rule-sets/{setId}/versions", new { version = 2, effectiveFrom = "2026-01-01", effectiveTo = "2026-12-31", parametersJson = "{\"annualLeaveDaysMin\":22}", labelsJson = "{}", status = "Draft" }, demo);
+        var v2id = v2.GetProperty("id").GetString()!;
+        await _fx.PostJsonAsync("/api/app/legal/signoffs", new { ruleVersionId = v2id, reviewerName = "Barrister Test", reviewerOrganization = "Legal Review Chambers", signoffReference = "LR-OVL-2", scope = "Test rule pack" }, demo);
+        var conflict = await _fx.SendAsync(HttpMethod.Post, $"/api/app/legal/rule-versions/{v2id}/approve", new { legalReviewReference = "LR-OVL-2" }, demo);
+        Assert.Equal((HttpStatusCode)409, conflict.StatusCode);
+        Assert.Equal(ErrorCodes.LegalRuleAmbiguous, JsonSerializer.Deserialize<JsonElement>(await conflict.Content.ReadAsStringAsync()).GetProperty("code").GetString());
+    }
+
+    [Fact]
     public async Task LegalRule_WhenTenantUndercutsMandatoryMinimum_RejectsWithRuleKeyAndVersion()
     {
         var demo = await _fx.GetDemoTokenAsync();

@@ -86,3 +86,20 @@
 
 - [x] Legal multi-holiday calendar entry/display/resolve, formatted statutory template render preview; localization Bangla PDF tool; email provider validation/toggle polish; self-service workspace/password API test; employee permission negative sweep.
 - [x] Local suites: API 125/125, Unit 25/25, Architecture 26/26, Angular 24/24; builds passed; live verified; deployed (backup `/opt/erp-backups/abp-full-20261218171712`); report Section 11 appended.
+
+
+### Tenant QA Hardening Pass (Black-Box Plan Sweep)
+
+- [x] Executed remaining API-verifiable tenant/platform cases across Auth, Users, Organization, Authorization, Config/Secrets, Email, Localization, Legal, Workflow, Documents/Numbering/Jobs, Integrations/Entitlements, Bulk Import/Export, Audit, Platform administration, Security and Paging; recorded per-case evidence in the gitignored tenant black-box test report.
+- [x] Email idempotency key now rejects same key with different payload (`409 IDEMPOTENCY_CONFLICT`); number sequence padding validated (`422`) and defaults safely when omitted.
+- [x] Legal rule version approval rejects overlapping effective dates that cannot supersede an earlier approved version (`409 LEGAL_RULE_AMBIGUOUS`).
+- [x] Invitation acceptance validates/normalizes Bangladesh phone numbers; re-inviting an active tenant member returns `409`; self-delegation returns `422`.
+- [x] Bulk organization/user import invalidates tenant Organization and Permissions caches so imported units are immediately visible.
+- [x] All SQL Server `DateTime` values are normalized to UTC on write/read so API timestamps serialize with `Z` and offset-bearing inputs (e.g. expired entitlements) enforce correctly on non-UTC servers.
+- [x] Email dispatcher clears transient `LastError` after a successful cycle and readiness/metrics expose `lastError`, preventing sticky `503 not-ready`.
+- [x] Tenant event log endpoints now require `audit.read`; standard employees receive `403`.
+- [x] Configuration value writes validate declared data types and mandatory minimums for Platform and tenant scopes.
+- [x] Address create/delete enforces owner or `users.manage` (and `config.manage` for tenant-owned addresses) so employees cannot delete another user's address.
+- [x] Tenant user list sorting now applies globally before paging; user enrichment preloads users/role assignments to avoid N+1 queries.
+- [x] Role permission caches are tenant-scoped so role permission updates invalidate active user access immediately.
+- [x] Local suites: API 132/132 (fresh SQL Server DB), Unit 25/25, Architecture 26/26, Angular Vitest 24/24, Angular production build passed; live deployed with backup `/opt/erp-backups/abp-full-20261218191428`; report Section 12 appended.

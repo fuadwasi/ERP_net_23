@@ -58,7 +58,7 @@ public sealed record WorkflowSubmitRequest(string Code, string EntityType, strin
 public sealed record WorkflowDecisionRequest(string? Comment);
 public sealed record WorkflowSimulateRequest(string Code, decimal Amount);
 public sealed record LegalHoldRequest(bool Hold);
-public sealed record SequenceRequest(string Module, string DocumentType, string? BranchReference, string? FinancialYear, string? Prefix, int Padding, string GapPolicy, string? StatutoryHookKey);
+public sealed record SequenceRequest(string Module, string DocumentType, string? BranchReference, string? FinancialYear, string? Prefix, int? Padding, string GapPolicy, string? StatutoryHookKey);
 public sealed record VoidAllocationRequest(string? Reason);
 public sealed record PhoneNormalizeRequest(string Phone);
 public sealed record ApiClientAuthRequest(string ClientId, string ClientSecret, string? RequiredScope);

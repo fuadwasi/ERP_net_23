@@ -417,7 +417,7 @@ public static class EndpointsOps
         num.MapPost("/sequences", async (SequenceRequest req, HttpContext ctx, NumberSequenceService svc, ITenantContext tc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.NumberingManage);
-            return Results.Ok(await svc.CreateAsync(ctx.RequireTenant(), req.Module, req.DocumentType, req.BranchReference ?? "", req.FinancialYear ?? "", req.Prefix ?? "", req.Padding, req.GapPolicy, req.StatutoryHookKey, tc.UserId, ct));
+            return Results.Ok(await svc.CreateAsync(ctx.RequireTenant(), req.Module, req.DocumentType, req.BranchReference ?? "", req.FinancialYear ?? "", req.Prefix ?? "", req.Padding ?? 4, req.GapPolicy, req.StatutoryHookKey, tc.UserId, ct));
         });
         num.MapPost("/sequences/{id:guid}/allocate", async (Guid id, HttpContext ctx, NumberSequenceService svc, ITenantContext tc, CancellationToken ct) =>
         {

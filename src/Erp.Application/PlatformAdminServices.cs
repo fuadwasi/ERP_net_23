@@ -78,6 +78,12 @@ public sealed class PlatformAdministrationService
         return entity;
     }
 
+    public async Task<Address?> GetAddressAsync(Guid tenantId, Guid id, CancellationToken ct = default)
+    {
+        var entity = await _addresses.GetByIdAsync(id, ct);
+        return entity is not null && entity.TenantId == tenantId ? entity : null;
+    }
+
     public async Task DeleteAddressAsync(Guid? tenantId, Guid id, Guid? actorUserId, CancellationToken ct = default)
     {
         var entity = await _addresses.GetByIdAsync(id, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "Address not found.");
@@ -163,6 +169,8 @@ public sealed class PlatformAdministrationService
             throw new ErpException(422, ErrorCodes.ValidationFailed, "Display name and email are required.");
         if (string.IsNullOrWhiteSpace(phoneNumber))
             throw new ErpException(422, ErrorCodes.ValidationFailed, "Phone number is required.");
+        var normalizedPhone = BangladeshPhone.Normalize(phoneNumber);
+        if (normalizedPhone is null) throw new ErpException(422, ErrorCodes.ValidationFailed, "Valid Bangladesh phone number is required.");
         var user = await _users.GetByIdAsync(userId, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "User not found.");
         if (tenantId.HasValue && await _memberships.GetByTenantAndUserAsync(tenantId.Value, userId, ct) is null)
             throw new ErpException(404, ErrorCodes.NotFound, "User is not a member of this tenant.");
@@ -176,7 +184,7 @@ public sealed class PlatformAdministrationService
         }
         user.DisplayName = displayName.Trim();
         user.Email = email.Trim(); user.NormalizedEmail = normalized;
-        user.PhoneNumber = phoneNumber!.Trim();
+        user.PhoneNumber = normalizedPhone;
         user.EmployeeId = string.IsNullOrWhiteSpace(employeeId) ? user.EmployeeId : employeeId.Trim();
         if (!string.IsNullOrWhiteSpace(preferredLanguage)) user.PreferredLanguage = preferredLanguage.Trim();
         if (!string.IsNullOrWhiteSpace(status) && tenantId == null && _tc.IsPlatformAdmin) user.Status = status.Trim();

@@ -4,6 +4,7 @@ using Erp.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Erp.Infrastructure.Persistence;
 
@@ -110,8 +111,32 @@ public sealed class ErpDbContext : DbContext
         }
         foreach (var configuration in _moduleConfigurations)
             configuration.Configure(modelBuilder, _tenantContext);
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+        {
+            var clr = entityType.ClrType;
+            if (clr is null) continue;
+            var entityBuilder = modelBuilder.Entity(clr);
+            foreach (var prop in entityType.GetProperties())
+            {
+                if (prop.ClrType == typeof(DateTime))
+                    entityBuilder.Property(prop.Name).HasConversion(new ValueConverter<DateTime, DateTime>(v => EnsureUtc(v), v => ReadUtc(v)));
+                else if (prop.ClrType == typeof(DateTime?))
+                    entityBuilder.Property(prop.Name).HasConversion(new ValueConverter<DateTime?, DateTime?>(v => EnsureUtcNullable(v), v => ReadUtcNullable(v)));
+            }
+        }
         base.OnModelCreating(modelBuilder);
     }
+
+    private static DateTime EnsureUtc(DateTime value) => value.Kind switch
+    {
+        DateTimeKind.Utc => value,
+        DateTimeKind.Local => value.ToUniversalTime(),
+        _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
+    };
+
+    private static DateTime? EnsureUtcNullable(DateTime? value) => value.HasValue ? EnsureUtc(value.Value) : null;
+    private static DateTime ReadUtc(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc);
+    private static DateTime? ReadUtcNullable(DateTime? value) => value.HasValue ? DateTime.SpecifyKind(value.Value, DateTimeKind.Utc) : null;
 
     private void ConfigureEntity<T>(ModelBuilder builder) where T : class
     {

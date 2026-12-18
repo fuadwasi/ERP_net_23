@@ -71,6 +71,8 @@ public class DocumentsBulkIntegrationsApiTests
         Assert.All(numbers, n => Assert.StartsWith("TD-DHK-", n));
         var invalid = await _fx.SendAsync(HttpMethod.Post, "/api/app/numbering/sequences", new { module = "Core", documentType = docType + "X", gapPolicy = "Invalid" }, demo);
         Assert.Equal(422, (int)invalid.StatusCode);
+        var invalidPadding = await _fx.SendAsync(HttpMethod.Post, "/api/app/numbering/sequences", new { module = "Core", documentType = docType + "P", padding = 0, gapPolicy = "AllowGaps" }, demo);
+        Assert.Equal(422, (int)invalidPadding.StatusCode);
         var noGaps = await _fx.PostJsonAsync("/api/app/numbering/sequences", new { module = "Core", documentType = docType + "NG", gapPolicy = "NoGaps" }, demo);
         Assert.Equal("NoGaps", noGaps.GetProperty("gapPolicy").GetString());
     }
@@ -153,6 +155,23 @@ public class DocumentsBulkIntegrationsApiTests
         Assert.Equal(HttpStatusCode.NotFound, otherRead.StatusCode);
         var search = await _fx.GetJsonAsync("/api/app/search?q=Demo&limit=10", demo);
         Assert.True(search.GetArrayLength() >= 1);
+    }
+
+    [Fact]
+    public async Task Entitlements_WhenExpiredWithTimezoneOffset_BlockFeatureImmediately()
+    {
+        var demo = await _fx.GetDemoTokenAsync();
+        var past = DateTimeOffset.UtcNow.AddHours(-1).ToString("O");
+        var set = await _fx.PutJsonAsync("/api/app/entitlements", new { featureKey = "module:core.documents", isEnabled = true, limit = (int?)null, source = "Plan", expiresAtUtc = past }, demo);
+        Assert.True(set.GetProperty("isEnabled").GetBoolean());
+        var blocked = await _fx.SendAsync(HttpMethod.Get, "/api/app/documents", null, demo);
+        Assert.Equal(HttpStatusCode.Forbidden, blocked.StatusCode);
+        var body = JsonSerializer.Deserialize<JsonElement>(await blocked.Content.ReadAsStringAsync());
+        Assert.Equal(ErrorCodes.EntitlementRequired, body.GetProperty("code").GetString());
+        var restore = await _fx.PutJsonAsync("/api/app/entitlements", new { featureKey = "module:core.documents", isEnabled = true, limit = (int?)null, source = "Plan", expiresAtUtc = (DateTime?)null }, demo);
+        Assert.Equal("Plan", restore.GetProperty("source").GetString());
+        var restored = await _fx.SendAsync(HttpMethod.Get, "/api/app/documents", null, demo);
+        Assert.Equal(HttpStatusCode.OK, restored.StatusCode);
     }
 
     [Fact]

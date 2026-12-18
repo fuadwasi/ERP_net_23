@@ -40,7 +40,23 @@ public sealed class ConfigurationService
         if (definition.Sensitivity is "Secret" or "SensitiveSecret") throw new ErpException(422, ErrorCodes.ValidationFailed, "Secret values cannot be stored as configuration; use SecretReference.");
         if (!string.IsNullOrWhiteSpace(definition.ValidationPattern) && !System.Text.RegularExpressions.Regex.IsMatch(value, definition.ValidationPattern))
             throw new ErpException(422, ErrorCodes.ValidationFailed, $"Value for {key} does not match validation pattern.");
-        if (definition.IsMandatoryMinimum && scope != "Platform" && decimal.TryParse(definition.DefaultValue, NumberStyles.Any, CultureInfo.InvariantCulture, out var minimum) && decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out var candidate) && candidate < minimum)
+        var dataType = (definition.DataType ?? "string").Trim().ToLowerInvariant();
+        if (dataType is "int" or "integer" or "long")
+        {
+            if (!long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _))
+                throw new ErpException(422, ErrorCodes.ValidationFailed, $"Value for {key} must be an integer.");
+        }
+        else if (dataType is "decimal" or "number" or "float" or "double")
+        {
+            if (!decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out _))
+                throw new ErpException(422, ErrorCodes.ValidationFailed, $"Value for {key} must be numeric.");
+        }
+        else if (dataType is "bool" or "boolean")
+        {
+            if (!bool.TryParse(value, out _))
+                throw new ErpException(422, ErrorCodes.ValidationFailed, $"Value for {key} must be true or false.");
+        }
+        if (definition.IsMandatoryMinimum && decimal.TryParse(definition.DefaultValue, NumberStyles.Any, CultureInfo.InvariantCulture, out var minimum) && decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out var candidate) && candidate < minimum)
             throw new ErpException(422, ErrorCodes.ConfigMinimumViolation, $"Value for {key} cannot be below mandatory minimum {minimum}.");
         var now = _clock.UtcNow;
         var asOf = effectiveFromUtc ?? now;

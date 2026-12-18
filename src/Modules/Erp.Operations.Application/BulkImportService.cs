@@ -19,6 +19,7 @@ public sealed class BulkImportService : IBulkImportFramework
     private readonly ITokenService _tokens;
     private readonly IBackgroundTaskQueue _backgroundQueue;
     private readonly IAuditService _audit;
+    private readonly ICacheInvalidationService _invalidation;
     private readonly IUnitOfWork _uow;
     private readonly IClock _clock;
     private readonly ILocalizationService _localization;
@@ -29,11 +30,11 @@ public sealed class BulkImportService : IBulkImportFramework
     public BulkImportService(IImportRepository imports, IExportRepository exports, IImportExportCodec codec,
         IUserRepository users, ITenantMembershipRepository memberships, ITenantRepository tenants, IRoleRepository roles, IRoleAssignmentRepository assignments,
         IOrganizationUnitRepository orgUnits, IPasswordHasher hasher, ITokenService tokens, IBackgroundTaskQueue backgroundQueue,
-        IAuditService audit, IUnitOfWork uow, IClock clock, ILocalizationService localization)
+        IAuditService audit, ICacheInvalidationService invalidation, IUnitOfWork uow, IClock clock, ILocalizationService localization)
     {
         _imports = imports; _exports = exports; _codec = codec; _users = users; _memberships = memberships; _tenants = tenants; _roles = roles;
         _assignments = assignments; _orgUnits = orgUnits; _hasher = hasher; _tokens = tokens; _backgroundQueue = backgroundQueue;
-        _audit = audit; _uow = uow; _clock = clock; _localization = localization;
+        _audit = audit; _invalidation = invalidation; _uow = uow; _clock = clock; _localization = localization;
     }
 
     public async Task<IReadOnlyList<ImportBatch>> ListBatchesAsync(Guid tenantId, CancellationToken ct = default) => await _imports.ListBatchesAsync(tenantId, ct);
@@ -163,6 +164,8 @@ public sealed class BulkImportService : IBulkImportFramework
         }
         await _imports.UpdateBatchAsync(batch, ct);
         await _uow.SaveChangesAsync(ct);
+        await _invalidation.InvalidateTenantAsync(batch.TenantId, "Organization", ct);
+        await _invalidation.InvalidateTenantAsync(batch.TenantId, "Permissions", ct);
         await _audit.AppendAsync(batch.TenantId, "import.process", "ImportBatch", batch.Id.ToString(), actorUserId: batch.CreatedByUserId, details: new { batch.Status, batch.TotalRows, batch.ValidRows, batch.ErrorRows, batch.CommittedRows }, ct: ct);
     }
 

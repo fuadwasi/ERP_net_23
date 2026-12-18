@@ -63,6 +63,97 @@ public class CoverageApiTests
     }
 
     [Fact]
+    public async Task Timestamps_WhenSerializedInApiResponses_AreUtcWithDesignator()
+    {
+        var demo = await _fx.GetDemoTokenAsync();
+        var profile = await _fx.GetJsonAsync("/api/app/tenants/current/profile", demo);
+        var timestamp = profile.GetProperty("createdAtUtc").GetString()!;
+        Assert.True(timestamp.EndsWith('Z') || timestamp.EndsWith("+00:00"), $"Expected UTC designator on {timestamp}");
+    }
+
+    [Fact]
+    public async Task Authorization_WhenRolePermissionsUpdated_ActiveSessionLosesAccessImmediately()
+    {
+        var demo = await _fx.GetDemoTokenAsync();
+        var suffix = Guid.NewGuid().ToString("N")[..6];
+        var role = await _fx.PostJsonAsync("/api/app/roles", new { code = "PERM" + suffix, name = "Permission Cache Role", permissionCodes = new[] { Permissions.OrganizationRead } }, demo);
+        var roleId = role.GetProperty("id").GetString()!;
+        var email = $"permcache-{suffix}@example.test";
+        await _fx.PostJsonAsync("/api/app/invitations", new { email, roleId, dataScope = "Own" }, demo);
+        var invitations = await _fx.GetJsonAsync("/api/app/invitations", demo);
+        var invitationId = invitations.EnumerateArray().First(i => i.GetProperty("email").GetString() == email).GetProperty("id").GetString()!;
+        var resendSince = DateTime.UtcNow;
+        await _fx.PostJsonAsync($"/api/app/invitations/{invitationId}/resend", new { }, demo);
+        var captured = await _fx.WaitForCapturedAfterAsync(email, resendSince);
+        var token = ApiTestFixture.ExtractToken(captured.Text);
+        var accepted = await _fx.SendAsync(HttpMethod.Post, "/api/app/invitations/accept", new { token, displayName = "Permission Cache User", password = "CachePass!2026", preferredLanguage = "en" });
+        accepted.EnsureSuccessStatusCode();
+        var tenantId = JsonSerializer.Deserialize<JsonElement>(await accepted.Content.ReadAsStringAsync()).GetProperty("tenantId").GetString()!;
+        var login = await _fx.PostJsonAsync("/connect/token", new { identifier = email, password = "CachePass!2026" }, null);
+        var loginToken = login.GetProperty("accessToken").GetString()!;
+        var selected = await _fx.SendAsync(HttpMethod.Post, "/connect/session/tenant", new { tenantId }, loginToken);
+        selected.EnsureSuccessStatusCode();
+        var userToken = JsonSerializer.Deserialize<JsonElement>(await selected.Content.ReadAsStringAsync()).GetProperty("accessToken").GetString()!;
+        var before = await _fx.SendAsync(HttpMethod.Get, "/api/app/org/units?page=1&pageSize=10", null, userToken);
+        Assert.Equal(HttpStatusCode.OK, before.StatusCode);
+        await _fx.PutJsonAsync($"/api/app/roles/{roleId}", new { name = "Permission Cache Role", permissionCodes = new[] { Permissions.UsersRead } }, demo);
+        var after = await _fx.SendAsync(HttpMethod.Get, "/api/app/org/units?page=1&pageSize=10", null, userToken);
+        Assert.Equal(HttpStatusCode.Forbidden, after.StatusCode);
+    }
+
+    [Fact]
+    public async Task Users_WhenSortedAcrossPages_AreGloballyOrdered()
+    {
+        var demo = await _fx.GetDemoTokenAsync();
+        var page1 = await _fx.GetJsonAsync("/api/app/users?page=1&pageSize=2&sortBy=displayName&sortDir=asc", demo);
+        var page2 = await _fx.GetJsonAsync("/api/app/users?page=2&pageSize=2&sortBy=displayName&sortDir=asc", demo);
+        var names1 = page1.GetProperty("items").EnumerateArray().Select(x => x.GetProperty("displayName").GetString() ?? string.Empty).ToList();
+        var names2 = page2.GetProperty("items").EnumerateArray().Select(x => x.GetProperty("displayName").GetString() ?? string.Empty).ToList();
+        Assert.NotEmpty(names1);
+        Assert.NotEmpty(names2);
+        Assert.True(string.Compare(names1[^1], names2[0], StringComparison.OrdinalIgnoreCase) <= 0, $"Page 1 ended with {names1[^1]} but page 2 started with {names2[0]}");
+    }
+
+    [Fact]
+    public async Task Config_WhenPlatformValueInvalidTypeOrBelowMinimum_Rejects()
+    {
+        var platform = await _fx.GetPlatformTokenAsync();
+        var invalidType = await _fx.SendAsync(HttpMethod.Put, "/api/app/config/values", new { key = "Security:MinimumPasswordLength", scope = "Platform", scopeReference = "", value = "abc" }, platform);
+        Assert.Equal((HttpStatusCode)422, invalidType.StatusCode);
+        var belowMin = await _fx.SendAsync(HttpMethod.Put, "/api/app/config/values", new { key = "Security:MinimumPasswordLength", scope = "Platform", scopeReference = "", value = "4" }, platform);
+        Assert.Equal((HttpStatusCode)422, belowMin.StatusCode);
+        var body = JsonSerializer.Deserialize<JsonElement>(await belowMin.Content.ReadAsStringAsync());
+        Assert.Equal(ErrorCodes.ConfigMinimumViolation, body.GetProperty("code").GetString());
+        var values = await _fx.GetJsonAsync("/api/app/config/platform-values?page=1&pageSize=100", platform);
+        var items = values.TryGetProperty("items", out var paged) ? paged : values;
+        Assert.Contains(items.EnumerateArray(), v => v.GetProperty("key").GetString() == "Security:MinimumPasswordLength" && v.GetProperty("value").GetString() != "abc");
+    }
+
+    [Fact]
+    public async Task Invitations_WhenPhoneInvalidOrMemberAlreadyActive_RejectCleanly()
+    {
+        var demo = await _fx.GetDemoTokenAsync();
+        var email = $"invite-validation-{Guid.NewGuid():N}@example.test";
+        var roles = await _fx.GetJsonAsync("/api/app/roles", demo);
+        var employeeRole = roles.EnumerateArray().First(r => r.GetProperty("code").GetString() == "Employee").GetProperty("id").GetString()!;
+        await _fx.PostJsonAsync("/api/app/invitations", new { email, roleId = employeeRole, dataScope = "Own" }, demo);
+        var invitations = await _fx.GetJsonAsync("/api/app/invitations", demo);
+        var invitationId = invitations.EnumerateArray().First(i => i.GetProperty("email").GetString() == email).GetProperty("id").GetString()!;
+        var resendSince = DateTime.UtcNow;
+        await _fx.PostJsonAsync($"/api/app/invitations/{invitationId}/resend", new { }, demo);
+        var captured = await _fx.WaitForCapturedAfterAsync(email, resendSince);
+        var inviteToken = ApiTestFixture.ExtractToken(captured.Text);
+        var invalidPhone = await _fx.SendAsync(HttpMethod.Post, "/api/app/invitations/accept", new { token = inviteToken, displayName = "Invalid Phone", password = "InvitePass!2026", preferredLanguage = "en", phoneNumber = "123" });
+        Assert.Equal((HttpStatusCode)422, invalidPhone.StatusCode);
+        var valid = await _fx.SendAsync(HttpMethod.Post, "/api/app/invitations/accept", new { token = inviteToken, displayName = "Valid Phone", password = "InvitePass!2026", preferredLanguage = "en", phoneNumber = "+8801711114444" });
+        Assert.Equal(HttpStatusCode.OK, valid.StatusCode);
+        var acceptBody = JsonSerializer.Deserialize<JsonElement>(await valid.Content.ReadAsStringAsync());
+        Assert.Equal("+8801711114444", acceptBody.GetProperty("user").GetProperty("phoneNumber").GetString());
+        var reInvite = await _fx.SendAsync(HttpMethod.Post, "/api/app/invitations", new { email, roleId = employeeRole, dataScope = "Own" }, demo);
+        Assert.Equal(HttpStatusCode.Conflict, reInvite.StatusCode);
+    }
+
+    [Fact]
     public async Task SelfService_WhenEmployeeUsesWorkspace_ProfileAndPasswordChangeWork()
     {
         var demo = await _fx.GetDemoTokenAsync();
@@ -85,12 +176,34 @@ public class CoverageApiTests
 
         var workspace = await _fx.GetJsonAsync("/api/app/me/workspace", userToken);
         Assert.Contains(workspace.GetProperty("permissions").EnumerateArray(), p => p.GetString() == Permissions.UsersRead);
+        var deniedEventLogs = await _fx.SendAsync(HttpMethod.Get, "/api/app/event-logs?page=1&pageSize=10", null, userToken);
+        Assert.Equal(HttpStatusCode.Forbidden, deniedEventLogs.StatusCode);
         var profile = await _fx.GetJsonAsync("/api/app/me/profile", userToken);
         Assert.Equal(email, profile.GetProperty("user").GetProperty("email").GetString());
         Assert.True(profile.GetProperty("attendance").GetProperty("records").ValueKind == JsonValueKind.Array);
 
         var updated = await _fx.PutJsonAsync("/api/app/users/me/profile", new { displayName = "Updated Self User", phoneNumber = "+8801711113333", preferredLanguage = "bn-BD" }, userToken);
         Assert.Equal("Updated Self User", updated.GetProperty("displayName").GetString());
+        var invalidProfilePhone = await _fx.SendAsync(HttpMethod.Put, "/api/app/users/me/profile", new { displayName = "Updated Self User", phoneNumber = "123", preferredLanguage = "en" }, userToken);
+        Assert.Equal((HttpStatusCode)422, invalidProfilePhone.StatusCode);
+        var demoLogin = await _fx.LoginAsync("demo@erp.local", ApiTestFixture.DemoPassword);
+        var demoUserId = demoLogin.GetProperty("user").GetProperty("id").GetString()!;
+        var countries = await _fx.GetJsonAsync("/api/app/countries", demo);
+        var bd = countries.EnumerateArray().First(c => c.GetProperty("code").GetString() == "BD");
+        var states = await _fx.GetJsonAsync($"/api/app/countries/{bd.GetProperty("id").GetString()}/states", demo);
+        var address = await _fx.PostJsonAsync("/api/app/addresses", new
+        {
+            ownerType = "User", ownerId = demoUserId, label = "Admin Address", recipientName = "Demo Admin",
+            phoneNumber = "+8801711000001", line1 = "House 1", city = "Dhaka",
+            countryId = bd.GetProperty("id").GetString(), stateProvinceId = states.EnumerateArray().First().GetProperty("id").GetString(),
+            postalCode = "1207", isDefault = false
+        }, demo);
+        var addressId = address.GetProperty("id").GetString()!;
+        var crossDelete = await _fx.SendAsync(HttpMethod.Delete, $"/api/app/addresses/{addressId}", null, userToken);
+        Assert.Equal(HttpStatusCode.Forbidden, crossDelete.StatusCode);
+        var adminDelete = await _fx.SendAsync(HttpMethod.Delete, $"/api/app/addresses/{addressId}", null, demo);
+        Assert.Equal(HttpStatusCode.OK, adminDelete.StatusCode);
+
         var wrongCurrent = await _fx.SendAsync(HttpMethod.Post, "/api/app/users/me/change-password", new { currentPassword = "WrongPass!2026", newPassword = "NewSelfPass!2026" }, userToken);
         Assert.Equal(422, (int)wrongCurrent.StatusCode);
         var changed = await _fx.SendAsync(HttpMethod.Post, "/api/app/users/me/change-password", new { currentPassword = "InitialPass!2026", newPassword = "NewSelfPass!2026" }, userToken);
@@ -99,6 +212,7 @@ public class CoverageApiTests
         Assert.False(oldLogin.IsSuccessStatusCode);
         var newLogin = await _fx.PostJsonAsync("/connect/token", new { identifier = email, password = "NewSelfPass!2026" });
         Assert.Equal(email, newLogin.GetProperty("user").GetProperty("email").GetString());
+
     }
 
     [Fact]
@@ -145,13 +259,17 @@ public class CoverageApiTests
         Assert.Equal(125000m, limit.GetProperty("maxAmount").GetDecimal());
         var limits = await _fx.GetJsonAsync("/api/app/approval-limits", demo);
         Assert.True(limits.GetArrayLength() >= 1);
-        var delegation = await _fx.PostJsonAsync("/api/app/delegations", new { delegatorMembershipId = membershipId, delegateMembershipId = membershipId, startsAtUtc = DateTime.UtcNow.AddMinutes(-1), endsAtUtc = DateTime.UtcNow.AddHours(1), scopeJson = "{}" }, demo);
-        Assert.Equal(membershipId, delegation.GetProperty("delegateMembershipId").GetString());
+        var users = await _fx.GetJsonAsync("/api/app/users?page=1&pageSize=50", demo);
+        var delegateMembershipId = users.GetProperty("items").EnumerateArray().First(u => u.GetProperty("membershipId").GetString() != membershipId).GetProperty("membershipId").GetString()!;
+        var delegation = await _fx.PostJsonAsync("/api/app/delegations", new { delegatorMembershipId = membershipId, delegateMembershipId, startsAtUtc = DateTime.UtcNow.AddMinutes(-1), endsAtUtc = DateTime.UtcNow.AddHours(1), scopeJson = "{}" }, demo);
+        Assert.Equal(delegateMembershipId, delegation.GetProperty("delegateMembershipId").GetString());
         var delegations = await _fx.GetJsonAsync("/api/app/delegations", demo);
         Assert.True(delegations.GetArrayLength() >= 1);
+        var selfDelegation = await _fx.SendAsync(HttpMethod.Post, "/api/app/delegations", new { delegatorMembershipId = membershipId, delegateMembershipId = membershipId, startsAtUtc = DateTime.UtcNow.AddMinutes(-1), endsAtUtc = DateTime.UtcNow.AddHours(1), scopeJson = "{}" }, demo);
+        Assert.Equal((HttpStatusCode)422, selfDelegation.StatusCode);
         var policy = await _fx.PostJsonAsync("/api/app/data-access-policies", new { roleId, resourceType = "Document", dataScope = "Branch", conditionsJson = "{}" }, demo);
         Assert.Equal("Branch", policy.GetProperty("dataScope").GetString());
-        var invalidDelegation = await _fx.SendAsync(HttpMethod.Post, "/api/app/delegations", new { delegatorMembershipId = membershipId, delegateMembershipId = membershipId, startsAtUtc = DateTime.UtcNow.AddHours(1), endsAtUtc = DateTime.UtcNow }, demo);
+        var invalidDelegation = await _fx.SendAsync(HttpMethod.Post, "/api/app/delegations", new { delegatorMembershipId = membershipId, delegateMembershipId, startsAtUtc = DateTime.UtcNow.AddHours(1), endsAtUtc = DateTime.UtcNow }, demo);
         Assert.Equal(422, (int)invalidDelegation.StatusCode);
     }
 
@@ -287,6 +405,7 @@ public class CoverageApiTests
         var demo = await _fx.GetDemoTokenAsync();
         var suffix = Guid.NewGuid().ToString("N")[..5].ToUpperInvariant();
         var csv = "type,code,name,parentCode\nBranch,BR" + suffix + ",Imported Branch,\nDepartment,DP" + suffix + ",Imported Department,BR" + suffix + "\n";
+        await _fx.GetJsonAsync("/api/app/org/units", demo);
         var upload = await _fx.UploadMultipartAsync("/api/app/imports", new Dictionary<string, string> { ["importType"] = "organization-units", ["mode"] = "AllOrNothing", ["dryRun"] = "false", ["locale"] = "en" }, "orgs.csv", "text/csv", Encoding.UTF8.GetBytes(csv), demo, "org-" + suffix);
         Assert.Equal(HttpStatusCode.OK, upload.StatusCode);
         var result = JsonSerializer.Deserialize<JsonElement>(await upload.Content.ReadAsStringAsync());

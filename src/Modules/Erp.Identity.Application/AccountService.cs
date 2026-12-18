@@ -71,6 +71,8 @@ public sealed class AccountService
             user.EmployeeId = employeeId; await _users.UpdateAsync(user, ct);
         }
         var membership = await _memberships.GetByTenantAndUserAsync(tenantId, user.Id, ct);
+        if (membership is not null && membership.Status == Statuses.MembershipActive)
+            throw new ErpException(409, ErrorCodes.Conflict, "User is already an active member of this tenant.");
         if (membership is null)
         {
             var currentMemberships = await _memberships.ListByTenantAsync(tenantId, ct);
@@ -165,6 +167,12 @@ public sealed class AccountService
         var tenant = await _tenants.GetByIdAsync(invitation.TenantId, ct);
         if (tenant is null || tenant.Status != Statuses.TenantActive)
             throw new ErpException(403, ErrorCodes.Forbidden, "Tenant is not active.");
+        string? normalizedPhone = null;
+        if (!string.IsNullOrWhiteSpace(phoneNumber))
+        {
+            normalizedPhone = BangladeshPhone.Normalize(phoneNumber);
+            if (normalizedPhone is null) throw new ErpException(422, ErrorCodes.ValidationFailed, "Valid Bangladesh phone number is required.");
+        }
         var passwordErrors = PasswordPolicy.Validate(password);
         if (passwordErrors.Count > 0)
         {
@@ -186,7 +194,7 @@ public sealed class AccountService
                 DisplayName = string.IsNullOrWhiteSpace(displayName) ? invitation.EmployeeId ?? invitation.Email : displayName!.Trim(),
                 PreferredLanguage = new LocaleFormatter().ResolveLocale(preferredLanguage, null, DomainConstants.DefaultLanguage),
                 Status = Statuses.UserActive,
-                PhoneNumber = string.IsNullOrWhiteSpace(phoneNumber) ? "+8801700000000" : phoneNumber.Trim(),
+                PhoneNumber = normalizedPhone ?? "+8801700000000",
                 PasswordHash = _hasher.Hash(password),
                 CreatedAtUtc = _clock.UtcNow,
                 UpdatedAtUtc = _clock.UtcNow
@@ -200,7 +208,7 @@ public sealed class AccountService
             if (!string.IsNullOrWhiteSpace(displayName)) user.DisplayName = displayName!.Trim();
             if (!string.IsNullOrWhiteSpace(preferredLanguage)) user.PreferredLanguage = new LocaleFormatter().ResolveLocale(preferredLanguage, user.PreferredLanguage, DomainConstants.DefaultLanguage);
             if (!string.IsNullOrWhiteSpace(invitation.EmployeeId)) user.EmployeeId = invitation.EmployeeId;
-            if (!string.IsNullOrWhiteSpace(phoneNumber)) user.PhoneNumber = phoneNumber.Trim();
+            if (normalizedPhone is not null) user.PhoneNumber = normalizedPhone;
             if (string.IsNullOrWhiteSpace(user.PhoneNumber)) user.PhoneNumber = "+8801700000000";
             user.UpdatedAtUtc = _clock.UtcNow;
             await _users.UpdateAsync(user, ct);
@@ -280,11 +288,12 @@ public sealed class AccountService
         }
         var list = filtered.OrderByDescending(m => m.InvitedAtUtc).ToList();
         var total = list.Count;
-        var items = list.Skip((page - 1) * pageSize).Take(pageSize).ToList();
-        var enriched = await EnrichUsersAsync(tenantId, items, ct);
-        if (!string.IsNullOrWhiteSpace(sortBy))
+        var enrichAllForSort = !string.IsNullOrWhiteSpace(sortBy);
+        var candidateMemberships = enrichAllForSort ? list : list.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+        var enriched = await EnrichUsersAsync(tenantId, candidateMemberships, ct);
+        if (enrichAllForSort)
         {
-            var property = enriched.FirstOrDefault()?.GetType().GetProperty(sortBy.Trim(), BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
+            var property = enriched.FirstOrDefault()?.GetType().GetProperty(sortBy!.Trim(), BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
             if (property is not null)
             {
                 static string SortText(object? value) => value switch
@@ -300,6 +309,7 @@ public sealed class AccountService
                     ? enriched.OrderByDescending(x => SortText(property.GetValue(x)), StringComparer.OrdinalIgnoreCase).ToList()
                     : enriched.OrderBy(x => SortText(property.GetValue(x)), StringComparer.OrdinalIgnoreCase).ToList();
             }
+            enriched = enriched.Skip((page - 1) * pageSize).Take(pageSize).ToList();
         }
         return new PagedResult<object>(enriched, page, pageSize, total);
     }
@@ -308,9 +318,11 @@ public sealed class AccountService
     {
         if (string.IsNullOrWhiteSpace(displayName) || string.IsNullOrWhiteSpace(phoneNumber))
             throw new ErpException(422, ErrorCodes.ValidationFailed, "Display name and phone number are required.");
+        var normalizedPhone = BangladeshPhone.Normalize(phoneNumber);
+        if (normalizedPhone is null) throw new ErpException(422, ErrorCodes.ValidationFailed, "Valid Bangladesh phone number is required.");
         var user = await _users.GetByIdAsync(userId, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "User not found.");
         user.DisplayName = displayName.Trim();
-        user.PhoneNumber = phoneNumber.Trim();
+        user.PhoneNumber = normalizedPhone;
         if (!string.IsNullOrWhiteSpace(preferredLanguage))
         {
             if (preferredLanguage != "en" && preferredLanguage != "bn-BD")
@@ -348,12 +360,13 @@ public sealed class AccountService
         var units = await _units.ListByTenantAsync(tenantId, ct);
         var assignments = await _employeeAssignments.ListByTenantAsync(tenantId, ct);
         var reporting = await _reporting.ListByTenantAsync(tenantId, ct);
+        var allUsers = (await _users.ListByTenantAsync(tenantId, ct)).ToDictionary(u => u.Id);
+        var assignmentsByMembership = (await _assignments.ListByTenantAsync(tenantId, ct)).GroupBy(a => a.MembershipId).ToDictionary(g => g.Key, g => g.ToList());
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         foreach (var m in memberships)
         {
-            var user = await _users.GetByIdAsync(m.UserId, ct);
-            if (user is null) continue;
-            var roleAssignments = await _assignments.ListByMembershipAsync(m.Id, ct);
+            if (!allUsers.TryGetValue(m.UserId, out var user)) continue;
+            var roleAssignments = assignmentsByMembership.GetValueOrDefault(m.Id) ?? new List<RoleAssignment>();
             var roleCodes = roleAssignments.Select(a => roles.FirstOrDefault(r => r.Id == a.RoleId)?.Code).Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c!).Distinct().ToList();
             var employeeRef = m.EmployeeReference ?? user.EmployeeId;
             var empAssignments = string.IsNullOrWhiteSpace(employeeRef) ? new List<EmployeeOrganizationAssignment>() : assignments.Where(a => a.EmployeeReference == employeeRef).OrderByDescending(a => a.EffectiveFrom).ToList();

@@ -49,7 +49,16 @@ public sealed class CommunicationService : ICommunicationService
         if (!string.IsNullOrWhiteSpace(request.IdempotencyKey))
         {
             var existing = await _queue.FindByIdempotencyAsync(request.TenantId, request.IdempotencyKey!, ct);
-            if (existing is not null) return existing;
+            if (existing is not null)
+            {
+                var samePayload = string.Equals(existing.ToAddress, request.ToAddress.Trim(), StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(existing.Subject, request.Subject, StringComparison.Ordinal)
+                    && string.Equals(existing.HtmlBody, request.HtmlBody, StringComparison.Ordinal)
+                    && string.Equals(existing.TextBody, request.TextBody, StringComparison.Ordinal)
+                    && string.Equals(existing.TemplateKey, request.TemplateKey ?? "Custom", StringComparison.OrdinalIgnoreCase);
+                if (!samePayload) throw new ErpException(409, ErrorCodes.IdempotencyConflict, "Idempotency key reused with different email payload.");
+                return existing;
+            }
         }
         var templateValidation = TemplateRenderer.ValidateTemplate(request.Subject + "\n" + request.HtmlBody + "\n" + request.TextBody);
         if (!templateValidation.Valid) throw new ErpException(422, ErrorCodes.TemplatePlaceholderInvalid, templateValidation.Error ?? "Invalid template placeholder.");
