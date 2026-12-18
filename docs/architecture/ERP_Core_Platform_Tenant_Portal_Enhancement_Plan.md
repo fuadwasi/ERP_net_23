@@ -67,3 +67,9 @@
 - [x] Users global sorting; tenant/platform audit filters (action/actor/outcome/date/search/page size); Email Queue recipient search; Delegation edit/update.
 - [x] Platform Support Grants table + Assume, Platform Plans/Config/Audit/Localization/Tenants paging/search/sort/page-size controls.
 - [x] Local suites re-run (API 124/124, Angular 24/24, builds), live API/UI verified, redeployed with backup `/opt/erp-backups/abp-full-20261218163345`, report appended (Section 8).
+
+### Continuation Pass 3 ? Suites 07?15 Backlog Fixes
+
+- [x] Email provider edit/delete + suppression remove + scheduled enqueue + template preview; API client revoke/status; webhook secret picker + test delivery; bulk import batch history/error CSV/cancel + organization-units templates.
+- [x] Global Search header + `/search` page; legal resolve/validate/render tools; workflow definition dropdowns; document related resource fields; numbering branch dropdown; job datetime-local; retention cleanup button; support grant revoke reason/columns; notification body/link/status filter.
+- [x] Local suites re-run (API 124/124, Angular 24/24, build), live API/browser verified, redeployed (backup `/opt/erp-backups/abp-full-20261218164338`), report Section 9 appended.

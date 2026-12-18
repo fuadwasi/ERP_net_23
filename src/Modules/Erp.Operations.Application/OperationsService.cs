@@ -370,6 +370,17 @@ public sealed class IntegrationService
 
     public async Task<IReadOnlyList<ApiClient>> ListApiClientsAsync(Guid tenantId, CancellationToken ct = default) => await _clients.ListByTenantAsync(tenantId, ct);
 
+    public async Task<ApiClient> RevokeApiClientAsync(Guid tenantId, Guid clientId, Guid? actorUserId, CancellationToken ct = default)
+    {
+        var client = await _clients.GetByIdAsync(clientId, ct);
+        if (client is null || client.TenantId != tenantId) throw new ErpException(404, ErrorCodes.NotFound, "API client not found.");
+        client.IsActive = false; client.RevokedAtUtc = _clock.UtcNow;
+        await _clients.UpdateAsync(client, ct);
+        await _uow.SaveChangesAsync(ct);
+        await _audit.AppendAsync(tenantId, "api-client.revoke", "ApiClient", client.Id.ToString(), actorUserId: actorUserId, ct: ct);
+        return client;
+    }
+
     public async Task<ApiClientCreated> RotateApiClientSecretAsync(Guid tenantId, Guid clientId, Guid? actorUserId, CancellationToken ct = default)
     {
         var client = await _clients.GetByIdAsync(clientId, ct);

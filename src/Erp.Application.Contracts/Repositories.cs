@@ -292,6 +292,7 @@ public interface IEmailProviderConfigurationRepository
     Task<EmailProviderConfiguration?> GetByIdAsync(Guid id, CancellationToken ct = default);
     Task AddAsync(EmailProviderConfiguration config, CancellationToken ct = default);
     Task UpdateAsync(EmailProviderConfiguration config, CancellationToken ct = default);
+    Task DeleteAsync(EmailProviderConfiguration config, CancellationToken ct = default);
 }
 
 public interface IEmailQueueRepository
@@ -319,6 +320,7 @@ public interface IEmailSuppressionRepository
     Task<IReadOnlyList<EmailSuppression>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default);
     Task<EmailSuppression?> GetByEmailAsync(Guid tenantId, string email, CancellationToken ct = default);
     Task AddAsync(EmailSuppression suppression, CancellationToken ct = default);
+    Task DeleteAsync(EmailSuppression suppression, CancellationToken ct = default);
 }
 
 public interface INotificationTemplateRepository

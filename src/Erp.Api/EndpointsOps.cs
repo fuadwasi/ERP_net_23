@@ -24,6 +24,18 @@ public static class EndpointsOps
             var config = await svc.SaveProviderAsync(ctx.RequireTenant(), req.Host, req.Port, req.UseTls, req.Username, req.FromAddress, req.FromName, req.ReplyTo, req.SecretReferenceId, req.MaxPerCycle, tc.UserId, ct);
             return Results.Ok(new { config.Id, config.Host, config.Port, config.UseTls, config.FromAddress, config.SecretReferenceId, config.MaxPerCycle, config.IsActive });
         });
+        comm.MapPut("/email/providers/{id:guid}", async (Guid id, ProviderRequest req, HttpContext ctx, EmailQueueAdminService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.EmailProviderManage);
+            var config = await svc.UpdateProviderAsync(ctx.RequireTenant(), id, req.Host, req.Port, req.UseTls, req.Username, req.FromAddress, req.FromName, req.ReplyTo, req.SecretReferenceId, req.MaxPerCycle, true, tc.UserId, ct);
+            return Results.Ok(new { config.Id, config.Host, config.Port, config.UseTls, config.FromAddress, config.SecretReferenceId, config.MaxPerCycle, config.IsActive });
+        });
+        comm.MapDelete("/email/providers/{id:guid}", async (Guid id, HttpContext ctx, EmailQueueAdminService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.EmailProviderManage);
+            await svc.DeleteProviderAsync(ctx.RequireTenant(), id, tc.UserId, ct);
+            return Results.Ok(new { deleted = true, id });
+        });
         comm.MapPost("/email/test", async (TestEmailRequest req, HttpContext ctx, ICommunicationService commSvc, ITenantContext tc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.EmailQueueManage);
@@ -88,6 +100,12 @@ public static class EndpointsOps
         {
             await ctx.RequirePermissionAsync(Permissions.EmailQueueManage);
             return Results.Ok(await svc.AddSuppressionAsync(ctx.RequireTenant(), req.Email, req.Reason ?? "Manual", tc.UserId, ct));
+        });
+        comm.MapDelete("/email-queue/suppressions/{id:guid}", async (Guid id, HttpContext ctx, EmailQueueAdminService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.EmailQueueManage);
+            await svc.RemoveSuppressionAsync(ctx.RequireTenant(), id, tc.UserId, ct);
+            return Results.Ok(new { deleted = true, id });
         });
         comm.MapGet("/communications/templates", async (HttpContext ctx, LocalizationService svc, string? templateKey, CancellationToken ct) =>
         {
@@ -459,6 +477,12 @@ public static class EndpointsOps
             var created = await svc.RotateApiClientSecretAsync(ctx.RequireTenant(), id, tc.UserId, ct);
             return Results.Ok(new { clientId = created.Client.ClientId, secret = created.RawSecret });
         });
+        intg.MapPost("/api-clients/{id:guid}/revoke", async (Guid id, HttpContext ctx, IntegrationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.IntegrationsManage);
+            var client = await svc.RevokeApiClientAsync(ctx.RequireTenant(), id, tc.UserId, ct);
+            return Results.Ok(new { client.Id, client.ClientId, client.IsActive, client.RevokedAtUtc });
+        });
         intg.MapPost("/api-clients/authenticate", async (ApiClientAuthRequest req, IntegrationService svc, CancellationToken ct) =>
         {
             var ok = await svc.AuthenticateApiClientAsync(req.ClientId, req.ClientSecret, req.RequiredScope, ct);
@@ -593,6 +617,12 @@ public static class EndpointsOps
 
         // Bulk import/export
         var bulk = app.MapGroup("/api/app");
+        bulk.MapGet("/imports", async (HttpContext ctx, IBulkImportFramework framework, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.ImportsManage);
+            var batches = await framework.ListBatchesAsync(ctx.RequireTenant(), ct);
+            return Results.Ok(batches.Select(b => new { b.Id, b.ImportType, b.FileName, b.Mode, b.IsDryRun, b.Status, b.TotalRows, b.ValidRows, b.ErrorRows, b.CommittedRows, b.CreatedAtUtc, b.CompletedAtUtc }));
+        });
         bulk.MapGet("/imports/templates/{importType}", async (string importType, string? format, string? locale, HttpContext ctx, IBulkImportFramework framework, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.ImportsManage);

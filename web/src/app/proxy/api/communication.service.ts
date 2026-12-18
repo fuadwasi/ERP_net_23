@@ -146,4 +146,14 @@ export class CommunicationService {
       },
       { apiName: this.apiName, ...config },
     );
+
+  putEmailProvidersById = (id: string, req: any, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>({ method: 'PUT', url: `/api/app/email/providers/${id}`, body: req }, { apiName: this.apiName, ...config });
+
+  deleteEmailProvidersById = (id: string, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>({ method: 'DELETE', url: `/api/app/email/providers/${id}` }, { apiName: this.apiName, ...config });
+
+  deleteEmailQueueSuppressionsById = (id: string, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>({ method: 'DELETE', url: `/api/app/email-queue/suppressions/${id}` }, { apiName: this.apiName, ...config });
+
 }

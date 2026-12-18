@@ -11,6 +11,7 @@ public sealed class EmailProviderConfigurationRepository : RepositoryBase<EmailP
     public async Task<IReadOnlyList<EmailProviderConfiguration>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default) => await Set.IgnoreQueryFilters().Where(p => p.TenantId == tenantId).ToListAsync(ct);
     public async Task<EmailProviderConfiguration?> GetActiveDefaultAsync(Guid tenantId, CancellationToken ct = default) => await Set.IgnoreQueryFilters().FirstOrDefaultAsync(p => p.TenantId == tenantId && p.IsActive && p.IsDefault, ct);
     public override async Task<EmailProviderConfiguration?> GetByIdAsync(Guid id, CancellationToken ct = default) => await Set.IgnoreQueryFilters().FirstOrDefaultAsync(p => p.Id == id, ct);
+    public Task DeleteAsync(EmailProviderConfiguration config, CancellationToken ct = default) { Set.Remove(config); return Task.CompletedTask; }
 }
 public sealed class EmailQueueRepository : RepositoryBase<EmailQueueMessage>, IEmailQueueRepository
 {
@@ -73,6 +74,7 @@ public sealed class EmailSuppressionRepository : RepositoryBase<EmailSuppression
     public EmailSuppressionRepository(ErpDbContext db) : base(db) { }
     public async Task<IReadOnlyList<EmailSuppression>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default) => await Set.IgnoreQueryFilters().Where(s => s.TenantId == tenantId).ToListAsync(ct);
     public async Task<EmailSuppression?> GetByEmailAsync(Guid tenantId, string email, CancellationToken ct = default) => await Set.IgnoreQueryFilters().FirstOrDefaultAsync(s => s.TenantId == tenantId && s.EmailAddress == email, ct);
+    public Task DeleteAsync(EmailSuppression suppression, CancellationToken ct = default) { Set.Remove(suppression); return Task.CompletedTask; }
 }
 public sealed class NotificationTemplateRepository : RepositoryBase<NotificationTemplate>, INotificationTemplateRepository
 {

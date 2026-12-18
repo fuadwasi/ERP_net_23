@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 import { ApiService } from './api.service';
 import { ErpHeaderControlsComponent } from './erp-header-controls.component';
 import { I18nService } from './i18n.service';
@@ -39,7 +40,7 @@ const NAV_ITEMS: NavItem[] = [
 
 @Component({
   selector: 'app-admin-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ErpHeaderControlsComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ErpHeaderControlsComponent, FormsModule],
   template: `
     <div class="erp-shell">
       <aside class="erp-sidebar" id="erp-sidebar" [class.open]="menuOpen()">
@@ -91,6 +92,10 @@ const NAV_ITEMS: NavItem[] = [
             <span></span>
           </button>
           <a routerLink="/dashboard" class="erp-mobile-brand">{{ i18n.t('app.title') }}</a>
+          <form (ngSubmit)="globalSearch()" class="erp-global-search" role="search">
+            <input name="globalSearch" [(ngModel)]="globalSearchQuery" placeholder="Search..." aria-label="Global search" />
+            <button type="submit" class="secondary">Search</button>
+          </form>
           <div class="erp-topbar-actions">
             <app-erp-header-controls />
           </div>
@@ -261,6 +266,20 @@ const NAV_ITEMS: NavItem[] = [
         text-overflow: ellipsis;
         white-space: nowrap;
       }
+      .erp-global-search {
+        display: flex;
+        gap: 0.4rem;
+        align-items: center;
+        margin-left: auto;
+      }
+      .erp-global-search input {
+        min-width: 180px;
+        padding: 0.35rem 0.55rem;
+        border: 1px solid var(--erp-input-border);
+        border-radius: 8px;
+        background: var(--erp-surface);
+        color: var(--erp-text);
+      }
       .erp-topbar-actions {
         flex: 1 1 auto;
         min-width: 0;
@@ -340,7 +359,9 @@ export class AdminLayoutComponent implements OnInit {
   readonly i18n = inject(I18nService);
   private readonly theme = inject(ThemeService);
   private readonly api = inject(ApiService);
+  private readonly router = inject(Router);
   readonly menuOpen = signal(false);
+  globalSearchQuery = '';
   readonly visibleNavItems = computed(() =>
     NAV_ITEMS.filter((item) => !item.requiresPlatform || this.api.user()?.isPlatformAdmin),
   );
@@ -357,5 +378,11 @@ export class AdminLayoutComponent implements OnInit {
 
   closeMenu(): void {
     this.menuOpen.set(false);
+  }
+
+  globalSearch(): void {
+    const q = this.globalSearchQuery.trim();
+    if (!q) return;
+    void this.router.navigate(['/search'], { queryParams: { q } });
   }
 }

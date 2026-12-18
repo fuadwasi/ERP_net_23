@@ -180,6 +180,28 @@ public sealed class EmailQueueAdminService
 
     public async Task<IReadOnlyList<EmailProviderConfiguration>> ListProvidersAsync(Guid tenantId, CancellationToken ct = default) => await _providers.ListByTenantAsync(tenantId, ct);
 
+    public async Task<EmailProviderConfiguration> UpdateProviderAsync(Guid tenantId, Guid id, string host, int port, bool useTls, string username, string fromAddress, string fromName, string replyTo, Guid? secretReferenceId, int maxPerCycle, bool isActive, Guid? actorUserId, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(fromAddress)) throw new ErpException(422, ErrorCodes.ValidationFailed, "From address is required.");
+        var config = await _providers.GetByIdAsync(id, ct);
+        if (config is null || config.TenantId != tenantId) throw new ErpException(404, ErrorCodes.NotFound, "Email provider not found.");
+        config.Host = host; config.Port = port; config.UseTls = useTls; config.Username = username; config.FromAddress = fromAddress; config.FromName = fromName;
+        config.ReplyTo = replyTo; config.SecretReferenceId = secretReferenceId; config.MaxPerCycle = maxPerCycle > 0 ? maxPerCycle : 50; config.IsActive = isActive;
+        await _providers.UpdateAsync(config, ct);
+        await _uow.SaveChangesAsync(ct);
+        await _audit.AppendAsync(tenantId, "email.provider.update", "EmailProviderConfiguration", config.Id.ToString(), actorUserId: actorUserId, details: new { host, port, isActive, fromAddress }, ct: ct);
+        return config;
+    }
+
+    public async Task DeleteProviderAsync(Guid tenantId, Guid id, Guid? actorUserId, CancellationToken ct = default)
+    {
+        var config = await _providers.GetByIdAsync(id, ct);
+        if (config is null || config.TenantId != tenantId) throw new ErpException(404, ErrorCodes.NotFound, "Email provider not found.");
+        await _providers.DeleteAsync(config, ct);
+        await _uow.SaveChangesAsync(ct);
+        await _audit.AppendAsync(tenantId, "email.provider.delete", "EmailProviderConfiguration", id.ToString(), actorUserId: actorUserId, ct: ct);
+    }
+
     public async Task<IReadOnlyList<EmailQueueMessage>> ListQueueAsync(Guid tenantId, string? status, int page, int pageSize, CancellationToken ct = default) => await _queue.ListAsync(tenantId, status, page, pageSize, ct);
     public async Task<int> CountQueueAsync(Guid tenantId, string? status, CancellationToken ct = default) => await _queue.CountAsync(tenantId, status, ct);
     public async Task<IReadOnlyList<EmailQueueMessage>> ListQueueFilteredAsync(Guid tenantId, string? status, string? recipientSearch, int page, int pageSize, CancellationToken ct = default) => await _queue.ListFilteredAsync(tenantId, status, recipientSearch, page, pageSize, ct);
@@ -259,6 +281,15 @@ public sealed class EmailQueueAdminService
     }
 
     public async Task<IReadOnlyList<EmailSuppression>> ListSuppressionsAsync(Guid tenantId, CancellationToken ct = default) => await _suppressions.ListByTenantAsync(tenantId, ct);
+
+    public async Task RemoveSuppressionAsync(Guid tenantId, Guid id, Guid? actorUserId, CancellationToken ct = default)
+    {
+        var suppression = (await _suppressions.ListByTenantAsync(tenantId, ct)).FirstOrDefault(s => s.Id == id);
+        if (suppression is null) throw new ErpException(404, ErrorCodes.NotFound, "Email suppression not found.");
+        await _suppressions.DeleteAsync(suppression, ct);
+        await _uow.SaveChangesAsync(ct);
+        await _audit.AppendAsync(tenantId, "email.suppression.remove", "EmailSuppression", id.ToString(), actorUserId: actorUserId, ct: ct);
+    }
 
     public async Task<IReadOnlyList<EmailDeliveryAttempt>> ListAttemptsAsync(Guid tenantId, Guid messageId, CancellationToken ct = default)
     {

@@ -36,6 +36,8 @@ public sealed class BulkImportService : IBulkImportFramework
         _audit = audit; _uow = uow; _clock = clock; _localization = localization;
     }
 
+    public async Task<IReadOnlyList<ImportBatch>> ListBatchesAsync(Guid tenantId, CancellationToken ct = default) => await _imports.ListBatchesAsync(tenantId, ct);
+
     public async Task<BulkImportResult> SubmitAsync(BulkImportRequest request, CancellationToken ct = default)
     {
         if (request.ImportType is not ("users" or "organization-units")) throw new ErpException(422, ErrorCodes.ValidationFailed, "Unsupported import type.");

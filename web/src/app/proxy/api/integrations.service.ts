@@ -149,4 +149,8 @@ export class IntegrationsService {
       },
       { apiName: this.apiName, ...config },
     );
+
+  postApiClientsByIdRevoke = (id: string, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>({ method: 'POST', url: `/api/app/api-clients/${id}/revoke` }, { apiName: this.apiName, ...config });
+
 }

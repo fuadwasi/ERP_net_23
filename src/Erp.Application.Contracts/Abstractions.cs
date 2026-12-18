@@ -240,6 +240,7 @@ public interface IBulkImportFramework
     Task<byte[]> GetErrorReportAsync(Guid tenantId, Guid batchId, string locale, CancellationToken ct = default);
     Task<byte[]> GetTemplateAsync(string importType, string format, string locale, CancellationToken ct = default);
     Task CancelAsync(Guid tenantId, Guid batchId, CancellationToken ct = default);
+    Task<IReadOnlyList<ImportBatch>> ListBatchesAsync(Guid tenantId, CancellationToken ct = default);
 }
 
 public interface IImportExportCodec
