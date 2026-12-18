@@ -72,6 +72,17 @@ public static class EndpointsOrgAuthConfig
             await ctx.RequirePermissionAsync(Permissions.OrganizationRead);
             return Results.Ok(await svc.GetAssignmentHistoryAsync(ctx.RequireTenant(), reference, ct));
         });
+        org.MapPut("/reporting/{id:guid}/end", async (Guid id, EndReportingRequest req, HttpContext ctx, OrganizationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.OrganizationManage);
+            return Results.Ok(await svc.EndReportingAsync(ctx.RequireTenant(), id, req.EffectiveTo, tc.UserId, ct));
+        });
+        org.MapDelete("/reporting/{id:guid}", async (Guid id, HttpContext ctx, OrganizationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.OrganizationManage);
+            await svc.DeleteReportingAsync(ctx.RequireTenant(), id, tc.UserId, ct);
+            return Results.Ok(new { deleted = true });
+        });
         org.MapGet("/reporting", async (HttpContext ctx, OrganizationService svc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.OrganizationRead);
@@ -148,6 +159,11 @@ public static class EndpointsOrgAuthConfig
             await ctx.RequirePermissionAsync(Permissions.AuthorizationManage);
             return Results.Ok(await svc.CreateApprovalLimitAsync(ctx.RequireTenant(), req.RoleId, req.PositionId, req.UserId, req.Currency ?? "BDT", req.MaxAmount, tc.UserId, ct));
         });
+        authz.MapPut("/approval-limits/{id:guid}", async (Guid id, ApprovalLimitRequest req, HttpContext ctx, AuthorizationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.AuthorizationManage);
+            return Results.Ok(await svc.UpdateApprovalLimitAsync(ctx.RequireTenant(), id, req.RoleId, req.PositionId, req.UserId, req.Currency ?? "BDT", req.MaxAmount, tc.UserId, ct));
+        });
         authz.MapDelete("/approval-limits/{id:guid}", async (Guid id, HttpContext ctx, AuthorizationService svc, ITenantContext tc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.AuthorizationManage);
@@ -179,6 +195,17 @@ public static class EndpointsOrgAuthConfig
         {
             await ctx.RequirePermissionAsync(Permissions.AuthorizationManage);
             return Results.Ok(await svc.CreateDataAccessPolicyAsync(ctx.RequireTenant(), req.RoleId, req.MembershipId, req.ResourceType, req.DataScope, req.ConditionsJson, tc.UserId, ct));
+        });
+        authz.MapPut("/data-access-policies/{id:guid}", async (Guid id, DataPolicyRequest req, HttpContext ctx, AuthorizationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.AuthorizationManage);
+            return Results.Ok(await svc.UpdateDataAccessPolicyAsync(ctx.RequireTenant(), id, req.RoleId, req.MembershipId, req.ResourceType, req.DataScope, req.ConditionsJson, tc.UserId, ct));
+        });
+        authz.MapDelete("/data-access-policies/{id:guid}", async (Guid id, HttpContext ctx, AuthorizationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.AuthorizationManage);
+            await svc.DeleteDataAccessPolicyAsync(ctx.RequireTenant(), id, tc.UserId, ct);
+            return Results.Ok(new { deleted = true });
         });
 
         var cfg = app.MapGroup("/api/app/config");

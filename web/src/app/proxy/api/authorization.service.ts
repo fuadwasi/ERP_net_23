@@ -146,4 +146,14 @@ export class AuthorizationService {
   getRolesByIdPermissions = (id: string, config?: Partial<Rest.Config>) =>
     this.restService.request<any, any>({ method: 'GET', url: `/api/app/roles/${id}/permissions` }, { apiName: this.apiName, ...config });
 
+
+  putApprovalLimitsById = (id: string, req: any, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>({ method: 'PUT', url: `/api/app/approval-limits/${id}`, body: req }, { apiName: this.apiName, ...config });
+
+  putDataAccessPoliciesById = (id: string, req: any, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>({ method: 'PUT', url: `/api/app/data-access-policies/${id}`, body: req }, { apiName: this.apiName, ...config });
+
+  deleteDataAccessPoliciesById = (id: string, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>({ method: 'DELETE', url: `/api/app/data-access-policies/${id}` }, { apiName: this.apiName, ...config });
+
 }

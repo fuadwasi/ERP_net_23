@@ -33,4 +33,6 @@ public sealed class ReportingRelationshipRepository : RepositoryBase<ReportingRe
     public async Task<IReadOnlyList<ReportingRelationship>> ListByEmployeeAsync(Guid tenantId, string employeeReference, CancellationToken ct = default)
         => await Set.Where(r => r.TenantId == tenantId && r.EmployeeReference == employeeReference).ToListAsync(ct);
     public async Task<IReadOnlyList<ReportingRelationship>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default) => await Set.Where(r => r.TenantId == tenantId).ToListAsync(ct);
+    public new Task UpdateAsync(ReportingRelationship relationship, CancellationToken ct = default) => base.UpdateAsync(relationship, ct);
+    public Task DeleteAsync(ReportingRelationship relationship, CancellationToken ct = default) { Set.Remove(relationship); return Task.CompletedTask; }
 }

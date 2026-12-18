@@ -84,6 +84,7 @@ app.UseAuthentication();
 app.UseMiddleware<TenantContextMiddleware>();
 app.UseMiddleware<EntitlementGateMiddleware>();
 app.UseAuthorization();
+app.UseMiddleware<QueryPagingMiddleware>();
 app.MapOpenApi();
 ErpEndpoints.MapAll(app);
 

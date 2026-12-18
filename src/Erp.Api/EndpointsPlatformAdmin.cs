@@ -68,6 +68,20 @@ public static class EndpointsPlatformAdmin
             return Results.Ok(SafeUserWithPhone(user));
         });
 
+        // Self-service profile and password
+        app.MapPut("/api/app/users/me/profile", async (OwnProfileUpdateRequest req, HttpContext ctx, AccountService accounts, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequireAuthAsync();
+            var user = await accounts.UpdateOwnProfileAsync(tc.UserId!.Value, req.DisplayName, req.PhoneNumber, req.PreferredLanguage, ct);
+            return Results.Ok(SafeUserWithPhone(user));
+        });
+        app.MapPost("/api/app/users/me/change-password", async (ChangeOwnPasswordRequest req, HttpContext ctx, AccountService accounts, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequireAuthAsync();
+            await accounts.ChangeOwnPasswordAsync(tc.UserId!.Value, req.CurrentPassword, req.NewPassword, ct);
+            return Results.Ok(new { changed = true });
+        });
+
         // Tenant admin: user administration within tenant
         app.MapPut("/api/app/users/{id:guid}", async (Guid id, AdminUserUpdateRequest req, HttpContext ctx, PlatformAdministrationService admin, ITenantContext tc, CancellationToken ct) =>
         {

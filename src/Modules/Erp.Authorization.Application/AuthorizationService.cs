@@ -325,6 +325,18 @@ public sealed class AuthorizationService : IAuthorizationService
         return policy;
     }
 
+    public async Task<ApprovalLimit> UpdateApprovalLimitAsync(Guid tenantId, Guid limitId, Guid? roleId, Guid? positionId, Guid? userId, string currency, decimal maxAmount, Guid? actorUserId, CancellationToken ct = default)
+    {
+        if (maxAmount <= 0) throw new ErpException(422, ErrorCodes.ValidationFailed, "Approval limit must be greater than zero.");
+        var limit = await _limits.GetByIdAsync(limitId, ct);
+        if (limit is null || limit.TenantId != tenantId) throw new ErpException(404, ErrorCodes.NotFound, "Approval limit not found.");
+        limit.RoleId = roleId; limit.PositionId = positionId; limit.UserId = userId; limit.Currency = string.IsNullOrWhiteSpace(currency) ? DomainConstants.DefaultCurrency : currency; limit.MaxAmount = maxAmount;
+        await _limits.UpdateAsync(limit, ct);
+        await _uow.SaveChangesAsync(ct);
+        await _audit.AppendAsync(tenantId, "approval-limit.update", "ApprovalLimit", limit.Id.ToString(), actorUserId: actorUserId, details: new { maxAmount, currency }, ct: ct);
+        return limit;
+    }
+
     public async Task RemoveApprovalLimitAsync(Guid tenantId, Guid limitId, Guid? actorUserId, CancellationToken ct = default)
     {
         var limit = await _limits.GetByIdAsync(limitId, ct);
@@ -342,6 +354,28 @@ public sealed class AuthorizationService : IAuthorizationService
         await _delegations.UpdateAsync(delegation, ct);
         await _uow.SaveChangesAsync(ct);
         await _audit.AppendAsync(tenantId, "delegation.revoke", "Delegation", delegation.Id.ToString(), actorUserId: actorUserId, ct: ct);
+    }
+
+    public async Task<DataAccessPolicy> UpdateDataAccessPolicyAsync(Guid tenantId, Guid policyId, Guid? roleId, Guid? membershipId, string resourceType, string dataScope, string? conditionsJson, Guid? actorUserId, CancellationToken ct = default)
+    {
+        if (!DomainConstants.DataScopes.Contains(dataScope)) throw new ErpException(422, ErrorCodes.ValidationFailed, "Invalid data scope.");
+        if (string.IsNullOrWhiteSpace(resourceType)) throw new ErpException(422, ErrorCodes.ValidationFailed, "Resource type is required.");
+        var policy = (await _policies.ListByTenantAsync(tenantId, ct)).FirstOrDefault(p => p.Id == policyId)
+            ?? throw new ErpException(404, ErrorCodes.NotFound, "Data access policy not found.");
+        policy.RoleId = roleId; policy.MembershipId = membershipId; policy.ResourceType = resourceType.Trim(); policy.DataScope = dataScope; policy.ConditionsJson = conditionsJson ?? "{}";
+        await _policies.UpdateAsync(policy, ct);
+        await _uow.SaveChangesAsync(ct);
+        await _audit.AppendAsync(tenantId, "data-policy.update", "DataAccessPolicy", policy.Id.ToString(), actorUserId: actorUserId, ct: ct);
+        return policy;
+    }
+
+    public async Task DeleteDataAccessPolicyAsync(Guid tenantId, Guid policyId, Guid? actorUserId, CancellationToken ct = default)
+    {
+        var policy = (await _policies.ListByTenantAsync(tenantId, ct)).FirstOrDefault(p => p.Id == policyId)
+            ?? throw new ErpException(404, ErrorCodes.NotFound, "Data access policy not found.");
+        await _policies.DeleteAsync(policy, ct);
+        await _uow.SaveChangesAsync(ct);
+        await _audit.AppendAsync(tenantId, "data-policy.delete", "DataAccessPolicy", policy.Id.ToString(), actorUserId: actorUserId, ct: ct);
     }
 
     public async Task<IReadOnlyList<DataAccessPolicy>> ListDataAccessPoliciesAsync(Guid tenantId, CancellationToken ct = default) => await _policies.ListByTenantAsync(tenantId, ct);

@@ -203,7 +203,10 @@ public interface IRoleAssignmentRepository
 public interface IDataAccessPolicyRepository
 {
     Task<IReadOnlyList<DataAccessPolicy>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default);
+    Task<DataAccessPolicy?> GetByIdAsync(Guid id, CancellationToken ct = default);
     Task AddAsync(DataAccessPolicy policy, CancellationToken ct = default);
+    Task UpdateAsync(DataAccessPolicy policy, CancellationToken ct = default);
+    Task DeleteAsync(DataAccessPolicy policy, CancellationToken ct = default);
 }
 
 public interface IApprovalLimitRepository
@@ -211,6 +214,7 @@ public interface IApprovalLimitRepository
     Task<IReadOnlyList<ApprovalLimit>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default);
     Task<ApprovalLimit?> GetByIdAsync(Guid id, CancellationToken ct = default);
     Task AddAsync(ApprovalLimit limit, CancellationToken ct = default);
+    Task UpdateAsync(ApprovalLimit limit, CancellationToken ct = default);
     Task DeleteAsync(ApprovalLimit limit, CancellationToken ct = default);
 }
 
@@ -256,6 +260,8 @@ public interface IReportingRelationshipRepository
     Task<IReadOnlyList<ReportingRelationship>> ListByEmployeeAsync(Guid tenantId, string employeeReference, CancellationToken ct = default);
     Task<IReadOnlyList<ReportingRelationship>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default);
     Task AddAsync(ReportingRelationship relationship, CancellationToken ct = default);
+    Task UpdateAsync(ReportingRelationship relationship, CancellationToken ct = default);
+    Task DeleteAsync(ReportingRelationship relationship, CancellationToken ct = default);
 }
 
 public interface IConfigurationRepository

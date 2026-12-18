@@ -42,6 +42,8 @@ export class PlatformAdminService {
   getTenantEventLogs = (limit = 500, page?: number, pageSize?: number, severity?: string, fromUtc?: string, toUtc?: string, config?: Partial<Rest.Config>) => this.req('GET', '/api/app/event-logs', undefined, { limit, page, pageSize, severity, fromUtc, toUtc }, config);
   getPlatformEventLog = (id: string, config?: Partial<Rest.Config>) => this.req('GET', `/api/app/platform/event-logs/${id}`, undefined, undefined, config);
   getTenantEventLog = (id: string, config?: Partial<Rest.Config>) => this.req('GET', `/api/app/event-logs/${id}`, undefined, undefined, config);
+  updateMyProfile = (req: any, config?: Partial<Rest.Config>) => this.req('PUT', '/api/app/users/me/profile', req, undefined, config);
+  changeMyPassword = (req: any, config?: Partial<Rest.Config>) => this.req('POST', '/api/app/users/me/change-password', req, undefined, config);
   getTenantCompanyProfile = (config?: Partial<Rest.Config>) => this.req('GET', '/api/app/tenants/current/profile', undefined, undefined, config);
   updateTenantCompanyProfile = (req: any, config?: Partial<Rest.Config>) => this.req('PUT', '/api/app/tenants/current/profile', req, undefined, config);
   getTenantCompanyDomains = (config?: Partial<Rest.Config>) => this.req('GET', '/api/app/tenants/current/domains', undefined, undefined, config);

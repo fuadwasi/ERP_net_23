@@ -86,3 +86,7 @@ public sealed record UpdateOrgUnitRequest(string Type, string Code, string Name,
 public sealed record UpdatePositionRequest(string Code, string Title, string? Grade, Guid? OrganizationUnitId);
 public sealed record UpdateRoleRequest(string Name, List<string>? PermissionCodes);
 public sealed record TenantProfileUpdateRequest(string Name, string LegalName, string? RegistrationDetails, string DefaultLanguage, string TimeZone);
+
+public sealed record EndReportingRequest(DateOnly EffectiveTo);
+public sealed record OwnProfileUpdateRequest(string DisplayName, string PhoneNumber, string PreferredLanguage);
+public sealed record ChangeOwnPasswordRequest(string CurrentPassword, string NewPassword);

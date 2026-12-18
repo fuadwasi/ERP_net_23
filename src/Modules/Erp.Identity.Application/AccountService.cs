@@ -242,6 +242,84 @@ public sealed class AccountService
         return new PagedResult<object>(result, paged.Page, paged.PageSize, paged.TotalCount);
     }
 
+    public async Task<PagedResult<object>> ListUsersPagedFilteredAsync(Guid tenantId, int page, int pageSize, string? search = null, string? status = null, string? roleCode = null, Guid? orgUnitId = null, CancellationToken ct = default)
+    {
+        page = Math.Max(1, page); pageSize = Math.Clamp(pageSize, 1, 200);
+        var memberships = await _memberships.ListByTenantAsync(tenantId, ct);
+        var tenantUsers = (await _users.ListByTenantAsync(tenantId, ct)).ToDictionary(u => u.Id);
+        IEnumerable<TenantMembership> filtered = memberships;
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            filtered = filtered.Where(m => tenantUsers.TryGetValue(m.UserId, out var u) &&
+                ((u.Email?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                 (u.DisplayName?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                 (u.EmployeeId?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                 (u.PhoneNumber?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                 (m.EmployeeReference?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false)));
+        }
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            filtered = filtered.Where(m => string.Equals(m.Status, status, StringComparison.OrdinalIgnoreCase) ||
+                (tenantUsers.TryGetValue(m.UserId, out var u) && string.Equals(u.Status, status, StringComparison.OrdinalIgnoreCase)));
+        }
+        if (!string.IsNullOrWhiteSpace(roleCode))
+        {
+            var roles = await _roles.ListAsync(tenantId, ct);
+            var matchingRoleIds = roles.Where(r => string.Equals(r.Code, roleCode, StringComparison.OrdinalIgnoreCase)).Select(r => r.Id).ToHashSet();
+            var tenantAssignments = await _assignments.ListByTenantAsync(tenantId, ct);
+            var membershipIds = tenantAssignments.Where(a => matchingRoleIds.Contains(a.RoleId)).Select(a => a.MembershipId).ToHashSet();
+            filtered = filtered.Where(m => membershipIds.Contains(m.Id));
+        }
+        if (orgUnitId.HasValue)
+        {
+            var employeeAssignments = await _employeeAssignments.ListByTenantAsync(tenantId, ct);
+            var refs = employeeAssignments.Where(a => a.OrganizationUnitId == orgUnitId.Value).Select(a => a.EmployeeReference).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            filtered = filtered.Where(m => refs.Contains(m.EmployeeReference ?? tenantUsers.GetValueOrDefault(m.UserId)?.EmployeeId ?? string.Empty));
+        }
+        var list = filtered.OrderByDescending(m => m.InvitedAtUtc).ToList();
+        var total = list.Count;
+        var items = list.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+        var enriched = await EnrichUsersAsync(tenantId, items, ct);
+        return new PagedResult<object>(enriched, page, pageSize, total);
+    }
+
+    public async Task<User> UpdateOwnProfileAsync(Guid userId, string displayName, string phoneNumber, string preferredLanguage, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(displayName) || string.IsNullOrWhiteSpace(phoneNumber))
+            throw new ErpException(422, ErrorCodes.ValidationFailed, "Display name and phone number are required.");
+        var user = await _users.GetByIdAsync(userId, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "User not found.");
+        user.DisplayName = displayName.Trim();
+        user.PhoneNumber = phoneNumber.Trim();
+        if (!string.IsNullOrWhiteSpace(preferredLanguage))
+        {
+            if (preferredLanguage != "en" && preferredLanguage != "bn-BD")
+                throw new ErpException(422, ErrorCodes.ValidationFailed, "Unsupported language.");
+            user.PreferredLanguage = preferredLanguage;
+        }
+        user.UpdatedAtUtc = _clock.UtcNow;
+        await _users.UpdateAsync(user, ct);
+        await _uow.SaveChangesAsync(ct);
+        await _audit.AppendAsync(null, "user.profile.update", "User", user.Id.ToString(), actorUserId: userId, details: new { user.DisplayName, user.PreferredLanguage }, ct: ct);
+        return user;
+    }
+
+    public async Task ChangeOwnPasswordAsync(Guid userId, string currentPassword, string newPassword, CancellationToken ct = default)
+    {
+        var user = await _users.GetByIdAsync(userId, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "User not found.");
+        if (!_hasher.Verify(user.PasswordHash, currentPassword))
+            throw new ErpException(422, ErrorCodes.ValidationFailed, "Current password is incorrect.");
+        var errors = PasswordPolicy.Validate(newPassword);
+        if (errors.Count > 0) throw new ErpException(422, ErrorCodes.ValidationFailed, "Password does not meet policy.");
+        user.PasswordHash = _hasher.Hash(newPassword);
+        user.SecurityStamp = Guid.NewGuid().ToString("N");
+        user.UpdatedAtUtc = _clock.UtcNow;
+        await _users.UpdateAsync(user, ct);
+        await _sessions.RevokeAllForUserAsync(user.Id, ct);
+        await _uow.SaveChangesAsync(ct);
+        await _audit.AppendAsync(null, "user.password.change", "User", user.Id.ToString(), actorUserId: userId, ct: ct);
+    }
+
     private async Task<List<object>> EnrichUsersAsync(Guid tenantId, IReadOnlyList<TenantMembership> memberships, CancellationToken ct)
     {
         var result = new List<object>();

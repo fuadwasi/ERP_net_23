@@ -204,6 +204,29 @@ public sealed class OrganizationService
 
     public async Task<IReadOnlyList<ReportingRelationship>> ListReportingAsync(Guid tenantId, CancellationToken ct = default) => await _reporting.ListByTenantAsync(tenantId, ct);
 
+    public async Task<ReportingRelationship> EndReportingAsync(Guid tenantId, Guid id, DateOnly effectiveTo, Guid? actorUserId, CancellationToken ct = default)
+    {
+        var relationship = (await _reporting.ListByTenantAsync(tenantId, ct)).FirstOrDefault(r => r.Id == id)
+            ?? throw new ErpException(404, ErrorCodes.NotFound, "Reporting line not found.");
+        if (effectiveTo < relationship.EffectiveFrom) throw new ErpException(422, ErrorCodes.InvalidEffectiveRange, "Effective end cannot be before effective start.");
+        relationship.EffectiveTo = effectiveTo;
+        await _reporting.UpdateAsync(relationship, ct);
+        await _uow.SaveChangesAsync(ct);
+        await _invalidation.InvalidateTenantAsync(tenantId, "Organization", ct);
+        await _audit.AppendAsync(tenantId, "org.reporting.end", "ReportingRelationship", relationship.Id.ToString(), actorUserId: actorUserId, details: new { effectiveTo }, ct: ct);
+        return relationship;
+    }
+
+    public async Task DeleteReportingAsync(Guid tenantId, Guid id, Guid? actorUserId, CancellationToken ct = default)
+    {
+        var relationship = (await _reporting.ListByTenantAsync(tenantId, ct)).FirstOrDefault(r => r.Id == id)
+            ?? throw new ErpException(404, ErrorCodes.NotFound, "Reporting line not found.");
+        await _reporting.DeleteAsync(relationship, ct);
+        await _uow.SaveChangesAsync(ct);
+        await _invalidation.InvalidateTenantAsync(tenantId, "Organization", ct);
+        await _audit.AppendAsync(tenantId, "org.reporting.delete", "ReportingRelationship", id.ToString(), actorUserId: actorUserId, ct: ct);
+    }
+
     public async Task<IReadOnlyList<ReportingRelationship>> GetReportingAsOfAsync(Guid tenantId, string employeeReference, DateOnly asOfDate, CancellationToken ct = default)
     {
         var list = await _reporting.ListByEmployeeAsync(tenantId, employeeReference, ct);

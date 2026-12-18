@@ -53,3 +53,11 @@
 - [x] Configuration effective resolve + history + custom definition form + richer secrets table; Email providers/suppressions tables, queue status filter, preview/attempts, template preview/edit; Localization Text/search/filter/server paging/missing check; Legal versions/approve/retire/calendars/templates/sign-offs; Workflow filter/history/resubmit; Document hold/version history; Numbering allocations/void; Job executions; Webhook deliveries; Notification user picker; Audit actor/details; Event Logs server paging + severity/date filters.
 - [x] Local suites re-run: API 124/124, Unit 25/25, Architecture 26/26, Angular 24/24; production build; redeployed to live with backup `/opt/erp-backups/abp-full-20261218160952`.
 - [x] Updated gitignored test report with live evidence and remaining per-suite gaps.
+
+### Continuation Pass ? Suite 02 + Suites 03?06 Remaining Gaps
+
+- [x] Server-side list paging/search/sort middleware + reusable `app-table-bar` wired to tenant tables (Organization, Roles/Assignments/Limits/Delegations/Policies, Config/Secrets, Email Templates/Providers/Suppressions, Legal, Workflows, Documents, Numbering, Jobs, Integrations, Entitlements, Retention, Support, Notifications, Sessions, Modules).
+- [x] Users filters by status, system role and department/unit; full option lists for form pickers.
+- [x] Reporting line End/Delete; ABAC data-access-policy Edit/Delete; approval limit Edit.
+- [x] Self-service My Profile and Change My Password forms/endpoints.
+- [x] Verified live paging/search/sort/boundary behavior and CRUD temp records; redeployed (backup `/opt/erp-backups/abp-full-20261218162438`) and appended evidence to gitignored test report.
