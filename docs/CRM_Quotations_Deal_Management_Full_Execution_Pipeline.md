@@ -3,6 +3,7 @@
 > **Status:** Working delivery runbook, updated 2026-12-19 — **Branch:** `feature/crm-quotations-module`
 > **IMPORTANT:** This is an internal execution runbook, not a product requirement document. Archive working docs outside the repository before public release if the release policy forbids extra working docs.
 > **Companion execution plan:** `docs/CRM_Quotations_Deal_Management_Execution_Plan.md` (v1.1 — scope, architecture, units, bulk dummy data, test-server runbook, DoD)
+> **BMAD prompts:** complete copy-paste prompts for every BMAD step are collected in **Section 25 (Prompt Appendix)**; the AI-DLC start prompt is in **Section 9**; mandatory `agy` verification prompt is in **Section 3.3**.
 > **Primary requirement input:** `docs/CRM_Quotations_Deal_Management_Complete.md` (Revision 0.2 governs; Appendix Z is traceability history only)
 > **Existing platform baseline:** completed ERP Core Platform on `main` at `91d4b9c` plus later branch commits; verify exact branch HEAD in Phase 0. This is a **brownfield module extension**, not a greenfield build.
 > **Binding platform policies:** `AGENTS.md`, `.agents/rules/` (architecture/security, Bangladesh compliance/i18n, queued email/caching, delivery hygiene), `docs/Requirements/ERP_Core_Platform_Requirement_Amendments.md` (AMD-01 to AMD-05), `.aidlc/aidlc-rules/` v1.0.0 (unedited), `_bmad/`.
@@ -1318,6 +1319,8 @@ Stop and ask/record approval before:
 
 ## 25. Prompt Appendix (CRM)
 
+**Section 25.1 below contains the complete copy-paste BMAD/AI-DLC prompts** (from the opening `@bmad-...` tag to the end of each code block). The table below is only a quick index to their locations in this document.
+
 | Purpose | Prompt opening |
 |---|---|
 | Start CRM AI-DLC | `Using AI-DLC, extend the existing ERP_net_23 by adding CRM Quotations & Deal Management (crm.quotations) ...` (Section 9) |
@@ -1341,7 +1344,561 @@ Stop and ask/record approval before:
 | Fix `agy` finding | Reopen owning specialist (Mary/John/Sally/Sofia/Winston) with CRM spec/plan/pipeline, verification file and `AGY-CRM-xxx`; fix doc, record resolution, targeted `agy` re-verification |
 | Delivery hygiene | Follow `.agents/rules/delivery-hygiene-and-common-mistakes.md` / skill `erp-delivery-hygiene`; run pre-commit/pre-gate checks Section 21 |
 
-### 25.1 Verification prompt appendix (batches)
+### 25.1 Full copy-paste BMAD prompt library
+
+These are the complete ready-to-copy prompts for every CRM BMAD step. The same prompts appear in context in the phase sections above; this library keeps them in one place for execution. Copy from the opening `@bmad-...` through the end of the code block.
+
+#### 25.1.1 AI-DLC start - CRM brownfield module extension
+
+```text
+Using AI-DLC, extend the existing ERP_net_23 ERP Core Platform by adding the
+CRM Quotations & Deal Management module (module id crm.quotations) as a
+tenant-scoped module of the existing ERP. This is a brownfield module extension,
+not a greenfield project.
+
+Read first (in order):
+- docs/CRM_Quotations_Deal_Management_Complete.md (Revision 0.2 governs; Appendix Z traceability only)
+- docs/CRM_Quotations_Deal_Management_Execution_Plan.md (v1.1)
+- docs/CRM_Quotations_Deal_Management_Full_Execution_Pipeline.md (this runbook)
+- AGENTS.md, .agents/rules/*.md, .agents/skills/*/SKILL.md
+- docs/Requirements/ERP_Core_Platform_Requirement_Amendments.md (AMD-01..AMD-05)
+- aidlc-docs/aidlc-state.md, aidlc-docs/audit.md and existing completed platform design artifacts under aidlc-docs/inception/application-design/
+- docs/architecture/ERP_Core_Platform_Implemented_Features_Knowledge.md
+
+Context: existing ERP Core Platform on branch feature/crm-quotations-module
+(from main at 91d4b9c) with working modules under src/Modules/Erp.*, shared
+ErpDbContext/migrations/DbSeeder, Erp.Api endpoints, Angular console, real
+SQL Server/xUnit/Playwright tests and deployed test server. No CRM code,
+EF migration or CRM schema exists yet. D-CRM-01 is confirmed by the Product
+Owner: CRM is a multi-tenant ERP module (not the spec's standalone D-01
+assumption). Remaining decisions must be confirmed/recorded per the plan.
+
+Run AI-DLC Inception for the CRM module: Workspace/context assessment using
+existing platform artifacts (no unnecessary full reverse engineering),
+Requirements Analysis, User Stories, Workflow Planning, Application Design and
+Units Generation before any feature code. Write CRM artifacts under
+aidlc-docs/modules/crm/ and append root audit/state entries at each gate.
+Use one BMAD specialist per fresh chat and hand off artifacts by file path.
+Every business/design document ends with its BMAD agent line; no placeholders;
+every [Answer]: answered; Given/When/Then criteria with named tests.
+
+Hard constraints:
+- CRM is a tenant-scoped module crm.quotations: every CRM table has TenantId with
+  EF query filter + strict SQL Server RLS; cross-tenant access returns 404;
+  module manifest/entitlement module:crm.quotations; permissions/roles for
+  Salesperson, Sales Director and CRM Admin; reuse ERP identity, RBAC/ABAC,
+  localization, audit, queued email, PDF/documents, numbering, configuration,
+  caching and bulk import/export without duplicating credential/security tables.
+- All 99 FRs (73 mandatory + 26 recommended), 22 BRs, 16 NFRs, 88 AT tests,
+  25 edge cases, 9 settings, D-01..D-11/OQ-01..OQ-11 resolved/recorded. Core
+  invariants: server-computed totals; snapshot prices; draft-only edits; sent
+  quotes immutable; version numbers never reused; > BDT 1,00,000 requires
+  Director approval bound to content hash and separation of duties; 15x24h
+  validity with synchronous acceptance check + idempotent expiry job/notices;
+  acceptance/deal-Won/other-quote-cancellation atomic under deal lock;
+  manual Won impossible; Lost requires reason and is final; Dhaka calendar-month
+  director dashboard definitions (seed December: 7 won, BDT 4,20,000, 7 of 18);
+  PDF snapshot/hash/DRAFT watermark; append-only core audit with correlation;
+  send/accept/approve idempotency (30 days); ownership 404/role 403/validation
+  422/conflict 409.
+- Out of scope: invoices, payments, delivery, stock, discounts, taxes,
+  multi-currency, customer self-service, payroll, leads, marketing, customer
+  service, reopening Lost deals, intermediate stages unless OQ-09 changes.
+- Platform rules: SQL Server 2022 real DB for integration tests (never EF
+  InMemory); UTC storage + Asia/Dhaka display/business months; Bangla (bn-BD)
+  and English (en) first-class UI/errors/templates/PDF/exports, no hardcoded
+  user-visible strings; BDT decimal(18,2) + lakh display; all email queued in
+  EmailQueueMessages via ICommunicationService with configurable 60s dispatcher
+  and no direct SMTP; tenant-scoped ICacheService caching of safe low-churn
+  metadata only (never deals/quotes/approvals/secrets); shared bulk
+  import/export; module contracts/ABP project pattern; SOLID/repository per
+  aggregate + Unit of Work.
+- Mandatory agy verification after each BMAD batch with command/prompt/output
+  evidence and AGY-CRM-xxx issue log; no gate with unresolved valid finding;
+  agy never authors artifacts; bmad-review + AI-DLC gates apply.
+- Common-mistake prevention: complete docs/no <...>/all [Answer]: filled/
+  BMAD agent lines/Given-When-Then; keep aidlc state/audit current; small typed
+  commits; no AI co-author; no secrets/course material/tool lock files;
+  lint/tests/coverage/clean-clone make targets/one-command Docker verified;
+  no disabled lint rules or skipped tests; no copy-paste/long functions/tests.
+
+Do not write CRM application code, EF migrations or schema changes before the
+Application Design and Units Generation gates are approved. Create/refresh
+module state, audit and review workspace, run the stage prompts in this
+pipeline, answer questions, run bmad-review and agy verification, and stop at
+each gate for Product Owner approval.
+```
+
+#### 25.1.2 Requirements - Mary BRD
+
+```text
+@bmad-agent-analyst Write aidlc-docs/modules/crm/inception/requirements/brd.md
+for the CRM Quotations & Deal Management module (crm.quotations) of ERP_net_23.
+Use docs/CRM_Quotations_Deal_Management_Complete.md (Revision 0.2 governs),
+docs/CRM_Quotations_Deal_Management_Execution_Plan.md,
+docs/CRM_Quotations_Deal_Management_Full_Execution_Pipeline.md,
+AGENTS.md, .agents/rules/*.md, docs/Requirements/ERP_Core_Platform_Requirement_Amendments.md
+and existing completed platform architecture/implemented-features documents.
+
+Include business context (Acme Furniture quotations/deal management), goals,
+stakeholders/roles (Salesperson, Sales Director, CRM Admin, System; platform/
+tenant governance), scope in/out, measurable success criteria, business
+requirements with BR/BRQ IDs mapped to the 22 business rules and mandatory
+spec items, decisions/assumptions (D-CRM-01 confirmed ERP multi-tenant module;
+remaining D-CRM-02/OQ defaults as open items until PO confirms), risks,
+dependencies on existing ERP foundations, traceability to spec sections/
+requirements, and acceptance of ERP integration constraints (tenant isolation/
+RLS, module manifest/entitlement, audit, queued email, PDF, localization,
+caching, bulk import/export). Explicitly exclude invoices, payments, delivery,
+stock, discounts, taxes, multi-currency, customer self-service, payroll, leads,
+marketing and customer service. State that spec D-01 standalone assumption is
+superseded. Do not leave angle-bracket placeholders; trace AMD-01..05 where
+relevant; end with "BMAD agent: Mary".
+```
+
+#### 25.1.3 Requirements - John PRD
+
+```text
+@bmad-agent-pm Write aidlc-docs/modules/crm/inception/requirements/prd.md for
+the CRM Quotations & Deal Management module in ERP_net_23. Use the approved
+brd.md, docs/CRM_Quotations_Deal_Management_Complete.md (0.2 governs),
+execution plan/pipeline, AGENTS/rules and existing platform docs.
+
+Include product vision, roles/journeys, capability map mapped to the 99 FRs
+(73 mandatory + 26 recommended across DEAL/QUO/LIFE/APP/EXP/ACC/REJ/FIND/
+DASH/PDF/NOT/AUD), CRM module screens (deal list, deal detail, quotation
+editor/detail, director approvals queue, director dashboard, CRM reference/
+settings/admin, bulk import/demo data), module lifecycle/entitlement
+experience, bulk dummy/demo data experience (guarded test-only), export/PDF,
+notifications, success measures, release phases/units and traceability to every
+BR. Cover the platform integration choices explicitly: tenant module
+crm.quotations inside ERP, reuse of identity/RBAC/ABAC/localization/audit/
+queued email/PDF/numbering/configuration/caching/bulk; no duplicate credential
+store. No placeholders; end with "BMAD agent: John".
+```
+
+#### 25.1.4 Requirements - John SRS
+
+```text
+@bmad-agent-pm Write aidlc-docs/modules/crm/inception/requirements/srs.md
+using the approved CRM BRD/PRD, docs/CRM_Quotations_Deal_Management_Complete.md
+(0.2 governs), execution plan, platform amendments and existing platform SRS/
+design as integration baseline.
+
+Include functional requirements with stable IDs traceable to every spec FR
+(FR-DEAL/QUO/LIFE/APP/EXP/ACC/REJ/FIND/DASH/PDF/NOT/AUD - 99 total, 73
+mandatory + 26 recommended) covering: deal create/list/detail/update/Lost/
+reassign/ownership; quotation drafts, lines, integer quantity, price snapshots,
+server totals, refresh prices, versioning, immutability, send checks, reject/
+withdraw/discard; high-value approval loop (> BDT 1,00,000 strictly), content
+hash binding/invalidation, separation of duties, rejection/resubmission; 15x24h
+validity, synchronous expiry acceptance check, idempotent expiry job/notices;
+evidence acceptance, atomic deal Won + cancel other quotes, row locks,
+idempotency keys/replay/conflict, Lost transitions; rejection/Lost reasons;
+search/history/paging; Dhaka-month director dashboard definitions/drill-down;
+PDF snapshots/hash/DRAFT watermark; queued notifications/email; append-only
+audit/correlation; ownership 404, role 403, validation 422, conflict 409.
+
+Include non-functional NFR-01..NFR-16 (security, reliability, auditability,
+performance paging 50/max 200, BDT/lakh, UTC/Dhaka, usability/accessibility,
+logging privacy, Bangla/English), data model requirements/constraints/indexes/
+RLS, API contract/error codes (section 10.5), settings (9 settings, audited,
+never rewrite history), edge cases E-01..E-25, acceptance tests AT-* mapping,
+and explicit requirements for ERP multi-tenant integration (module manifest,
+tenant RLS/404, reuse of core email queue/PDF/audit/localization/cache/bulk,
+no duplicate identity/credentials). Record decisions D-CRM-01 (confirmed),
+D-CRM-02.. and OQ-01..OQ-11 statuses with choices/reasons/consequences;
+explicitly note D-CRM-01 supersedes spec D-01 standalone. No placeholders;
+trace AMD-01..05 where applicable; end with "BMAD agent: John".
+```
+
+#### 25.1.5 Requirements questions and decision register
+
+```text
+Using the approved CRM BRD/PRD/SRS and docs/CRM_Quotations_Deal_Management_Full_Execution_Pipeline.md,
+complete aidlc-docs/modules/crm/inception/requirements/requirement-verification-questions.md
+using AI-DLC lettered options + Other + [Answer] for every question (no blank
+answers), and create aidlc-docs/modules/crm/inception/requirements/decisions.md
+recording all spec D-01..D-11/OQ-01..OQ-11 and CRM decisions D-CRM-01.. with
+choice, rationale, consequence, status, approver/date. Confirm D-CRM-01 as
+ERP multi-tenant module crm.quotations (spec D-01 standalone superseded) and
+record every remaining Product Owner confirmation needed before design/build
+(acceptance actor/evidence channels, validity semantics, Director scope,
+quantities, PDF terms, sole-Director self-approval policy, Draft discard,
+deal stages, currency, performance target, bulk/demo profiles and test-server
+accounts). Build/update aiDLC trace matrix v1 mapping BRD/PRD/SRS/AT/E/FR/BR/
+NFR. Do not start code; no placeholders; update state/audit and return summary
+for bmad-review + agy verification.
+```
+
+#### 25.1.6 Personas - Sally
+
+```text
+@bmad-agent-ux-designer Write aidlc-docs/modules/crm/inception/requirements/personas.md
+for the CRM module using the CRM spec (0.2), approved BRD/PRD/SRS, execution
+plan and platform rules. Cover Salesperson (Rahim/Karim), Sales Director
+(Director), CRM Admin, System/background expiry-notice worker, plus platform
+admin/tenant owner/admin governance needs (module enablement, no automatic
+deal access for generic tenant admin). Include goals, pains, key journeys
+(deal creation, quote preparation/price refresh, revision/versioning, high-
+value approval, send/accept/reject/withdraw/discard, expiry, Lost/reassign,
+director monthly dashboard/drill-down/PDF, reference admin/import, bilingual
+Bangla/English, mobile/keyboard accessibility). No placeholders; end with
+"BMAD agent: Sally".
+```
+
+#### 25.1.7 Epics - Sofia
+
+```text
+@bmad-agent-po Write aidlc-docs/modules/crm/inception/requirements/epics.md
+for the CRM module. Create epics mapped to CRM spec sections/FR/BRS/NFR/AT/
+edge cases and the seven CRM implementation units U-CRM-01..U-CRM-07 in the
+execution plan, plus module foundation/manifest/RLS/reference/settings, deals
+and draft quotations, lifecycle/send/approval/expiry, acceptance/Lost/
+idempotency/concurrency, director dashboard/PDF/queued notifications,
+Angular UI/bilingual localization, bulk import/guarded demo data/ops. Include
+goals, requirement links, dependencies, acceptance outcomes and risks for
+each epic. Trace all 73 mandatory FRs, 88 ATs, 25 edge cases and AMD rules.
+No placeholders; end with "BMAD agent: Sofia".
+```
+
+#### 25.1.8 User stories and acceptance criteria - Sofia
+
+```text
+@bmad-agent-po Write aidlc-docs/modules/crm/inception/requirements/user-stories.md
+for the CRM module. Write vertical stories in persona/action/value form with
+Given/When/Then acceptance criteria (happy path + refusal/edge) and named
+tests using Method_WhenCondition_ExpectOutcome. Map 1:1 to all 88 AT-* tests
+and all 25 edge cases E-01..E-25, 22 BRs, all mandatory FRs and 9 scenarios
+in spec Appendix C.5. Cover: deal create/list/filter/detail/update/Lost/reassign
+and ownership 404; quotation draft/lines/quantity/snapshots/server totals/
+refresh/versions/discard/withdraw/reject; send checks/immutability; approval
+threshold/content hash/invalidation/resubmission/SOD/approval queue; validity
+15x24h/sync expiry/expiry job/notices/expiring list; acceptance evidence/atomic
+Won/cancel others/deal lock/idempotency/Lost race; dashboard Dhaka-month
+definitions/seed numbers/drill-down; PDF snapshot/hash/watermark; queued
+notifications/email; audit/correlation; reference admin/settings; bilingual
+UI/en-bn/BDT lakh/Dhaka formatting/responsive/keyboard; guarded bulk/demo
+data/idempotency; test-server deploy/rollback/monitoring. Include negative
+tests (manual Won, stale approval, cross-tenant 404, role 403, no direct SMTP,
+no unlocalized strings). No placeholders; end with "BMAD agent: Sofia".
+```
+
+#### 25.1.9 QA checkpoints - Sofia
+
+```text
+@bmad-agent-po Write aidlc-docs/modules/crm/inception/requirements/qa-checkpoints.md.
+Turn every CRM acceptance criterion into a regression checkpoint with a named
+test. Include API status/error matrix (401/403/404/422/409), tenant isolation/
+RLS DEMO vs DEMO2 404, ownership anti-enumeration, price snapshot immutability,
+server totals, state transition matrix, approval hash/SoD/threshold boundary
+(1,00,000 vs 1,00,001), 15x24h expiry boundary incl. exact ValidUntil instant,
+atomic acceptance rollback/concurrent acceptance/Lost race/idempotency replay
+and 30-day expiry/conflict, dashboard Dhaka month boundary/7-420,000-7-of-18,
+PDF snapshot/hash/DRAFT watermark/authorization, queued email no-inline send/
+retry/dead-letter, tenant-safe cache no deals/secrets, audit append-only/
+correlation, localization bn-BD/en/BDT lakh/Dhaka/bidirectional switching,
+responsive/keyboard/no hardcoded strings, bulk import/guarded demo-data
+idempotency, clean-clone/make/docker/coverage/security scans and agy evidence
+closure. No placeholders; end with "BMAD agent: Sofia".
+```
+
+#### 25.1.10 Workflow Planning - John
+
+```text
+@bmad-agent-pm Write aidlc-docs/modules/crm/inception/plans/execution-plan.md
+formalizing the CRM module delivery plan from the approved CRM spec, BRD/PRD/
+SRS, personas/epics/stories/QA, docs/CRM_Quotations_Deal_Management_Execution_Plan.md
+and docs/CRM_Quotations_Deal_Management_Full_Execution_Pipeline.md.
+
+Include phases and depth (module inception through construction, build/test,
+test-server deployment/bulk data/live verification, release/retrospective),
+units U-CRM-01..U-CRM-07 with sequence/dependencies/waves, quality/test gates,
+risks and success criteria, module enablement/entitlement, reference/demo data
+workstream (AcmeScenario DEMO, BulkVolume DEMO2, guarded endpoint/CLI), test-
+server deployment/backup/rollback/black-box report workstream, open decisions/
+owners, trace matrix closure, common-mistake/pre-release checks, Mermaid
+workflow with a text fallback, and required agy verification evidence paths
+for each CRM BMAD batch. End with "BMAD agent: John".
+```
+
+#### 25.1.11 Application Design - Winston
+
+```text
+@bmad-agent-architect Write the CRM Quotations & Deal Management module
+application design under aidlc-docs/modules/crm/inception/application-design/.
+Read the CRM spec (Revision 0.2 governs), approved CRM requirements/stories/
+workflow plan, docs/CRM_Quotations_Deal_Management_Execution_Plan.md,
+docs/CRM_Quotations_Deal_Management_Full_Execution_Pipeline.md, AGENTS.md,
+.agents/rules/*.md, platform amendments AMD-01..05 and existing core design
+artifacts under aidlc-docs/inception/application-design/ first.
+
+Produce complete CRM deliverables (no placeholders, BMAD agent line, trace
+IDs, Mermaid diagrams with text fallback):
+1. architecture.md: crm.quotations module inside ERP_net_23; project layout
+   src/Modules/Erp.Crm{,Application,Infrastructure} following Erp.Legal/ABP
+   pattern; module manifest/extension contract/permissions/navigation/config/
+   localization/jobs/events/migrations/entitlement module:crm.quotations/data
+   ownership; IErpModelConfiguration/ErpDbContext/ErpApiModule wiring;
+   integration with core identity/TenantMembership, RBAC/ABAC, localization,
+   audit, queued email, PDF/documents, numbering, configuration, caching, bulk
+   import/export; SOLID/repository per aggregate + Unit of Work; tenant
+   isolation/RLS; deployment/migration compatibility; test architecture;
+   resiliency/failure behavior; D-CRM-01 note superseding spec D-01 standalone.
+2. erd.md: Mermaid erDiagram + text fallback + table contract/PK/FK/unique/
+   CHECK/indexes/RLS predicates/migration parity checklist for CRM reference
+   tables (CrmCustomers, CrmProducts, CrmPriceLists, CrmPriceListItems with
+   versions, CrmSalespeople linked to User/TenantMembership), CrmDeals,
+   CrmQuotations, CrmQuotationLines, CrmQuotationApprovals, CrmQuotationEvidence,
+   CrmQuotationPdf, CRM idempotency table if core 24h/scope insufficient,
+   notice dedupe; map CRM audit to core append-only AuditEvents (no duplicate
+   mutable chain); all constraints/checks/filtered unique accepted quote/index.
+3. module-contract.md: exact manifest/permissions/roles CrmSalesperson/
+   CrmSalesDirector/CrmAdmin/navigation/config/jobs/events/migrations/
+   entitlement/localization; ownership/server-side auth rules; admin no deal
+   access by default.
+4. api-design.md: /api/app/crm/... endpoint/request/response contracts per
+   execution plan/spec 10.1-10.5, error codes/statuses, auth/ownership/
+   idempotency replay/conflict, paging 50/max 200/sort/filter, locale,
+   correlation IDs, OpenAPI strategy.
+5. state-concurrency-design.md: named-action state machine/transition matrix,
+   draft-only edit/immutability/versioning, approval content hash canonicalization/
+   invalidation/threshold/SoD, send checks, expiry synchronous check + idempotent
+   worker/notices, atomic acceptance/Won/cancel others with deal row lock,
+   Lost race/transitions/manual-Won refusal, idempotency lifetime/cleanup,
+   concurrency/rollback-injection test design.
+6. audit-notification-pdf-cache-design.md: core append-only audit mapping/
+   before-after/correlation; queued-only notification/email templates bn-BD/en
+   and dedupe; PDF from snapshots with DRAFT watermark/company/deal/version/
+   dates/validity/customer/lines/prices/totals/terms/content hash/authorized
+   route; safe tenant-scoped cache metadata only/invalidation/metrics/tests
+   (never cache deals/quotes/approvals/PII/secrets).
+7. localization-design.md: module-owned versioned bn-BD/en resources for UI/
+   errors/notifications/email/PDF/export; stable codes + localized messages;
+   BDT lakh/Bangla numerals/Asia-Dhaka dates; fallback/placeholder/plural
+   validation; missing-key tests; UTF-8/Bangla PDF/fonts; no hardcoded strings.
+8. bulk-demo-data-design.md: shared CSV/XLSX import types/templates/dry-run/
+   validation/error reports/Bangla UTF-8/idempotency; CrmDemoDataSeeder
+   AcmeScenario DEMO exact Dec scenario/BulkVolume DEMO2 via domain services
+   in batches/deterministic keys; guarded POST /api/app/crm/admin/demo-data
+   + optional DbMigrator CLI; Crm__DemoData__Enabled default false/ResetEnabled
+   false/permission/audit/synthetic data/no credentials in logs; count
+   verification.
+9. security-review.md: authN/authZ/ownership 404/role 403/tenant RLS/background/
+   report/PDF/demo isolation, secret handling, imports/upload/export safety,
+   cache risks, audit tamper resistance, injection, rate limits/support
+   access, HTTPS/log privacy, secure defaults and tests.
+10. ui-design.md: CRM route/screen specs (deal list/detail, quotation editor/
+    detail, director approvals queue, director dashboard, reference/settings/
+    admin/import/demo), role menu visibility, read-only sent views, blocked
+    action messages using error codes, no manual Won, bilingual bn-BD/en,
+    BDT lakh/Dhaka formatting, responsive/mobile/keyboard/accessibility, inline
+    error/success no blocking overlay, Playwright map.
+11. ADRs under application-design/adr/: multi-tenant module integration (D-CRM-01
+    confirmed vs spec D-01), snapshot pricing/hash, lifecycle/approval/SoD,
+    validity/expiry timezone, atomic acceptance/Lost/idempotency/concurrency,
+    audit mapping/core chain, demo/bulk seeding, PDF storage/hash, cache policy,
+    idempotency store, localization.
+12. test-architecture.md: unit/architecture/API-real-SQL/Angular/Playwright/
+    security/perf/clean-clone mapping to 88 ATs, 25 E cases, 22 BRs, 134 core
+    baseline + CRM tests, fixtures/isolation/demo data, rollback/race tests,
+    migration parity, observability/health; never EF InMemory for persistence/
+    RLS.
+Record open assumptions honestly; do not invent legal/security sign-off. Run
+no code generation. End with "BMAD agent: Winston".
+```
+
+#### 25.1.12 Units Generation - Sofia
+
+```text
+@bmad-agent-po Slice the CRM Quotations & Deal Management module into units,
+stories, acceptance criteria and tests in the ticket tree using the approved
+CRM PRD/SRS/epics/user-stories/QA/architecture/ERD/module contract/focused
+designs/decisions and docs/CRM_Quotations_Deal_Management_Execution_Plan.md.
+
+Write aidlc-docs/modules/crm/inception/plans/unit-plan.md, ticket tree and
+unit trace closure. Use the units:
+- U-CRM-01 Module foundation, data model, reference data & settings
+- U-CRM-02 Deals & Draft quotations
+- U-CRM-03 Lifecycle, send, approval & expiry
+- U-CRM-04 Acceptance, Lost, idempotency & concurrency
+- U-CRM-05 Director dashboard, PDF & notifications
+- U-CRM-06 Angular CRM UI & localization
+- U-CRM-07 Bulk reference import, demo data & ops
+Every story belongs to one unit with acceptance criteria/tests, inputs,
+outputs, dependencies and exit criteria. Map all 99 FRs (73 mandatory + 26
+recommended), 22 BRs, 16 NFRs, 88 ATs, 25 edge cases, 9 scenarios and 9
+settings; include module/platform integration, audit, queued email, cache,
+localization, RLS, idempotency/concurrency, demo data and deploy/rollback
+stories. Validate traceability closure; no placeholders; end with
+"BMAD agent: Sofia".
+```
+
+#### 25.1.13 Implementation - `bmad-build` story/unit
+
+```text
+@bmad-build Implement the approved CRM story from the ticket tree in ERP_net_23
+(branch feature/crm-quotations-module). Read the story/acceptance criteria,
+unit functional/NFR/infrastructure/code-generation design, CRM spec Revision 0.2,
+approved CRM architecture/ERD/module contract/API/security designs, AGENTS.md,
+.agents/rules/*.md and any AGY-CRM issue assigned to this story first.
+
+Apply SOLID, repository per aggregate + Unit of Work, module boundaries,
+tenant-scoped ERP module pattern (src/Modules/Erp.Crm* + IErpModelConfiguration
++ module manifest/entitlement), server-side authorization/RLS/404/403/422/409
+rules, queued-only email (no direct SMTP), tenant-safe cache (never cache CRM
+deals/quotes/approvals/secrets), Bangla/English localization with no hardcoded
+user-visible strings, BDT lakh/Asia/Dhaka formatting, core append-only audit
+with correlation, price snapshots/immutability/approval content hash/atomic
+acceptance/Lost/idempotency/concurrency/expiry/dashboard/PDF rules as relevant.
+
+Write pure unit tests for every business rule (no DB/network/file/SMTP/real
+clock) and required real SQL Server API/integration tests, Angular tests and
+Playwright E2E where applicable; never use EF InMemory for persistence/RLS
+tests. Keep methods/tests short and single-purpose; do not copy-paste or add
+unsafe dependencies; do not disable linters or skip failing tests; no secrets.
+
+Run relevant tests/coverage/lint, update traceability, module/root state/audit
+if applicable, and report files changed, tests run, acceptance criteria covered
+and open questions. Do not implement unrelated stories. Commit in small typed
+commits without any AI co-author line.
+```
+
+#### 25.1.14 Code Review - `bmad-code-review`
+
+```text
+@bmad-code-review Review the implemented CRM story/unit/branch in ERP_net_23
+(branch feature/crm-quotations-module) against the approved story and acceptance
+criteria, CRM spec Revision 0.2/original requirements, approved architecture/
+ERD/module contract/API/state-concurrency/security/audit-email-PDF-cache/
+localization/bulk-demo/test designs, AGENTS.md and .agents/rules/*.md.
+
+Check SOLID/dependency direction, repository per aggregate + Unit of Work, no
+DbContext leakage, module boundaries/no core edits beyond approved extension
+points, tenant isolation/RLS/404/403/422/409 behavior, authorization on every
+path (API/job/report/export/PDF), price snapshots/immutability/approval hash/
+SoD/expiry/atomic acceptance/Lost/idempotency/concurrency/audit/queued-email/
+cache/localization/BDT-Dhaka/PDF rules, pure unit test quality/coverage and
+real-SQL/API/Angular/Playwright coverage of acceptance criteria/edge cases,
+common-mistake safeguards (no secrets/hardcoded strings/skipped tests/disabled
+linters/copy-paste/overlong functions; clean-clone/typed commits/no AI
+co-author), and missing tests/trace gaps. Report blocking/major/minor findings
+with file/line evidence and required fixes. Do not modify files unless asked.
+```
+
+#### 25.1.15 E2E/API test generation - `bmad-qa-generate-e2e-tests`
+
+```text
+@bmad-qa-generate-e2e-tests Add API and Playwright E2E tests for the CRM
+Quotations & Deal Management feature(s) in ERP_net_23 (branch
+feature/crm-quotations-module) following the repository's existing test
+harnesses. Read the approved CRM stories/acceptance criteria, QA checkpoints,
+test architecture, execution plan/pipeline and AGENTS/rules.
+
+Use real SQL Server for API/integration tests (never EF InMemory), pure fakes
+for unit tests, and Playwright with the existing browser/config conventions for
+bilingual (en and bn-BD) UI scenarios. Cover the 9 spec C.5 scenarios and
+all relevant AT-* cases/edge cases/roles/tenant isolation/ownership 404/403/
+422/409/validation/price snapshots/versions/approval hash/SoD/expiry boundary/
+atomic acceptance/Lost/idempotency/concurrency/idempotency replay-conflict/
+dashboard exact seed numbers/PDF hash/watermark/authorization/audit/queued
+email/localization/responsive-keyboard/blocked action messages. Keep tests
+short, named Method_WhenCondition_ExpectOutcome, deterministic/idempotent with
+unique data and cleanup. Do not disable linters or weaken assertions; do not
+commit secrets/reports. Report files/tests added and evidence.
+```
+
+#### 25.1.16 Production Readiness - Winston
+
+```text
+@bmad-agent-architect Complete the production readiness package for the CRM
+Quotations & Deal Management module under
+aidlc-docs/modules/crm/operations/. Use the CRM spec/design/implementation,
+approved execution plan, test-server evidence and platform policies.
+
+Produce production-readiness.md, migration-plan.md, release-checklist.md,
+release-notes.md and CRM runbooks under operations/runbooks/ covering:
+- CRM module enablement/entitlement/plan roles/permissions rollout and
+  disable/rollback without data loss;
+- CRM additive migration rollout/verification/backup/restore, RLS parity,
+  seed/backfill, and safe re-run/idempotency;
+- guarded demo/bulk seed endpoint/CLI flags (disabled by default in
+  production), synthetic data, cleanup/reset policy and credentials handling;
+- expiry background job/notices monitoring, retry/idempotency/alerting;
+- PDF/document storage retention/access, queued email templates/dispatcher
+  health (reuse core queue runbook; no direct SMTP), tenant-safe cache
+  invalidation, audit integrity/verification;
+- support access/module troubleshooting/incident response/release rollback;
+- UAT scenarios (all 9 C.5 scenarios, approval/SOD, atomic acceptance/Lost/
+  concurrency/idempotency, expiry boundary, dashboard exact numbers, PDF/hash,
+  cross-tenant/ownership/role errors, Bangla/English/BDT/Dhaka, bulk import/
+  demo seed guards);
+- monitoring/metrics/alerts/health checks/performance baseline and known
+  limitations/residual external prerequisites;
+- clean-clone/reproducibility/dependency/secret checks and hand-in checklist
+  (README, OpenAPI, .env.example, Dockerfiles/compose, Makefile, SUBMISSION
+  if required, architecture/ERD placement, no course material/tool files).
+
+Do not claim any prerequisite/legal/security sign-off that is not actually
+recorded. End with "BMAD agent: Winston".
+```
+
+#### 25.1.17 Retrospective - `bmad-retrospective`
+
+```text
+@bmad-retrospective Run the retrospective for the completed CRM Quotations &
+Deal Management module (epic/module) in ERP_net_23 using the evidence from
+aidlc-docs/modules/crm/ (requirements, design, units, construction,
+build-and-test, operations, reviews/agy), test/deployment/bulk-data/black-box
+report evidence, git commits and the docs/hr-common-mistakes.md checklist.
+Produce aidlc-docs/modules/crm/operations/retrospective.md with sourced
+findings, what went well, what failed/near-misses, action items, follow-ups
+for future modules, and acceptance/closure status. Confirm no unresolved valid
+AGY-CRM findings, no secret/report/course material committed, clean-clone and
+hand-in checks met; do not invent evidence. End with "BMAD agent: Sofia" or
+the template-defined BMAD owner line.
+```
+
+#### 25.1.18 Document/evidence review - `bmad-review`
+
+```text
+@bmad-review Review the CRM Quotations & Deal Management module artifacts in
+aidlc-docs/modules/crm/ (including the stated stage batch: requirements /
+stories / workflow plan / design / units / build-test evidence / production
+readiness as applicable) against docs/CRM_Quotations_Deal_Management_Complete.md
+(Revision 0.2), docs/CRM_Quotations_Deal_Management_Execution_Plan.md,
+docs/CRM_Quotations_Deal_Management_Full_Execution_Pipeline.md, AGENTS.md,
+.agents/rules/*.md, platform amendments AMD-01..05 and existing platform
+architecture. Check completeness, traceability, contradictions, placeholders,
+Given/When/Then criteria, BMAD agent lines, decision coverage, tenant/security/
+RLS/audit/queued-email/cache/localization/BDT-Dhaka/PDF/demo-data/test/deploy/
+rollback requirements, common-mistake safeguards and gate exit criteria.
+Report blocking/major/minor findings with file/section evidence and required
+fixes; do not modify files. End with PASS/FAIL/conditional verdict.
+```
+
+#### 25.1.19 `agy` verification / fix loop
+
+Use the full CRM verification prompt and PowerShell evidence-save pattern in Section 3.3 (`## Mandatory agy verification process`). After `agy` returns findings, reopen the owning BMAD specialist in a fresh chat with this prompt:
+
+```text
+Reopen <BMAD specialist name> for ERP_net_23 CRM module. Read
+docs/CRM_Quotations_Deal_Management_Complete.md (Revision 0.2),
+docs/CRM_Quotations_Deal_Management_Execution_Plan.md,
+docs/CRM_Quotations_Deal_Management_Full_Execution_Pipeline.md,
+aidlc-docs/modules/crm/reviews/agy/issue-log.md and the verification evidence
+file <verification file path> containing findings <AGY-CRM-xxx list>.
+Fix only the valid findings you own in the named CRM artifacts with the
+source requirement winning over any wrong document wording; do not invent
+requirements or modify files outside your artifact scope. Record resolution
+references/status in the issue log when appropriate and update module/root
+state/audit if it is a gate-level document. Do not mark findings false
+positive without cited evidence; do not edit .aidlc/aidlc-rules. Return the
+files changed and confirmation that the artifact is ready for targeted agy
+re-verification.
+```
+
+### 25.2 Verification prompt appendix (batches)
 
 Use the following openings with the Section 3.3 template and actual CRM document paths:
 
