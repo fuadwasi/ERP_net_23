@@ -206,7 +206,7 @@ Append-only log of user inputs, AI responses, stage completions, gate approvals,
 
 ## CRM Module Extension - Phase 0 (2026-12-19)
 
-**User Input:** Execute the full docs/CRM_Quotations_Deal_Management_Full_Execution_Pipeline.md plan to complete the CRM Quotations & Deal Management module (crm.quotations) as a tenant-scoped module of ERP_net_23, running BMAD/AI-DLC phases, gy verification after each batch, typed commits and a maintained implementation log.
+**User Input:** Execute the full docs/CRM_Quotations_Deal_Management_Full_Execution_Pipeline.md plan to complete the CRM Quotations & Deal Management module (crm.quotations) as a tenant-scoped module of ERP_net_23, running BMAD/AI-DLC phases, agy verification after each batch, typed commits and a maintained implementation log.
 
 **AI Response:** Verified branch feature/crm-quotations-module, tools (dotnet 11.0.101 target net10.0, node 26.14.0, npm 11.21.3, python 3.12.10, agy 1.5.31 returning AGY_OK), AI-DLC rules v1.0.0 and BMAD scaffold. Confirmed D-CRM-01 ERP multi-tenant module (spec D-01 standalone superseded). Initialized aidlc-docs/modules/crm/ workspace with state, audit, tool report, reviews/agy README and issue log, implementation log; added .gitignore CRM report rule. No CRM application code/migration before design/units gates.
 
