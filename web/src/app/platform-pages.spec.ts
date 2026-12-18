@@ -7,6 +7,7 @@ import { PlatformAuditComponent } from './platform-audit.component';
 import { PlatformModulesComponent } from './platform-modules.component';
 import { PlatformTenantsComponent } from './platform-tenants.component';
 import { ModulesService } from './proxy/api/modules.service';
+import { PlatformAdminService } from './proxy/api/platform-admin.service';
 import { TenantsService } from './proxy/api/tenants.service';
 
 describe('Platform pages server-side paging', () => {
@@ -38,6 +39,7 @@ describe('Platform pages server-side paging', () => {
       providers: [
         provideRouter(routes),
         { provide: TenantsService, useValue: tenantsProxy },
+        { provide: PlatformAdminService, useValue: {} },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(PlatformTenantsComponent);

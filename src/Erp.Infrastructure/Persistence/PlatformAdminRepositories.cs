@@ -47,6 +47,7 @@ public sealed class EventLogRepository : RepositoryBase<EventLog>, IEventLogRepo
         if (!platformView) query = query.Where(e => e.TenantId == tenantId);
         return await query.OrderByDescending(e => e.OccurredAtUtc).Take(Math.Clamp(limit, 1, 2000)).ToListAsync(ct);
     }
+    public override async Task<EventLog?> GetByIdAsync(Guid id, CancellationToken ct = default) => await Set.IgnoreQueryFilters().FirstOrDefaultAsync(e => e.Id == id, ct);
 }
 
 public sealed class PlatformMfaCodeRepository : RepositoryBase<PlatformMfaCode>, IPlatformMfaCodeRepository

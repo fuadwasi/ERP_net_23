@@ -124,6 +124,19 @@ public static class EndpointsPlatformAdmin
             var logs = await admin.ListEventLogsAsync(true, limit, ct);
             return Results.Ok(logs.Select(l => new { l.Id, l.TenantId, l.Severity, l.Source, l.EventType, l.Message, l.DetailsJson, l.CorrelationId, l.UserId, l.IpAddress, l.OccurredAtUtc, isGlobal = l.TenantId == null }));
         });
+        app.MapGet("/api/app/platform/event-logs/{id:guid}", async (Guid id, HttpContext ctx, PlatformAdministrationService admin, CancellationToken ct) =>
+        {
+            await ctx.RequirePlatformAdminAsync();
+            var log = await admin.GetEventLogAsync(id, true, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "Event log not found.");
+            return Results.Ok(new { log.Id, log.TenantId, log.Severity, log.Source, log.EventType, log.Message, log.DetailsJson, log.CorrelationId, log.UserId, log.IpAddress, log.OccurredAtUtc, isGlobal = log.TenantId == null });
+        });
+        app.MapGet("/api/app/event-logs/{id:guid}", async (Guid id, HttpContext ctx, PlatformAdministrationService admin, CancellationToken ct) =>
+        {
+            await ctx.RequireAuthAsync();
+            ctx.RequireTenant();
+            var log = await admin.GetEventLogAsync(id, false, ct) ?? throw new ErpException(404, ErrorCodes.NotFound, "Event log not found.");
+            return Results.Ok(new { log.Id, log.TenantId, log.Severity, log.Source, log.EventType, log.Message, log.DetailsJson, log.CorrelationId, log.UserId, log.IpAddress, log.OccurredAtUtc, isGlobal = false });
+        });
         app.MapGet("/api/app/event-logs", async (HttpContext ctx, PlatformAdministrationService admin, int limit = 500, CancellationToken ct = default) =>
         {
             await ctx.RequireAuthAsync();

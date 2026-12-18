@@ -40,4 +40,6 @@ export class PlatformAdminService {
 
   getPlatformEventLogs = (limit = 500, config?: Partial<Rest.Config>) => this.req('GET', '/api/app/platform/event-logs', undefined, { limit }, config);
   getTenantEventLogs = (limit = 500, config?: Partial<Rest.Config>) => this.req('GET', '/api/app/event-logs', undefined, { limit }, config);
+  getPlatformEventLog = (id: string, config?: Partial<Rest.Config>) => this.req('GET', `/api/app/platform/event-logs/${id}`, undefined, undefined, config);
+  getTenantEventLog = (id: string, config?: Partial<Rest.Config>) => this.req('GET', `/api/app/event-logs/${id}`, undefined, undefined, config);
 }

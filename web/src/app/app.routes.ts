@@ -13,6 +13,7 @@ import { PlatformAuditComponent } from './platform-audit.component';
 import { PlatformModulesComponent } from './platform-modules.component';
 import { PlatformLocalizationComponent } from './platform-localization.component';
 import { PlatformEventLogsComponent } from './platform-event-logs.component';
+import { PlatformEventLogDetailComponent } from './platform-event-log-detail.component';
 import { PlatformTenantDetailComponent } from './platform-tenant-detail.component';
 import { AdminLayoutComponent } from './admin-layout.component';
 import { AdminSectionComponent } from './admin-section.component';
@@ -52,6 +53,7 @@ export const routes: Routes = [
     children: [
       { path: 'dashboard', component: DashboardComponent },
       { path: 'event-logs', component: PlatformEventLogsComponent },
+      { path: 'event-logs/:id', component: PlatformEventLogDetailComponent },
       ...sections.map(([path, section]) => ({
         path,
         component: AdminSectionComponent,
@@ -75,6 +77,7 @@ export const routes: Routes = [
       { path: 'modules', component: PlatformModulesComponent },
       { path: 'localization', component: PlatformLocalizationComponent },
       { path: 'event-logs', component: PlatformEventLogsComponent },
+      { path: 'event-logs/:id', component: PlatformEventLogDetailComponent },
     ],
   },
   { path: '**', redirectTo: 'dashboard' },

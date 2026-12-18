@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { I18nService } from './i18n.service';
 import { PagerComponent } from './pager.component';
 import { TenantsService } from './proxy/api/tenants.service';
+import { PlatformAdminService } from './proxy/api/platform-admin.service';
 
 @Component({
   selector: 'app-platform-tenants',
@@ -198,19 +199,24 @@ import { TenantsService } from './proxy/api/tenants.service';
             }
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Email</th><th>Name</th><th>Employee ID</th><th>User status</th><th>Membership</th><th>MFA</th></tr></thead>
+                <thead><tr><th>Email</th><th>Name</th><th>Phone</th><th>Employee ID</th><th>User status</th><th>Membership</th><th>MFA</th><th>Actions</th></tr></thead>
                 <tbody>
                   @for (user of tenantUsers(); track user.id) {
                     <tr>
                       <td>{{ user.email }}</td>
                       <td>{{ user.displayName }}</td>
+                      <td>{{ user.phoneNumber || '-' }}</td>
                       <td>{{ user.employeeId || '-' }}</td>
                       <td><span class="status-badge" [class.status-active]="user.userStatus === 'Active'" [class.status-suspended]="user.userStatus === 'Suspended'" [class.status-disabled]="user.userStatus === 'Disabled'" [class.status-retired]="user.userStatus === 'Terminated'">{{ user.userStatus }}</span></td>
                       <td><span class="status-badge" [class.status-active]="user.membershipStatus === 'Active'" [class.status-suspended]="user.membershipStatus === 'Suspended'" [class.status-disabled]="user.membershipStatus === 'Disabled'">{{ user.membershipStatus }}</span></td>
                       <td>{{ user.mfaEnabled ? 'Enabled' : 'Disabled' }}</td>
+                      <td class="actions">
+                        <button type="button" class="secondary" (click)="editModalUser(user)">Edit</button>
+                        <button type="button" class="secondary" (click)="toggleModalMfa(user)">{{ user.mfaEnabled ? 'Disable MFA' : 'Enable MFA' }}</button>
+                      </td>
                     </tr>
                   } @empty {
-                    <tr><td colspan="6" class="muted">{{ i18n.t('common.noData') }}</td></tr>
+                    <tr><td colspan="8" class="muted">{{ i18n.t('common.noData') }}</td></tr>
                   }
                 </tbody>
               </table>
@@ -225,6 +231,26 @@ import { TenantsService } from './proxy/api/tenants.service';
                 <div class="muted">Domains: {{ domainsText() }}</div>
               }
             </div>
+            @if (editingUserId()) {
+              <div class="card" style="background: var(--erp-surface-alt); margin-top: .75rem">
+                <h3>Edit user ? {{ euEmail }}</h3>
+                <form (ngSubmit)="saveModalUser()" class="form-grid">
+                  <label>Display name<input name="modalEuName" [(ngModel)]="euName" required /></label>
+                  <label>Email<input name="modalEuEmail" type="email" [(ngModel)]="euEmail" required /></label>
+                  <label>Phone<input name="modalEuPhone" type="tel" [(ngModel)]="euPhone" required /></label>
+                  <label>Employee ID<input name="modalEuEmployee" [(ngModel)]="euEmployee" /></label>
+                  <label>Preferred language<input name="modalEuLang" [(ngModel)]="euLang" /></label>
+                  <div class="actions">
+                    <button type="submit">Save user</button>
+                    <button type="button" class="secondary" (click)="editingUserId.set(null)">Cancel</button>
+                  </div>
+                </form>
+                <form (ngSubmit)="resetModalPassword()" class="form-grid">
+                  <label>New password (reset)<input name="modalEuPassword" type="password" [(ngModel)]="euPassword" required /></label>
+                  <div><button type="submit" class="secondary">Reset password</button></div>
+                </form>
+              </div>
+            }
           </section>
         </div>
       }
@@ -234,6 +260,7 @@ import { TenantsService } from './proxy/api/tenants.service';
 export class PlatformTenantsComponent implements OnInit {
   readonly i18n = inject(I18nService);
   private readonly tenantsProxy = inject(TenantsService);
+  private readonly platformAdmin = inject(PlatformAdminService);
   readonly loading = signal(false);
   readonly error = signal('');
   readonly message = signal('');
@@ -252,6 +279,8 @@ export class PlatformTenantsComponent implements OnInit {
   readonly usage = signal<any>(null);
   readonly tenantDomains = signal<any[]>([]);
   readonly usersTenant = signal<any>(null);
+  readonly editingUserId = signal<string | null>(null);
+  euName = ''; euEmail = ''; euPhone = ''; euEmployee = ''; euLang = 'en'; euPassword = '';
   search = '';
   selectedTenantId = '';
   registerCode = '';
@@ -355,6 +384,7 @@ export class PlatformTenantsComponent implements OnInit {
     this.usersTenant.set(tenant);
     this.selectedTenantId = tenant.id;
     this.usersPage.set(1);
+    this.editingUserId.set(null);
     this.usersOpen.set(true);
     this.error.set('');
     try {
@@ -393,6 +423,55 @@ export class PlatformTenantsComponent implements OnInit {
       this.tenantUsers.set(result?.items ?? []);
       this.usersTotal.set(Number(result?.totalCount ?? 0));
     }
+  }
+
+  editModalUser(user: any): void {
+    this.editingUserId.set(user.id);
+    this.euName = user.displayName || ''; this.euEmail = user.email || ''; this.euPhone = user.phoneNumber || '';
+    this.euEmployee = user.employeeId || ''; this.euLang = user.preferredLanguage || 'en'; this.euPassword = '';
+  }
+
+  private async reloadModalUsers(): Promise<void> {
+    const tenant = this.usersTenant();
+    if (!tenant) return;
+    const users = await firstValueFrom(this.tenantsProxy.getPlatformTenantsByIdUsers(tenant.id, this.usersPage(), 20));
+    this.applyUsersResult(users);
+  }
+
+  async saveModalUser(): Promise<void> {
+    const id = this.editingUserId(); const tenant = this.usersTenant();
+    if (!id || !tenant) return;
+    this.error.set(''); this.message.set('');
+    try {
+      await firstValueFrom(this.platformAdmin.updatePlatformUser(id, {
+        tenantId: tenant.id, displayName: this.euName, email: this.euEmail, phoneNumber: this.euPhone,
+        employeeId: this.euEmployee || null, preferredLanguage: this.euLang, status: null,
+      }));
+      this.message.set(`User ${this.euEmail} updated`);
+      this.editingUserId.set(null);
+      await this.reloadModalUsers();
+    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
+  }
+
+  async resetModalPassword(): Promise<void> {
+    const id = this.editingUserId(); const tenant = this.usersTenant();
+    if (!id || !tenant) return;
+    this.error.set(''); this.message.set('');
+    try {
+      await firstValueFrom(this.platformAdmin.resetPlatformUserPassword(id, { tenantId: tenant.id, newPassword: this.euPassword }));
+      this.message.set(`Password reset for ${this.euEmail}`);
+      this.euPassword = '';
+    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
+  }
+
+  async toggleModalMfa(user: any): Promise<void> {
+    const tenant = this.usersTenant(); if (!tenant) return;
+    this.error.set(''); this.message.set('');
+    try {
+      await firstValueFrom(this.platformAdmin.setPlatformUserMfa(user.id, { tenantId: tenant.id, enabled: !user.mfaEnabled }));
+      this.message.set(`MFA ${!user.mfaEnabled ? 'enabled' : 'disabled'} for ${user.email}`);
+      await this.reloadModalUsers();
+    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
   }
 
   private async run(action: () => Promise<unknown>, success: string): Promise<void> {

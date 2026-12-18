@@ -73,6 +73,7 @@ public interface IAddressRepository
 public interface IEventLogRepository
 {
     Task<IReadOnlyList<EventLog>> ListAsync(Guid? tenantId, bool platformView, int limit = 500, CancellationToken ct = default);
+    Task<EventLog?> GetByIdAsync(Guid id, CancellationToken ct = default);
     Task AddAsync(EventLog log, CancellationToken ct = default);
 }
 

@@ -117,6 +117,13 @@ public sealed class PlatformAdministrationService
 
     public async Task<IReadOnlyList<EventLog>> ListEventLogsAsync(bool platformView, int limit = 500, CancellationToken ct = default)
         => await _events.ListAsync(_tc.TenantId, platformView, limit, ct);
+    public async Task<EventLog?> GetEventLogAsync(Guid id, bool platformView, CancellationToken ct = default)
+    {
+        var log = await _events.GetByIdAsync(id, ct);
+        if (log is null) return null;
+        if (!platformView && log.TenantId != _tc.TenantId) return null;
+        return log;
+    }
 
     public async Task<IReadOnlyList<object>> ListMfaCodesAsync(CancellationToken ct = default)
     {
