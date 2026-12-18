@@ -169,6 +169,15 @@ public static partial class DbSeeder
             var positions = await db.Positions.IgnoreQueryFilters().Where(p => p.TenantId == tenant.Id).ToListAsync(ct);
             var year = DateTime.UtcNow.Year;
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            if (!await db.ApprovalLimits.IgnoreQueryFilters().AnyAsync(l => l.TenantId == tenant.Id, ct))
+            {
+                var adminRole = await db.Roles.IgnoreQueryFilters().FirstOrDefaultAsync(r => r.Code == "TenantAdministrator" && r.TenantId == null, ct);
+                var ownerRole = await db.Roles.IgnoreQueryFilters().FirstOrDefaultAsync(r => r.Code == "TenantOwner" && r.TenantId == null, ct);
+                var demoRole = await db.Roles.IgnoreQueryFilters().FirstOrDefaultAsync(r => r.Code == "DemoAdministrator" && r.TenantId == null, ct);
+                if (adminRole is not null) db.ApprovalLimits.Add(new ApprovalLimit { TenantId = tenant.Id, RoleId = adminRole.Id, Currency = "BDT", MaxAmount = 50000m, IsActive = true });
+                if (ownerRole is not null) db.ApprovalLimits.Add(new ApprovalLimit { TenantId = tenant.Id, RoleId = ownerRole.Id, Currency = "BDT", MaxAmount = 500000m, IsActive = true });
+                if (demoRole is not null) db.ApprovalLimits.Add(new ApprovalLimit { TenantId = tenant.Id, RoleId = demoRole.Id, Currency = "BDT", MaxAmount = 100000m, IsActive = true });
+            }
             foreach (var m in memberships)
             {
                 var user = await db.Users.FirstOrDefaultAsync(u => u.Id == m.UserId, ct);
@@ -183,6 +192,15 @@ public static partial class DbSeeder
                     {
                         TenantId = tenant.Id, EmployeeReference = employeeRef, EmployeeName = user.DisplayName,
                         OrganizationUnitId = unit.Id, PositionId = pos?.Id, EffectiveFrom = new DateOnly(2026, 1, 1), Reason = "Demo seed joining"
+                    });
+                }
+                if (!await db.ReportingRelationships.IgnoreQueryFilters().AnyAsync(r => r.TenantId == tenant.Id && r.EmployeeReference == employeeRef, ct))
+                {
+                    var managerRef = employeeRef == "DEMO-EMP-101" || employeeRef == "DEMO2-EMP-101" ? "DEMO-MGR-001" : (tenant.Code == "DEMO" ? "DEMO-EMP-101" : "DEMO2-EMP-101");
+                    db.ReportingRelationships.Add(new ReportingRelationship
+                    {
+                        TenantId = tenant.Id, EmployeeReference = employeeRef, ManagerEmployeeReference = managerRef,
+                        RelationshipType = "Primary", EffectiveFrom = new DateOnly(2024, 7, 1)
                     });
                 }
                 if (!await db.EmployeeCareerEvents.IgnoreQueryFilters().AnyAsync(c => c.TenantId == tenant.Id && c.EmployeeReference == employeeRef, ct))

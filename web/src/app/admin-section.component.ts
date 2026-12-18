@@ -932,8 +932,9 @@ export class AdminSectionComponent implements OnInit {
           break;
         }
         case 'modules': {
-          const modules = await firstValueFrom(this.modulesProxy.getModules());
-          await this.setRows({ modules: modules || [] });
+          const result: any = await firstValueFrom(this.modulesProxy.getModules(1, 100));
+          const modules = Array.isArray(result) ? result : (result?.items ?? []);
+          await this.setRows({ modules });
           break;
         }
         case 'security': {
