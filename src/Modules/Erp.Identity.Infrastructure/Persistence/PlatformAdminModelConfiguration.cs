@@ -17,5 +17,10 @@ public sealed class PlatformAdminModelConfiguration : IErpModelConfiguration
         modelBuilder.Entity<EventLog>().HasIndex(x => new { x.TenantId, x.OccurredAtUtc });
         modelBuilder.Entity<EventLog>().HasIndex(x => new { x.Severity, x.OccurredAtUtc });
         modelBuilder.Entity<PlatformMfaCode>().HasIndex(x => x.CodeHash).IsUnique();
+        modelBuilder.Entity<EmployeeCareerEvent>().HasIndex(x => new { x.TenantId, x.EmployeeReference, x.EffectiveDate });
+        modelBuilder.Entity<AttendanceRecord>().HasIndex(x => new { x.TenantId, x.EmployeeReference, x.WorkDate });
+        modelBuilder.Entity<LeaveType>().HasIndex(x => new { x.TenantId, x.Code }).IsUnique();
+        modelBuilder.Entity<LeaveAllocation>().HasIndex(x => new { x.TenantId, x.EmployeeReference, x.Year, x.LeaveTypeId });
+        modelBuilder.Entity<LeaveRequest>().HasIndex(x => new { x.TenantId, x.EmployeeReference, x.StartDate });
     }
 }

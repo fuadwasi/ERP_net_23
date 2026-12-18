@@ -19,15 +19,21 @@ public sealed class AccountService
     private readonly ICacheInvalidationService _cacheInvalidation;
     private readonly IUnitOfWork _uow;
     private readonly ILocalizationService _localization;
+    private readonly IEmployeeAssignmentRepository _employeeAssignments;
+    private readonly IPositionRepository _positions;
+    private readonly IOrganizationUnitRepository _units;
+    private readonly IReportingRelationshipRepository _reporting;
 
     public AccountService(IUserRepository users, ITenantMembershipRepository memberships, IInvitationRepository invitations,
         IRoleRepository roles, IRoleAssignmentRepository assignments, IUserSessionRepository sessions, ITenantRepository tenants,
         IPasswordHasher hasher, ITokenService tokens, IClock clock, ICommunicationService communication,
-        IAuditService audit, ICacheInvalidationService cacheInvalidation, IUnitOfWork uow, ILocalizationService localization)
+        IAuditService audit, ICacheInvalidationService cacheInvalidation, IUnitOfWork uow, ILocalizationService localization,
+        IEmployeeAssignmentRepository employeeAssignments, IPositionRepository positions, IOrganizationUnitRepository units, IReportingRelationshipRepository reporting)
     {
         _users = users; _memberships = memberships; _invitations = invitations; _roles = roles; _assignments = assignments;
         _sessions = sessions; _tenants = tenants; _hasher = hasher; _tokens = tokens; _clock = clock;
         _communication = communication; _audit = audit; _cacheInvalidation = cacheInvalidation; _uow = uow; _localization = localization;
+        _employeeAssignments = employeeAssignments; _positions = positions; _units = units; _reporting = reporting;
     }
 
     public async Task<InvitationCreated> CreateInvitationAsync(Guid tenantId, string? email, string? employeeId, Guid roleId, string dataScope, Guid? orgUnitId, string? locale, Guid? actorUserId, CancellationToken ct = default)
@@ -204,27 +210,57 @@ public sealed class AccountService
     public async Task<IReadOnlyList<object>> ListUsersAsync(Guid tenantId, CancellationToken ct = default)
     {
         var memberships = await _memberships.ListByTenantAsync(tenantId, ct);
-        var result = new List<object>();
-        foreach (var m in memberships)
-        {
-            var user = await _users.GetByIdAsync(m.UserId, ct);
-            if (user is null) continue;
-            result.Add(new { user.Id, user.Email, user.EmployeeId, user.PhoneNumber, user.DisplayName, UserStatus = user.Status, MembershipId = m.Id, MembershipStatus = m.Status, EmployeeReference = m.EmployeeReference, user.PreferredLanguage, user.MfaEnabled });
-        }
-        return result;
+        return await EnrichUsersAsync(tenantId, memberships, ct);
     }
 
     public async Task<PagedResult<object>> ListUsersPagedAsync(Guid tenantId, int page, int pageSize, string? search = null, CancellationToken ct = default)
     {
         var paged = await _memberships.ListPagedByTenantAsync(tenantId, page, pageSize, search, ct);
+        var result = await EnrichUsersAsync(tenantId, paged.Items, ct);
+        return new PagedResult<object>(result, paged.Page, paged.PageSize, paged.TotalCount);
+    }
+
+    private async Task<List<object>> EnrichUsersAsync(Guid tenantId, IReadOnlyList<TenantMembership> memberships, CancellationToken ct)
+    {
         var result = new List<object>();
-        foreach (var m in paged.Items)
+        var roles = await _roles.ListAsync(tenantId, ct);
+        var positions = await _positions.ListByTenantAsync(tenantId, ct);
+        var units = await _units.ListByTenantAsync(tenantId, ct);
+        var assignments = await _employeeAssignments.ListByTenantAsync(tenantId, ct);
+        var reporting = await _reporting.ListByTenantAsync(tenantId, ct);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        foreach (var m in memberships)
         {
             var user = await _users.GetByIdAsync(m.UserId, ct);
             if (user is null) continue;
-            result.Add(new { user.Id, user.Email, user.EmployeeId, user.PhoneNumber, user.DisplayName, UserStatus = user.Status, MembershipId = m.Id, MembershipStatus = m.Status, EmployeeReference = m.EmployeeReference, user.PreferredLanguage, user.MfaEnabled });
+            var roleAssignments = await _assignments.ListByMembershipAsync(m.Id, ct);
+            var roleCodes = roleAssignments.Select(a => roles.FirstOrDefault(r => r.Id == a.RoleId)?.Code).Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c!).Distinct().ToList();
+            var employeeRef = m.EmployeeReference ?? user.EmployeeId;
+            var empAssignments = string.IsNullOrWhiteSpace(employeeRef) ? new List<EmployeeOrganizationAssignment>() : assignments.Where(a => a.EmployeeReference == employeeRef).OrderByDescending(a => a.EffectiveFrom).ToList();
+            var current = empAssignments.FirstOrDefault(a => a.EffectiveFrom <= today && (!a.EffectiveTo.HasValue || a.EffectiveTo.Value >= today)) ?? empAssignments.FirstOrDefault();
+            var unit = current is null ? null : units.FirstOrDefault(u => u.Id == current.OrganizationUnitId);
+            var position = current?.PositionId is Guid pid ? positions.FirstOrDefault(p => p.Id == pid) : null;
+            var managerRel = string.IsNullOrWhiteSpace(employeeRef) ? null : reporting.Where(r => r.EmployeeReference == employeeRef && r.EffectiveFrom <= today && (!r.EffectiveTo.HasValue || r.EffectiveTo.Value >= today)).OrderBy(r => r.RelationshipType == "Primary" ? 0 : 1).FirstOrDefault();
+            result.Add(new
+            {
+                user.Id, user.Email, user.EmployeeId, user.PhoneNumber, user.DisplayName, UserStatus = user.Status,
+                MembershipId = m.Id, MembershipStatus = m.Status, EmployeeReference = employeeRef,
+                user.PreferredLanguage, user.MfaEnabled,
+                roleCodes,
+                roles = roleCodes,
+                organizationUnitId = unit?.Id,
+                organizationUnitCode = unit?.Code,
+                organizationUnitName = unit?.Name,
+                department = unit?.Name,
+                positionId = position?.Id,
+                positionTitle = position?.Title,
+                designation = position?.Title,
+                managerEmployeeReference = managerRel?.ManagerEmployeeReference,
+                managerName = managerRel is null ? null : assignments.Where(a => a.EmployeeReference == managerRel.ManagerEmployeeReference).OrderByDescending(a => a.EffectiveFrom).Select(a => a.EmployeeName).FirstOrDefault() ?? managerRel.ManagerEmployeeReference,
+                joiningDateUtc = m.JoinedAtUtc
+            });
         }
-        return new PagedResult<object>(result, paged.Page, paged.PageSize, paged.TotalCount);
+        return result;
     }
 
     public async Task<User> SuspendAsync(Guid tenantId, Guid userId, Guid? actorUserId, string? reason, CancellationToken ct = default) => await TransitionAsync(tenantId, userId, Statuses.UserSuspended, Statuses.MembershipSuspended, actorUserId, "user.suspend", reason, ct);

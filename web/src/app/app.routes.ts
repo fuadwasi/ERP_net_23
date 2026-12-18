@@ -15,6 +15,7 @@ import { PlatformLocalizationComponent } from './platform-localization.component
 import { PlatformEventLogsComponent } from './platform-event-logs.component';
 import { PlatformEventLogDetailComponent } from './platform-event-log-detail.component';
 import { PlatformTenantDetailComponent } from './platform-tenant-detail.component';
+import { UserProfileComponent } from './user-profile.component';
 import { AdminLayoutComponent } from './admin-layout.component';
 import { AdminSectionComponent } from './admin-section.component';
 import { InvitationAcceptComponent, RecoveryComponent } from './auth-pages.component';
@@ -52,6 +53,7 @@ export const routes: Routes = [
     canActivate: [authGuard],
     children: [
       { path: 'dashboard', component: DashboardComponent },
+      { path: 'users/:id', component: UserProfileComponent },
       { path: 'event-logs', component: PlatformEventLogsComponent },
       { path: 'event-logs/:id', component: PlatformEventLogDetailComponent },
       ...sections.map(([path, section]) => ({

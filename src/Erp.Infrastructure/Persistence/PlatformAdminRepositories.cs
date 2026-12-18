@@ -57,3 +57,24 @@ public sealed class PlatformMfaCodeRepository : RepositoryBase<PlatformMfaCode>,
     public async Task<int> CountActiveAsync(CancellationToken ct = default) => await Set.CountAsync(c => c.IsActive, ct);
     public Task DeleteAsync(PlatformMfaCode code, CancellationToken ct = default) { Set.Remove(code); return Task.CompletedTask; }
 }
+
+
+public sealed class EmployeeProfileRepository : RepositoryBase<EmployeeCareerEvent>, IEmployeeProfileRepository
+{
+    public EmployeeProfileRepository(ErpDbContext db) : base(db) { }
+    public async Task<IReadOnlyList<EmployeeCareerEvent>> ListCareerAsync(Guid tenantId, string employeeReference, CancellationToken ct = default)
+        => await Db.EmployeeCareerEvents.IgnoreQueryFilters().Where(x => x.TenantId == tenantId && x.EmployeeReference == employeeReference).OrderByDescending(x => x.EffectiveDate).ToListAsync(ct);
+    public async Task AddCareerAsync(EmployeeCareerEvent item, CancellationToken ct = default) => await Db.EmployeeCareerEvents.AddAsync(item, ct);
+    public async Task<IReadOnlyList<AttendanceRecord>> ListAttendanceAsync(Guid tenantId, string employeeReference, DateOnly from, DateOnly to, CancellationToken ct = default)
+        => await Db.AttendanceRecords.IgnoreQueryFilters().Where(x => x.TenantId == tenantId && x.EmployeeReference == employeeReference && x.WorkDate >= from && x.WorkDate <= to).OrderByDescending(x => x.WorkDate).ToListAsync(ct);
+    public async Task AddAttendanceAsync(AttendanceRecord record, CancellationToken ct = default) => await Db.AttendanceRecords.AddAsync(record, ct);
+    public async Task<IReadOnlyList<LeaveType>> ListLeaveTypesAsync(Guid tenantId, CancellationToken ct = default)
+        => await Db.LeaveTypes.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).OrderBy(x => x.Code).ToListAsync(ct);
+    public async Task<IReadOnlyList<LeaveAllocation>> ListLeaveAllocationsAsync(Guid tenantId, string employeeReference, int year, CancellationToken ct = default)
+        => await Db.LeaveAllocations.IgnoreQueryFilters().Where(x => x.TenantId == tenantId && x.EmployeeReference == employeeReference && x.Year == year).ToListAsync(ct);
+    public async Task<IReadOnlyList<LeaveRequest>> ListLeaveRequestsAsync(Guid tenantId, string employeeReference, CancellationToken ct = default)
+        => await Db.LeaveRequests.IgnoreQueryFilters().Where(x => x.TenantId == tenantId && x.EmployeeReference == employeeReference).OrderByDescending(x => x.StartDate).ToListAsync(ct);
+    public async Task AddLeaveRequestAsync(LeaveRequest request, CancellationToken ct = default) => await Db.LeaveRequests.AddAsync(request, ct);
+    public async Task AddLeaveAllocationAsync(LeaveAllocation allocation, CancellationToken ct = default) => await Db.LeaveAllocations.AddAsync(allocation, ct);
+    public async Task AddLeaveTypeAsync(LeaveType type, CancellationToken ct = default) => await Db.LeaveTypes.AddAsync(type, ct);
+}

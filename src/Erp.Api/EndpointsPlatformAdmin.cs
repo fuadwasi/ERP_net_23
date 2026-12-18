@@ -206,5 +206,27 @@ public static class EndpointsPlatformAdmin
             await ctx.RequirePermissionAsync(Permissions.TenantsManage);
             return Results.Ok(await admin.ListTenantAddressesAsync(id, ct));
         });
+
+        // Tenant user 360-degree profile: roles, organization, manager, career, attendance, leave, approval rules
+        app.MapGet("/api/app/users/{id:guid}/profile", async (Guid id, HttpContext ctx, EmployeeProfileService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.UsersRead);
+            return Results.Ok(await svc.GetUserProfileAsync(ctx.RequireTenant(), id, ct));
+        });
+        app.MapPost("/api/app/users/{id:guid}/career-events", async (Guid id, CareerEventRequest req, HttpContext ctx, EmployeeProfileService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.UsersManage);
+            return Results.Ok(await svc.AddCareerEventAsync(ctx.RequireTenant(), id, req.EventType, req.Title, req.EffectiveDate, req.PreviousPosition, req.NewPosition, req.Score, req.Details ?? "{}", tc.UserId, ct));
+        });
+        app.MapPost("/api/app/users/{id:guid}/attendance", async (Guid id, AttendanceRequest req, HttpContext ctx, EmployeeProfileService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.UsersManage);
+            return Results.Ok(await svc.AddAttendanceAsync(ctx.RequireTenant(), id, req.WorkDate, req.Status, req.WorkHours, req.Notes, tc.UserId, ct));
+        });
+        app.MapPost("/api/app/users/{id:guid}/leave-requests", async (Guid id, LeaveRequestInput req, HttpContext ctx, EmployeeProfileService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.UsersManage);
+            return Results.Ok(await svc.AddLeaveRequestAsync(ctx.RequireTenant(), id, req.LeaveTypeId, req.StartDate, req.EndDate, req.Reason, tc.UserId, ct));
+        });
     }
 }

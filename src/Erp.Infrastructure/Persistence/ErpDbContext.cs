@@ -87,6 +87,11 @@ public sealed class ErpDbContext : DbContext
     public DbSet<Address> Addresses => Set<Address>();
     public DbSet<EventLog> EventLogs => Set<EventLog>();
     public DbSet<PlatformMfaCode> PlatformMfaCodes => Set<PlatformMfaCode>();
+    public DbSet<EmployeeCareerEvent> EmployeeCareerEvents => Set<EmployeeCareerEvent>();
+    public DbSet<AttendanceRecord> AttendanceRecords => Set<AttendanceRecord>();
+    public DbSet<LeaveType> LeaveTypes => Set<LeaveType>();
+    public DbSet<LeaveAllocation> LeaveAllocations => Set<LeaveAllocation>();
+    public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

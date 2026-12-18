@@ -30,7 +30,7 @@ import { WorkflowService } from './proxy/api/workflow.service';
   selector: 'app-admin-section',
   imports: [FormsModule, PagerComponent, RouterLink],
   template: `
-    <div class="page-content">
+    <div class="page-content platform-wide">
       <header class="section-head">
         <h1>{{ i18n.t(headingKey()) }}</h1>
         <button type="button" class="secondary" (click)="load()">{{ i18n.t('common.refresh') }}</button>
@@ -71,12 +71,18 @@ import { WorkflowService } from './proxy/api/workflow.service';
               <button type="submit">Invite user</button>
             </form>
             <table>
-              <thead><tr><th>Email</th><th>Name</th><th>Status</th><th>Membership</th><th>{{ i18n.t('common.actions') }}</th></tr></thead>
+              <thead><tr><th>Email</th><th>Name</th><th>Phone</th><th>Employee ID</th><th>Role</th><th>Designation / Position</th><th>Department / Unit</th><th>Manager</th><th>Joined</th><th>Status</th><th>Membership</th><th>MFA</th><th>{{ i18n.t('common.actions') }}</th></tr></thead>
               <tbody>
                 @for (u of rows('users'); track u.id) {
                   <tr>
-                    <td>{{ u.email }}</td><td>{{ u.displayName }}</td><td>{{ u.userStatus }}</td><td>{{ u.membershipStatus }}</td>
+                    <td>{{ u.email }}</td><td>{{ u.displayName }}</td><td>{{ u.phoneNumber || '-' }}</td><td>{{ u.employeeId || u.employeeReference || '-' }}</td>
+                    <td>{{ (u.roleCodes || []).join(', ') || '-' }}</td><td>{{ u.positionTitle || u.designation || '-' }}</td>
+                    <td>{{ u.organizationUnitName || u.department || '-' }}</td><td>{{ u.managerName || u.managerEmployeeReference || '-' }}</td>
+                    <td>{{ formatDate(u.joiningDateUtc) }}</td>
+                    <td><span class="status-badge" [class.status-active]="u.userStatus === 'Active'" [class.status-suspended]="u.userStatus === 'Suspended'">{{ u.userStatus }}</span></td>
+                    <td>{{ u.membershipStatus }}</td><td>{{ u.mfaEnabled ? 'Enabled' : 'Disabled' }}</td>
                     <td class="actions">
+                      <a [routerLink]="['/users', u.id]"><button type="button" class="secondary">Profile</button></a>
                       <button type="button" class="secondary" (click)="editTenantUser(u)">Edit</button>
                       <button type="button" class="secondary" (click)="toggleTenantUserMfa(u)">{{ u.mfaEnabled ? 'Disable MFA' : 'Enable MFA' }}</button>
                       <button type="button" class="secondary" (click)="userAction(u.id, 'suspend')">Suspend</button>
@@ -123,9 +129,12 @@ import { WorkflowService } from './proxy/api/workflow.service';
               </div>
               <button type="submit">Create unit</button>
             </form>
-            <table><thead><tr><th>Code</th><th>Name</th><th>Type</th><th>Parent</th></tr></thead><tbody>
-              @for (u of rows('units'); track u.id) { <tr><td>{{ u.code }}</td><td>{{ u.name }}</td><td>{{ u.type }}</td><td>{{ u.parentId }}</td></tr> }
-            </tbody></table>
+            <h3>Organization hierarchy</h3>
+            <div class="table-wrap">
+              <table><thead><tr><th>Hierarchy</th><th>Code</th><th>Name</th><th>Type</th><th>Parent</th></tr></thead><tbody>
+                @for (u of hierarchyUnits(); track u.id) { <tr><td>{{ u.indent }}<span class="muted">{{ u.branch }}</span></td><td>{{ u.code }}</td><td>{{ u.name }}</td><td>{{ u.type }}</td><td>{{ unitLabel(u.parentId) }}</td></tr> }
+              </tbody></table>
+            </div>
           </section>
           <section class="card">
             <h2>Positions</h2>
@@ -611,12 +620,22 @@ import { WorkflowService } from './proxy/api/workflow.service';
         @case ('modules') {
           <section class="card">
             <h2>{{ i18n.t('nav.modules') }}</h2>
-            <table><thead><tr><th>Module</th><th>Name</th><th>Version</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
-              @for (m of rows('modules'); track m.moduleId) {
-                <tr><td>{{ m.moduleId }}</td><td>{{ m.displayName }}</td><td>{{ m.version }}</td>
-                  <td class="actions"><button type="button" class="secondary" (click)="setModule(m.moduleId, true)">Enable</button><button type="button" class="secondary" (click)="setModule(m.moduleId, false)">Disable</button></td></tr>
-              }
-            </tbody></table>
+            <p class="muted">Tenant modules available from the module registry. Global disable overrides tenant enablement.</p>
+            <div class="table-wrap">
+              <table><thead><tr><th>Module</th><th>Name</th><th>Version</th><th>Global</th><th>Tenant status</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
+                @for (m of rows('modules'); track m.moduleId) {
+                  <tr>
+                    <td>{{ m.moduleId }}</td><td>{{ m.displayName }}</td><td>{{ m.version }}</td>
+                    <td><span class="status-badge" [class.status-enabled]="m.isGlobalEnabled !== false" [class.status-disabled]="m.isGlobalEnabled === false">{{ m.isGlobalEnabled === false ? 'Disabled globally' : 'Enabled' }}</span></td>
+                    <td><span class="status-badge" [class.status-enabled]="m.isEnabled" [class.status-disabled]="!m.isEnabled">{{ m.isEnabled ? 'Enabled' : (m.isGlobalEnabled === false ? 'Globally Disabled' : 'Disabled') }}</span></td>
+                    <td class="actions">
+                      <button type="button" class="secondary" [disabled]="m.isGlobalEnabled === false || m.isEnabled" (click)="setModule(m.moduleId, true)">Enable</button>
+                      <button type="button" class="secondary" [disabled]="m.isGlobalEnabled === false || !m.isEnabled" (click)="setModule(m.moduleId, false)">Disable</button>
+                    </td>
+                  </tr>
+                }
+              </tbody></table>
+            </div>
           </section>
         }
         @case ('security') {
@@ -736,6 +755,33 @@ export class AdminSectionComponent implements OnInit {
 
   rows(key: string): any[] {
     return this.data()[key] ?? [];
+  }
+
+  formatDate(value: string | null | undefined): string {
+    if (!value) return '-';
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? value : d.toISOString().slice(0, 10);
+  }
+
+  unitLabel(id: string | null | undefined): string {
+    if (!id) return '-';
+    const u = this.rows('units').find((x) => x.id === id);
+    return u ? `${u.code} - ${u.name}` : id;
+  }
+
+  hierarchyUnits(): any[] {
+    const units = this.rows('units');
+    const result: any[] = [];
+    const visit = (parentId: string | null | undefined, depth: number, branch: string) => {
+      const children = units.filter((u) => (u.parentId ?? null) === (parentId ?? null));
+      children.forEach((child, index) => {
+        result.push({ ...child, indent: '? '.repeat(depth), branch: branch + (index + 1) + '.' });
+        visit(child.id, depth + 1, branch + (index + 1) + '.');
+      });
+    };
+    visit(null, 0, '');
+    units.forEach((u) => { if (!result.some((r) => r.id === u.id)) result.push({ ...u, indent: '', branch: '?' }); });
+    return result;
   }
 
   formatMoney(value: number | string | null | undefined): string {

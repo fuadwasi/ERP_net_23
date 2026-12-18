@@ -268,7 +268,7 @@ const NAV_ITEMS: NavItem[] = [
       }
       .erp-content {
         width: 100%;
-        max-width: 1400px;
+        max-width: 1720px;
         margin: 0 auto;
         padding: 1.25rem;
         min-width: 0;

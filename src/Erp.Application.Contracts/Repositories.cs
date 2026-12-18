@@ -77,6 +77,20 @@ public interface IEventLogRepository
     Task AddAsync(EventLog log, CancellationToken ct = default);
 }
 
+public interface IEmployeeProfileRepository
+{
+    Task<IReadOnlyList<EmployeeCareerEvent>> ListCareerAsync(Guid tenantId, string employeeReference, CancellationToken ct = default);
+    Task AddCareerAsync(EmployeeCareerEvent item, CancellationToken ct = default);
+    Task<IReadOnlyList<AttendanceRecord>> ListAttendanceAsync(Guid tenantId, string employeeReference, DateOnly from, DateOnly to, CancellationToken ct = default);
+    Task AddAttendanceAsync(AttendanceRecord record, CancellationToken ct = default);
+    Task<IReadOnlyList<LeaveType>> ListLeaveTypesAsync(Guid tenantId, CancellationToken ct = default);
+    Task<IReadOnlyList<LeaveAllocation>> ListLeaveAllocationsAsync(Guid tenantId, string employeeReference, int year, CancellationToken ct = default);
+    Task<IReadOnlyList<LeaveRequest>> ListLeaveRequestsAsync(Guid tenantId, string employeeReference, CancellationToken ct = default);
+    Task AddLeaveRequestAsync(LeaveRequest request, CancellationToken ct = default);
+    Task AddLeaveAllocationAsync(LeaveAllocation allocation, CancellationToken ct = default);
+    Task AddLeaveTypeAsync(LeaveType type, CancellationToken ct = default);
+}
+
 public interface IPlatformMfaCodeRepository
 {
     Task<IReadOnlyList<PlatformMfaCode>> ListAsync(CancellationToken ct = default);

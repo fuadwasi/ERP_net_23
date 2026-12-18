@@ -42,4 +42,8 @@ export class PlatformAdminService {
   getTenantEventLogs = (limit = 500, config?: Partial<Rest.Config>) => this.req('GET', '/api/app/event-logs', undefined, { limit }, config);
   getPlatformEventLog = (id: string, config?: Partial<Rest.Config>) => this.req('GET', `/api/app/platform/event-logs/${id}`, undefined, undefined, config);
   getTenantEventLog = (id: string, config?: Partial<Rest.Config>) => this.req('GET', `/api/app/event-logs/${id}`, undefined, undefined, config);
+  getTenantUserProfile = (id: string, config?: Partial<Rest.Config>) => this.req('GET', `/api/app/users/${id}/profile`, undefined, undefined, config);
+  postUserCareerEvent = (id: string, req: any, config?: Partial<Rest.Config>) => this.req('POST', `/api/app/users/${id}/career-events`, req, undefined, config);
+  postUserAttendance = (id: string, req: any, config?: Partial<Rest.Config>) => this.req('POST', `/api/app/users/${id}/attendance`, req, undefined, config);
+  postUserLeaveRequest = (id: string, req: any, config?: Partial<Rest.Config>) => this.req('POST', `/api/app/users/${id}/leave-requests`, req, undefined, config);
 }

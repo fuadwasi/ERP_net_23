@@ -141,10 +141,82 @@ public static partial class DbSeeder
             await EnsureDemoUserAsync(db, hasher, demo2, "Employee", config["Seed:Demo2Employee1Email"] ?? "mehedi.hasan@erp.local", "Mehedi Hasan", "+8801811000003", demoPass, "DEMO2-EMP-103", "CTG", ct);
             await EnsureDemoUserAsync(db, hasher, demo2, "Employee", config["Seed:Demo2Employee2Email"] ?? "sadia.islam@erp.local", "Sadia Islam", "+8801811000004", demoPass, "DEMO2-EMP-104", "CTG", ct);
         }
+        await SeedEmployeeProfileDataAsync(db, demo, demo2, ct);
         await db.SaveChangesAsync(ct);
         await EnsureTenantDomainAsync(db, demo?.Id, "demo.erp.radiowavehub.com", ct);
         await EnsureTenantDomainAsync(db, demo2?.Id, "demo1.erp.radiowavehub.com", ct);
         await db.SaveChangesAsync(ct);
+    }
+
+    private static async Task SeedEmployeeProfileDataAsync(ErpDbContext db, Tenant? demo, Tenant? demo2, CancellationToken ct)
+    {
+        foreach (var tenant in new[] { demo, demo2 }.Where(t => t is not null).Select(t => t!))
+        {
+            var leaveTypes = await db.LeaveTypes.IgnoreQueryFilters().Where(t => t.TenantId == tenant.Id).ToListAsync(ct);
+            if (leaveTypes.Count == 0)
+            {
+                leaveTypes = new List<LeaveType>
+                {
+                    new() { TenantId = tenant.Id, Code = "ANNUAL", Name = "Annual Leave", AnnualAllocationDays = 20, IsPaid = true },
+                    new() { TenantId = tenant.Id, Code = "SICK", Name = "Sick Leave", AnnualAllocationDays = 14, IsPaid = true },
+                    new() { TenantId = tenant.Id, Code = "CASUAL", Name = "Casual Leave", AnnualAllocationDays = 10, IsPaid = true },
+                    new() { TenantId = tenant.Id, Code = "MATERNITY", Name = "Maternity Leave", AnnualAllocationDays = 112, IsPaid = true }
+                };
+                db.LeaveTypes.AddRange(leaveTypes);
+            }
+            var memberships = await db.TenantMemberships.IgnoreQueryFilters().Where(m => m.TenantId == tenant.Id).ToListAsync(ct);
+            var units = await db.OrganizationUnits.IgnoreQueryFilters().Where(u => u.TenantId == tenant.Id).ToListAsync(ct);
+            var positions = await db.Positions.IgnoreQueryFilters().Where(p => p.TenantId == tenant.Id).ToListAsync(ct);
+            var year = DateTime.UtcNow.Year;
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            foreach (var m in memberships)
+            {
+                var user = await db.Users.FirstOrDefaultAsync(u => u.Id == m.UserId, ct);
+                if (user is null) continue;
+                var employeeRef = m.EmployeeReference ?? user.EmployeeId ?? user.Id.ToString();
+                // Ensure current org assignment exists linked to the user's employee reference.
+                if (!await db.EmployeeOrganizationAssignments.IgnoreQueryFilters().AnyAsync(a => a.TenantId == tenant.Id && a.EmployeeReference == employeeRef, ct) && units.Count > 0)
+                {
+                    var unit = units.FirstOrDefault(u => u.Code == (employeeRef.StartsWith("DEMO2") ? "CTG" : "DHK")) ?? units[0];
+                    var pos = positions.FirstOrDefault(p => p.OrganizationUnitId == unit.Id) ?? positions.FirstOrDefault();
+                    db.EmployeeOrganizationAssignments.Add(new EmployeeOrganizationAssignment
+                    {
+                        TenantId = tenant.Id, EmployeeReference = employeeRef, EmployeeName = user.DisplayName,
+                        OrganizationUnitId = unit.Id, PositionId = pos?.Id, EffectiveFrom = new DateOnly(2026, 1, 1), Reason = "Demo seed joining"
+                    });
+                }
+                if (!await db.EmployeeCareerEvents.IgnoreQueryFilters().AnyAsync(c => c.TenantId == tenant.Id && c.EmployeeReference == employeeRef, ct))
+                {
+                    db.EmployeeCareerEvents.AddRange(
+                        new EmployeeCareerEvent { TenantId = tenant.Id, EmployeeReference = employeeRef, EventType = "Joining", Title = "Joined organization", EffectiveDate = new DateOnly(2024, 7, 1), NewPosition = positions.FirstOrDefault()?.Title, Details = "{\"note\":\"Initial onboarding\"}" },
+                        new EmployeeCareerEvent { TenantId = tenant.Id, EmployeeReference = employeeRef, EventType = "Appraisal", Title = "Annual performance appraisal", EffectiveDate = new DateOnly(2025, 12, 15), Score = "A", Details = "{\"cycle\":\"2025 Annual\",\"rating\":\"A\"}" },
+                        new EmployeeCareerEvent { TenantId = tenant.Id, EmployeeReference = employeeRef, EventType = "Promotion", Title = "Promoted to current designation", EffectiveDate = new DateOnly(2026, 1, 1), PreviousPosition = "Officer", NewPosition = positions.FirstOrDefault()?.Title, Score = "A", Details = "{\"approvedBy\":\"HR Committee\"}" });
+                }
+                if (!await db.LeaveAllocations.IgnoreQueryFilters().AnyAsync(a => a.TenantId == tenant.Id && a.EmployeeReference == employeeRef && a.Year == year, ct))
+                {
+                    foreach (var lt in leaveTypes)
+                        db.LeaveAllocations.Add(new LeaveAllocation { TenantId = tenant.Id, EmployeeReference = employeeRef, LeaveTypeId = lt.Id, Year = year, AllocatedDays = lt.AnnualAllocationDays, UsedDays = lt.Code == "ANNUAL" ? 3 : 0 });
+                }
+                if (!await db.LeaveRequests.IgnoreQueryFilters().AnyAsync(r => r.TenantId == tenant.Id && r.EmployeeReference == employeeRef, ct) && leaveTypes.Count > 0)
+                {
+                    db.LeaveRequests.Add(new LeaveRequest { TenantId = tenant.Id, EmployeeReference = employeeRef, LeaveTypeId = leaveTypes[0].Id, StartDate = today.AddDays(5), EndDate = today.AddDays(7), Days = 3, Status = "Pending", Reason = "Family event" });
+                }
+                if (!await db.AttendanceRecords.IgnoreQueryFilters().AnyAsync(a => a.TenantId == tenant.Id && a.EmployeeReference == employeeRef, ct))
+                {
+                    for (var d = 0; d < 30; d++)
+                    {
+                        var date = today.AddDays(-d);
+                        if (date.DayOfWeek is DayOfWeek.Friday or DayOfWeek.Saturday) continue;
+                        db.AttendanceRecords.Add(new AttendanceRecord
+                        {
+                            TenantId = tenant.Id, EmployeeReference = employeeRef, WorkDate = date, Status = d == 10 ? "Leave" : "Present",
+                            WorkHours = d == 10 ? 0 : 8, CheckInUtc = d == 10 ? null : DateTime.UtcNow.Date.AddDays(-d).AddHours(3),
+                            CheckOutUtc = d == 10 ? null : DateTime.UtcNow.Date.AddDays(-d).AddHours(11)
+                        });
+                    }
+                }
+            }
+        }
     }
 
     private static async Task EnsureUserPhoneAsync(ErpDbContext db, string email, string phone, CancellationToken ct)

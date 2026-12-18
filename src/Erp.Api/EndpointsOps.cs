@@ -522,17 +522,29 @@ public static class EndpointsOps
 
         // Modules
         var modules = app.MapGroup("/api/app/modules");
-        modules.MapGet("", async (HttpContext ctx, IModuleRegistry registry, int page = 1, int pageSize = 20, CancellationToken ct = default) =>
+        modules.MapGet("", async (HttpContext ctx, IModuleRegistry registry, ITenantContext tc, int page = 1, int pageSize = 20, CancellationToken ct = default) =>
         {
             await ctx.RequireAuthAsync();
+            var tenantId = tc.TenantId;
             if (PagingQuery.WantsPaging(ctx))
             {
                 var paged = await registry.ListPagedAsync(page, pageSize, ct);
-                var items = paged.Items.Select(m => new { m.ModuleId, m.DisplayName, m.Version, m.CoreCompatibilityRange, m.IsEnabledByDefault }).ToList();
+                var items = new List<object>();
+                foreach (var m in paged.Items)
+                {
+                    var effective = tenantId.HasValue ? await registry.IsModuleEnabledAsync(tenantId.Value, m.ModuleId, ct) : m.IsEnabledByDefault;
+                    items.Add(new { m.ModuleId, m.DisplayName, m.Version, m.CoreCompatibilityRange, m.IsEnabledByDefault, isGlobalEnabled = m.IsEnabledByDefault, isEnabled = effective });
+                }
                 return Results.Ok(new PagedResult<object>(items, paged.Page, paged.PageSize, paged.TotalCount));
             }
             var list = await registry.ListAsync(ct);
-            return Results.Ok(list.Select(m => new { m.ModuleId, m.DisplayName, m.Version, m.CoreCompatibilityRange, m.IsEnabledByDefault }));
+            var result = new List<object>();
+            foreach (var m in list)
+            {
+                var effective = tenantId.HasValue ? await registry.IsModuleEnabledAsync(tenantId.Value, m.ModuleId, ct) : m.IsEnabledByDefault;
+                result.Add(new { m.ModuleId, m.DisplayName, m.Version, m.CoreCompatibilityRange, m.IsEnabledByDefault, isGlobalEnabled = m.IsEnabledByDefault, isEnabled = effective });
+            }
+            return Results.Ok(result);
         });
         modules.MapPost("/register", async (ModuleManifestRequest req, HttpContext ctx, IModuleRegistry registry, CancellationToken ct) =>
         {

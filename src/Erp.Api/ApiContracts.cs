@@ -77,3 +77,7 @@ public sealed record ExportRequestDto(string ExportType, string Format);
 public sealed record PdfRenderRequest(string Title, string Body, string Locale);
 public sealed record EmailQueueEnqueueRequest(string ToAddress, string? ToDisplayName, string Subject, string HtmlBody, string TextBody, string? Locale, string? IdempotencyKey, int Priority = 5, DateTime? ScheduledForUtc = null, string? TemplateKey = null, Dictionary<string, string>? TemplateData = null, int? MaxAttempts = null);
 public sealed record LegalDocumentRequirementInput(string Category, string DocumentName, bool IsRequired = true);
+
+public sealed record CareerEventRequest(string EventType, string Title, DateOnly EffectiveDate, string? PreviousPosition, string? NewPosition, string? Score, string? Details);
+public sealed record AttendanceRequest(DateOnly WorkDate, string Status, decimal WorkHours, string? Notes);
+public sealed record LeaveRequestInput(Guid LeaveTypeId, DateOnly StartDate, DateOnly EndDate, string? Reason);

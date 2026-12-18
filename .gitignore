@@ -100,3 +100,6 @@ venv/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# --- Tenant black-box test reports (local artifacts) ---
+docs/testing/ERP_Core_Platform_Tenant_BlackBox_Test_Report*.md

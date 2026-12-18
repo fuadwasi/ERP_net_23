@@ -66,6 +66,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAddressRepository, AddressRepository>();
         services.AddScoped<IEventLogRepository, EventLogRepository>();
         services.AddScoped<IPlatformMfaCodeRepository, PlatformMfaCodeRepository>();
+        services.AddScoped<IEmployeeProfileRepository, EmployeeProfileRepository>();
+        services.AddScoped<EmployeeProfileService>();
         services.AddScoped<PlatformAdministrationService>();
         services.AddScoped<LocalizationAdminService>();
         services.AddSingleton<ILocalizationXmlStore, LocalizationXmlStore>();
