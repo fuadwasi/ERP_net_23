@@ -2121,6 +2121,1130 @@ paths:
       responses:
         '200':
           description: OK
+  /api/app/crm/customers:
+    get:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/products:
+    get:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/price-lists:
+    get:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/price-list-items:
+    get:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/salespeople:
+    get:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/admin/customers:
+    post:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/admin/customers/{id}:
+    put:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+    delete:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/admin/products:
+    post:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/admin/products/{id}:
+    put:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+    delete:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/admin/price-lists:
+    post:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/admin/price-lists/{id}:
+    put:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+    delete:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/admin/price-list-items:
+    post:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/admin/price-list-items/{id}:
+    put:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+    delete:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/admin/salespeople:
+    post:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/admin/salespeople/{id}:
+    put:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+    delete:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/admin/settings:
+    get:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+    put:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/admin/demo-data:
+    post:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/deals:
+    get:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+    post:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/deals/{id}:
+    get:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+    patch:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/deals/{id}/mark-lost:
+    post:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/deals/{id}/reassign:
+    post:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/deals/{id}/quotations:
+    get:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+    post:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/deals/{id}/audit:
+    get:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/quotations:
+    get:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/quotations/expiring:
+    get:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/quotations/{id}:
+    get:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/quotations/{id}/lines:
+    post:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/quotations/{id}/lines/{lineId}:
+    patch:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+    delete:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/quotations/{id}/refresh-prices:
+    post:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/quotations/{id}/submit-for-approval:
+    post:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/quotations/{id}/approve:
+    post:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/quotations/{id}/reject-approval:
+    post:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/quotations/{id}/send:
+    post:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/quotations/{id}/accept:
+    post:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/quotations/{id}/reject:
+    post:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/quotations/{id}/withdraw:
+    post:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/quotations/{id}/discard:
+    post:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/quotations/{id}/create-version:
+    post:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/quotations/{id}/pdf:
+    get:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/quotations/{id}/history:
+    get:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/quotations/{id}/audit:
+    get:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/approvals/pending:
+    get:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/dashboard/director:
+    get:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
+  /api/app/crm/dashboard/director/drill:
+    get:
+      tags:
+      - CRM
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+        '201':
+          description: Created
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '404':
+          description: Not Found
+        '409':
+          description: Conflict
+        '422':
+          description: Validation Error
 components:
   schemas:
     AcceptInvitationRequest:

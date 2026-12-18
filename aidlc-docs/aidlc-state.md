@@ -89,6 +89,14 @@ Run mandatory pre-release `agy` verification sweep on complete BMAD document set
 
 ## CRM Module (crm.quotations) - Started 2026-12-19
 
-- **Active module state:** idlc-docs/modules/crm/aidlc-state.md (append root entries at gates; core history above unchanged).
-- **Stage:** CRM Inception in progress on branch eature/crm-quotations-module; D-CRM-01 confirmed ERP tenant-scoped module; baseline core tests 134 API / 25 unit / 26 architecture / 25 Angular.
+- **Active module state:** aidlc-docs/modules/crm/aidlc-state.md (append root entries at gates; core history above unchanged).
+- **Stage:** CRM Inception in progress on branch feature/crm-quotations-module; D-CRM-01 confirmed ERP tenant-scoped module; baseline core tests 134 API / 25 unit / 26 architecture / 25 Angular.
 - **Rules/skills:** .agents/rules/ incl. delivery hygiene; .agents/skills/ incl. erp-delivery-hygiene; AGENTS current baseline.
+
+## CRM Module Construction & Build/Test - 2026-12-19
+
+- **Module state:** `aidlc-docs/modules/crm/aidlc-state.md` updated through U-CRM-01..07 and Build & Test.
+- **Implementation:** `src/Modules/Erp.Crm*` layered module, shared `ErpDbContext` CRM entities/migration with RLS on 14 tables, `/api/app/crm/*` endpoints, expiry job, bulk handlers, guarded Acme/Bulk demo seeder, Angular CRM console/guard/i18n and Playwright CRM flows.
+- **Verification:** Unit 37/37, Architecture 30/30, API real SQL Server 145/145, Angular 33/33 + build, CRM Playwright 3/3, fresh DB migrator + Acme CLI seed passed, repo lint/format checks pass.
+- **`agy` construction:** `aidlc-docs/modules/crm/reviews/agy/20261219-construction.md` findings AGY-CRM-066..073 addressed; final re-verification recorded under `aidlc-docs/modules/crm/reviews/agy/`.
+- **Operations:** Test-server deployment/backup/migration/demo seed/live QA and merge to `main` remain pending next phase.

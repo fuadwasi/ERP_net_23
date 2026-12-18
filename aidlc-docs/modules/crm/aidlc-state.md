@@ -4,7 +4,7 @@
 - **Parent project:** ERP_net_23 (completed ERP Core Platform)
 - **Branch:** `feature/crm-quotations-module`
 - **Start date:** 2026-12-19
-- **Current stage:** Inception - Requirements / Stories / Workflow Planning / Application Design / Units Generation in progress
+- **Current stage:** Construction complete (U-CRM-01..07 implemented); Build & Test passed on local real SQL Server; test-server deployment/release pending operations gate
 - **Governing spec:** `docs/CRM_Quotations_Deal_Management_Complete.md` (Revision 0.2 governs; Appendix Z traceability only)
 - **Companion plan/runbook:** `docs/CRM_Quotations_Deal_Management_Execution_Plan.md` (v1.1), `docs/CRM_Quotations_Deal_Management_Full_Execution_Pipeline.md`
 - **Confirmed decision:** D-CRM-01 — tenant-scoped ERP module `crm.quotations` inside `ERP_net_23` (not standalone). Spec D-01 standalone assumption superseded.
@@ -23,14 +23,14 @@
 - [x] Units Generation (approved 2026-12-19; agy units-final.md content PASS, metadata minor PO-accepted)
 
 ### CONSTRUCTION
-- [ ] U-CRM-01 Module foundation, data model, reference data & settings
-- [ ] U-CRM-02 Deals & Draft quotations
-- [ ] U-CRM-03 Lifecycle, send, approval & expiry
-- [ ] U-CRM-04 Acceptance, Lost, idempotency & concurrency
-- [ ] U-CRM-05 Director dashboard, PDF & notifications
-- [ ] U-CRM-06 Angular CRM UI & localization
-- [ ] U-CRM-07 Bulk reference import, demo data & ops
-- [ ] Build and Test
+- [x] U-CRM-01 Module foundation, data model, reference data & settings
+- [x] U-CRM-02 Deals & Draft quotations
+- [x] U-CRM-03 Lifecycle, send, approval & expiry
+- [x] U-CRM-04 Acceptance, Lost, idempotency & concurrency
+- [x] U-CRM-05 Director dashboard, PDF & notifications
+- [x] U-CRM-06 Angular CRM UI & localization
+- [x] U-CRM-07 Bulk reference import, demo data & ops
+- [x] Build and Test
 
 ### OPERATIONS / RELEASE
 - [ ] Test-server deployment + bulk dummy data + live black-box verification
@@ -49,8 +49,12 @@
 - D-CRM-02 acceptance actor/evidence channels: implemented default per pipeline (Salesperson own/Director any; evidence type + reference or uploaded file; channels SignedCopy/Email/PhoneNote/Other) — pending Product Owner review.
 - OQ-03 15x24h validity: default used; OQ-04 Director all tenant deals: default; OQ-05 integer quantity: default; OQ-06 PDF terms setting: default; OQ-07 no self-approval default with optional audited setting false; OQ-08 Draft discard owner/Director; OQ-09 Open/Won/Lost only; OQ-10 BDT only; OQ-11 platform-aligned performance.
 
-## Next Step
-Complete Inception artifacts (requirements, stories, workflow plan, design, units), run `bmad-review` and `agy` verification for each batch, then proceed to construction units after gates.
+## Construction Summary
+- U-CRM-01..07 implemented in `src/Modules/Erp.Crm*`, shared persistence/migration with RLS, API endpoints, background expiry job, guarded demo/bulk seeder, Angular CRM console/guard/i18n, Playwright CRM flows.
+- Local real-SQL evidence: Unit 37/37, Architecture 30/30, API 145/145, Angular 33/33 + build, CRM Playwright 3/3, fresh DB migrator + Acme CLI seed passed, `dotnet format --verify-no-changes`, web/e2e lint+format checks pass.
+- Evidence: `construction/crm-implementation-evidence.md`, `construction/build-and-test/build-test-report.md`, `reviews/bmad-code-review-crm.md`, `reviews/agy/20261219-construction.md` (+ final re-verification).
+- Note: `agy` construction verification AGY-CRM-066..073 fixed in code/tests/docs (PDF status/locale regeneration, valid OpenAPI incl admin CRUD, Angular deep-link/line edit/refresh preview/reference edit-delete/bulk import, rollback/Lost-race/expiry-notice tests, DB migrator CLI, Playwright install, repo-wide lint/format, state/audit/commit hygiene).
+- Next Step: test-server deployment/backup/migration/demo data/live black-box verification and release to `main` under operations gate.
 
 
 

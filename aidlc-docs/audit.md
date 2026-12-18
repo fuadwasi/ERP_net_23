@@ -208,7 +208,7 @@ Append-only log of user inputs, AI responses, stage completions, gate approvals,
 
 **User Input:** Execute the full docs/CRM_Quotations_Deal_Management_Full_Execution_Pipeline.md plan to complete the CRM Quotations & Deal Management module (crm.quotations) as a tenant-scoped module of ERP_net_23, running BMAD/AI-DLC phases, gy verification after each batch, typed commits and a maintained implementation log.
 
-**AI Response:** Verified branch eature/crm-quotations-module, tools (dotnet 11.0.101 target net10.0, node 26.14.0, npm 11.21.3, python 3.12.10, agy 1.5.31 returning AGY_OK), AI-DLC rules v1.0.0 and BMAD scaffold. Confirmed D-CRM-01 ERP multi-tenant module (spec D-01 standalone superseded). Initialized idlc-docs/modules/crm/ workspace with state, audit, tool report, reviews/agy README and issue log, implementation log; added .gitignore CRM report rule. No CRM application code/migration before design/units gates.
+**AI Response:** Verified branch feature/crm-quotations-module, tools (dotnet 11.0.101 target net10.0, node 26.14.0, npm 11.21.3, python 3.12.10, agy 1.5.31 returning AGY_OK), AI-DLC rules v1.0.0 and BMAD scaffold. Confirmed D-CRM-01 ERP multi-tenant module (spec D-01 standalone superseded). Initialized aidlc-docs/modules/crm/ workspace with state, audit, tool report, reviews/agy README and issue log, implementation log; added .gitignore CRM report rule. No CRM application code/migration before design/units gates.
 
 **Context:** Phase 0 complete; proceeding through CRM Inception gates.
 
@@ -231,3 +231,7 @@ Append-only log of user inputs, AI responses, stage completions, gate approvals,
 ## CRM Units Generation Gate - 2026-12-19
 
 **AI Response:** Completed unit plan/ticket tree/trace closure for U-CRM-01..07; `agy` final (`20261219-units-final.md`) verified all 4 Units docs PASS with only issue-log citation metadata minor PO-accepted; Units gate approved under standing directive. Construction starts U-CRM-01.
+
+## CRM Construction & Build/Test Gate - 2026-12-19
+
+**AI Response:** Implemented U-CRM-01..07 (backend modules, real SQL migration/RLS, CRM APIs/services, expiry job, queued notifications, PDF, dashboard, bulk import handlers, guarded Acme/Bulk demo data, Angular CRM UI/guard/i18n, Playwright flows); verified Unit 37/37, Architecture 30/30, API 145/145, Angular 33/33 + build, CRM Playwright 3/3, fresh DB CLI seed and lint/format; addressed `agy` construction findings AGY-CRM-066..073. Build & Test gate evidence recorded in `aidlc-docs/modules/crm/construction/`. Operations/test-server deployment pending next phase.

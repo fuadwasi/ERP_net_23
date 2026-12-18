@@ -53,3 +53,10 @@ Append-only log of CRM module stages, decisions, verification evidence, approval
 
 - `unit-plan.md`, `ticket-tree.md`, `unit-trace-closure.md`, `bmad-review-units.md` completed with U-CRM-01..07 and full coverage trace counts.
 - `agy`: `20261219-units.md` AGY-CRM-062..064 fixed; `20261219-units-final.md` all 4 Units artifacts content PASS; only issue-log citation metadata AGY-CRM-065 PO-accepted Minor. Units Generation gate approved under standing PO directive. Construction authorized (U-CRM-01..07).
+
+
+## 2026-12-19 - Construction U-CRM-01..07 and Build & Test Gate
+
+- Implemented all seven units: layered CRM module projects, additive migration + SQL RLS on 14 tables, reference/settings/deals/quotations/approval/expiry/acceptance/Lost/idempotency/concurrency services, dashboard/PDF/queued notifications, guarded AcmeScenario/BulkVolume seeder and CRM bulk-import handlers, Angular CRM proxy/guard/screens/i18n and Playwright flows.
+- Test evidence: Unit 37/37, Architecture 30/30, API real SQL Server 145/145, Angular Vitest 33/33 + production build, CRM Playwright 3/3, fresh DB `Erp.DbMigrator --recreate --crm-demo-seed DEMO AcmeScenario` pass, repo lint/format checks pass.
+- Initial construction `agy` (`20261219-construction.md`) findings AGY-CRM-066..073 triaged/fixed: Draft PDF regenerated after status/locale/terms change; OpenAPI repaired/expanded; Angular route/editor/reference/bulk UI gaps closed; state/audit/commit hygiene updated; rollback injection + Lost-vs-Accept race + expiry-soon notice dedupe tests added; bilingual/E2E Acme director flows expanded; import template localization/reference validation fixed; deal number collision hardened; repository formatting cleaned.

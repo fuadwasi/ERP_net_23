@@ -6,7 +6,7 @@
 install:
 	dotnet restore Erp.slnx
 	cd web && npm ci
-	cd e2e && npm ci
+	cd e2e && npm ci && npx playwright install chromium
 
 build:
 	dotnet build Erp.slnx
