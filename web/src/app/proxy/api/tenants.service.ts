@@ -17,12 +17,22 @@ export class TenantsService {
       { apiName: this.apiName, ...config },
     );
 
-  getPlatformAudit = (page: number = 1, pageSize: number = 20, config?: Partial<Rest.Config>) =>
+  getPlatformAudit = (
+    page: number = 1,
+    pageSize: number = 20,
+    action?: string,
+    actorUserId?: string,
+    outcome?: string,
+    fromUtc?: string,
+    toUtc?: string,
+    search?: string,
+    config?: Partial<Rest.Config>,
+  ) =>
     this.restService.request<any, any>(
       {
         method: 'GET',
         url: '/api/app/platform/audit',
-        params: { page, pageSize },
+        params: { page, pageSize, action, actorUserId, outcome, fromUtc, toUtc, search },
       },
       { apiName: this.apiName, ...config },
     );

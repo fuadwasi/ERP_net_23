@@ -76,7 +76,18 @@ import { WorkflowService } from './proxy/api/workflow.service';
                   <option [ngValue]="10">10</option><option [ngValue]="20">20</option><option [ngValue]="50">50</option>
                 </select>
               </label>
-              <div><button type="submit">Search</button></div>
+              <label>Sort by
+                <select name="usersSortBy" [(ngModel)]="usersSortBy">
+                  <option value="">Default</option>
+                  <option value="displayName">Name</option><option value="email">Email</option><option value="userStatus">Status</option>
+                  <option value="roleCodes">System role</option><option value="positionTitle">Designation</option><option value="organizationUnitName">Department</option>
+                  <option value="joiningDateUtc">Joined date</option><option value="mfaEnabled">MFA</option>
+                </select>
+              </label>
+              <label>Direction
+                <select name="usersSortDir" [(ngModel)]="usersSortDir"><option value="asc">ASC</option><option value="desc">DESC</option></select>
+              </label>
+              <div><button type="submit">Search / Sort</button></div>
             </form>
             <form (ngSubmit)="inviteUser()">
               <div class="form-grid">
@@ -340,7 +351,10 @@ import { WorkflowService } from './proxy/api/workflow.service';
                 <label>Starts<input name="delegationStart" type="datetime-local" [(ngModel)]="delegationStart" /></label>
                 <label>Ends<input name="delegationEnd" type="datetime-local" [(ngModel)]="delegationEnd" /></label>
               </div>
-              <button type="submit">Create delegation</button>
+              <div class="actions">
+                <button type="submit">{{ editingDelegationId ? 'Update delegation' : 'Create delegation' }}</button>
+                @if (editingDelegationId) { <button type="button" class="secondary" (click)="cancelEditDelegation()">Cancel</button> }
+              </div>
             </form>
             <h3>Role assignments</h3>
             <div class="table-wrap"><table><thead><tr><th>User</th><th>Role</th><th>Scope</th><th>Unit</th><th>Actions</th></tr></thead><tbody>
@@ -354,7 +368,7 @@ import { WorkflowService } from './proxy/api/workflow.service';
             <app-table-bar tableKey="limits" label="Approval limits" [search]="searchOf('limits')" [sortBy]="sortByOf('limits')" [sortDir]="sortDirOf('limits')" [sortFields]="sortFields('limits')" [page]="pageOf('limits')" [pageSize]="pageSizeOf('limits')" [totalCount]="totalOf('limits')" (searchChange)="setSearchDraft('limits', $event)" (searchApply)="applyTableSearch('limits')" (sortByChange)="setSortBy('limits', $event)" (sortDirToggle)="toggleSortDir('limits')" (pageSizeChange)="changeTableSize('limits', $event)" (pageChange)="changeTablePage('limits', $event)" />
             <h3>Delegations</h3>
             <div class="table-wrap"><table><thead><tr><th>Delegator</th><th>Delegate</th><th>Starts</th><th>Ends</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-              @for (d of rows('delegations'); track d.id) { <tr><td>{{ userByMembership(d.delegatorMembershipId) }}</td><td>{{ userByMembership(d.delegateMembershipId) }}</td><td>{{ d.startsAtUtc }}</td><td>{{ d.endsAtUtc }}</td><td><span class="status-badge" [class.status-active]="d.isActive" [class.status-inactive]="!d.isActive">{{ d.isActive ? 'Active' : 'Inactive' }}</span></td><td>@if (d.isActive) { <button type="button" class="danger" (click)="revokeDelegation(d.id)">Revoke</button> }</td></tr> }
+              @for (d of rows('delegations'); track d.id) { <tr><td>{{ userByMembership(d.delegatorMembershipId) }}</td><td>{{ userByMembership(d.delegateMembershipId) }}</td><td>{{ d.startsAtUtc }}</td><td>{{ d.endsAtUtc }}</td><td><span class="status-badge" [class.status-active]="d.isActive" [class.status-inactive]="!d.isActive">{{ d.isActive ? 'Active' : 'Inactive' }}</span></td><td class="actions"><button type="button" class="secondary" (click)="editDelegation(d)">Edit</button>@if (d.isActive) { <button type="button" class="danger" (click)="revokeDelegation(d.id)">Revoke</button> }</td></tr> }
             </tbody></table></div>
             <app-table-bar tableKey="delegations" label="Delegations" [search]="searchOf('delegations')" [sortBy]="sortByOf('delegations')" [sortDir]="sortDirOf('delegations')" [sortFields]="sortFields('delegations')" [page]="pageOf('delegations')" [pageSize]="pageSizeOf('delegations')" [totalCount]="totalOf('delegations')" (searchChange)="setSearchDraft('delegations', $event)" (searchApply)="applyTableSearch('delegations')" (sortByChange)="setSortBy('delegations', $event)" (sortDirToggle)="toggleSortDir('delegations')" (pageSizeChange)="changeTableSize('delegations', $event)" (pageChange)="changeTablePage('delegations', $event)" />
             <h3>ABAC data access policies</h3>
@@ -496,6 +510,8 @@ import { WorkflowService } from './proxy/api/workflow.service';
                   <option value="">All statuses</option><option>Queued</option><option>Processing</option><option>Sent</option><option>Failed</option><option>DeadLettered</option><option>Cancelled</option><option>Suppressed</option>
                 </select>
               </label>
+              <label>Recipient search<input name="queueRecipient" [(ngModel)]="queueRecipient" placeholder="Email address or subject" /></label>
+              <div><button type="button" class="secondary" (click)="applyQueueFilters()">Search</button></div>
             </div>
             <table><thead><tr><th>Subject</th><th>To</th><th>Status</th><th>Template</th><th>Locale</th><th>Attempts</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
               @for (m of rows('queue'); track m.id) {
@@ -891,10 +907,20 @@ import { WorkflowService } from './proxy/api/workflow.service';
               <button type="button" (click)="verifyAudit()">{{ i18n.t('common.verify') }}</button>
               <a routerLink="/event-logs"><button type="button" class="secondary">Event logs</button></a>
             </div>
+            <form (ngSubmit)="applyAuditFilters()" class="form-grid">
+              <label>Action<input name="auditAction" [(ngModel)]="auditAction" placeholder="e.g. user.update" /></label>
+              <label>Actor user ID<input name="auditActor" [(ngModel)]="auditActor" /></label>
+              <label>Outcome<select name="auditOutcome" [(ngModel)]="auditOutcome"><option value="">All</option><option>Success</option><option>Denied</option><option>Failed</option></select></label>
+              <label>From (UTC)<input name="auditFrom" type="datetime-local" [(ngModel)]="auditFrom" /></label>
+              <label>To (UTC)<input name="auditTo" type="datetime-local" [(ngModel)]="auditTo" /></label>
+              <label>Search<input name="auditSearch" [(ngModel)]="auditSearch" /></label>
+              <label>Page size<select name="auditPageSize" [ngModel]="auditPageSize" (ngModelChange)="changeAuditPageSize($event)"><option [ngValue]="10">10</option><option [ngValue]="20">20</option><option [ngValue]="50">50</option></select></label>
+              <div><button type="submit">Filter audit</button></div>
+            </form>
             <div class="table-wrap"><table><thead><tr><th>#</th><th>Action</th><th>Resource</th><th>Actor</th><th>Outcome</th><th>Details</th><th>Time (UTC)</th></tr></thead><tbody>
               @for (a of rows('audit'); track a.id) { <tr><td>{{ a.sequenceNumber }}</td><td>{{ a.action }}</td><td>{{ a.resourceType }} {{ a.resourceId }}</td><td>{{ a.actorUserId || 'system' }}</td><td>{{ a.outcome }}</td><td>{{ a.detailsJson }}</td><td>{{ a.occurredAtUtc }}</td></tr> }
             </tbody></table></div>
-            <app-pager [page]="auditPage()" [pageSize]="20" [totalCount]="auditTotal()" (pageChange)="changeAuditPage($event)" />
+            <app-pager [page]="auditPage()" [pageSize]="auditPageSize" [totalCount]="auditTotal()" (pageChange)="changeAuditPage($event)" />
             <h3>Retention policies</h3>
             <form (ngSubmit)="saveRetention()">
               <div class="form-grid">
@@ -1049,7 +1075,9 @@ export class AdminSectionComponent implements OnInit {
 
   inviteEmail = ''; inviteEmployeeId = ''; inviteRoleId = ''; inviteDataScope = 'Own'; inviteLocale = 'en'; usersSearch = ''; selectedPermissions: string[] = [];
   inviteOrgUnitId = ''; invitePositionId = ''; usersPageSize = 20;
-  usersStatusFilter = ''; usersRoleFilter = ''; usersOrgUnitFilter = ''; reportingEndDate = '2026-12-18';
+  usersStatusFilter = ''; usersRoleFilter = ''; usersOrgUnitFilter = ''; usersSortBy = ''; usersSortDir = 'asc'; reportingEndDate = '2026-12-18';
+  auditAction = ''; auditActor = ''; auditOutcome = ''; auditFrom = ''; auditTo = ''; auditSearch = ''; auditPageSize = 20;
+  queueRecipient = ''; editingDelegationId = '';
   editingPolicyId = ''; editingLimitId = ''; myDisplayName = ''; myPhone = ''; myLanguage = 'en'; currentPassword = ''; newPassword = '';
   readonly pendingAction = signal<{ id: string; action: string; email: string } | null>(null);
   legalVersionNumber = 1; legalReviewRef = 'LEGAL-REVIEW-2026'; legalVersionLabelsJson = '{}';
@@ -1179,7 +1207,7 @@ export class AdminSectionComponent implements OnInit {
       switch (this.section()) {
         case 'users': {
           const [usersResult, roles, units, positions, invitations] = await Promise.all([
-            firstValueFrom(this.usersProxy.getUsers(this.usersPage(), this.usersPageSize, this.usersSearch || undefined, this.usersStatusFilter || undefined, this.usersRoleFilter || undefined, this.usersOrgUnitFilter || undefined)),
+            firstValueFrom(this.usersProxy.getUsers(this.usersPage(), this.usersPageSize, this.usersSearch || undefined, this.usersStatusFilter || undefined, this.usersRoleFilter || undefined, this.usersOrgUnitFilter || undefined, this.usersSortBy || undefined, this.usersSortDir || undefined)),
             firstValueFrom(this.authorizationProxy.getRoles()),
             firstValueFrom(this.organizationProxy.getOrgUnits()).catch(() => []),
             firstValueFrom(this.organizationProxy.getOrgPositions()).catch(() => []),
@@ -1245,7 +1273,7 @@ export class AdminSectionComponent implements OnInit {
         }
         case 'email-queue': {
           const [queue, templates, secrets, providers, suppressions] = await Promise.all([
-            firstValueFrom(this.communicationProxy.getEmailQueue(this.queueStatusFilter || undefined, this.queuePage(), 20)),
+            firstValueFrom(this.communicationProxy.getEmailQueue(this.queueStatusFilter || undefined, this.queuePage(), 20, this.queueRecipient || undefined)),
             this.getPaged('templates', '/api/app/communications/templates'),
             firstValueFrom(this.secretsProxy.getSecrets()).catch(() => []),
             this.getPaged('providers', '/api/app/email/providers'),
@@ -1316,7 +1344,7 @@ export class AdminSectionComponent implements OnInit {
         }
         case 'audit': {
           const [auditResult, retention] = await Promise.all([
-            firstValueFrom(this.auditProxy.getAudit(this.auditPage(), 20)),
+            firstValueFrom(this.auditProxy.getAudit(this.auditPage(), this.auditPageSize, this.auditAction || undefined, this.auditActor || undefined, this.auditOutcome || undefined, this.auditFrom ? new Date(this.auditFrom).toISOString() : undefined, this.auditTo ? new Date(this.auditTo).toISOString() : undefined, this.auditSearch || undefined)),
             this.getPaged('retention', '/api/app/retention-policies'),
           ]);
           const audit = Array.isArray(auditResult) ? auditResult : (auditResult?.items ?? []);
@@ -1458,8 +1486,24 @@ export class AdminSectionComponent implements OnInit {
     void this.load();
   }
 
+  applyQueueFilters(): void {
+    this.queuePage.set(1);
+    void this.load();
+  }
+
   changeAuditPage(page: number): void {
     this.auditPage.set(page);
+    void this.load();
+  }
+
+  changeAuditPageSize(size: number): void {
+    this.auditPageSize = Number(size) || 20;
+    this.auditPage.set(1);
+    void this.load();
+  }
+
+  applyAuditFilters(): void {
+    this.auditPage.set(1);
     void this.load();
   }
 
@@ -1747,19 +1791,31 @@ export class AdminSectionComponent implements OnInit {
   cancelEditLimit(): void { this.editingLimitId = ''; this.limitRoleId = ''; this.limitPositionId = ''; this.limitUserId = ''; this.limitMaxAmount = 50000; this.limitCurrency = 'BDT'; }
 
   createDelegation(): Promise<void> {
+    const body = {
+      delegatorMembershipId: this.delegatorMembershipId,
+      delegateMembershipId: this.delegateMembershipId,
+      startsAtUtc: new Date(this.delegationStart).toISOString(),
+      endsAtUtc: new Date(this.delegationEnd).toISOString(),
+      scopeJson: '{}',
+    };
     return this.run(
-      () =>
-        firstValueFrom(
-          this.authorizationProxy.postDelegations({
-            delegatorMembershipId: this.delegatorMembershipId,
-            delegateMembershipId: this.delegateMembershipId,
-            startsAtUtc: new Date(this.delegationStart).toISOString(),
-            endsAtUtc: new Date(this.delegationEnd).toISOString(),
-            scopeJson: '{}',
-          }),
-        ),
-      'Delegation created',
-    );
+      () => firstValueFrom(this.editingDelegationId
+        ? this.authorizationProxy.putDelegationsById(this.editingDelegationId, body)
+        : this.authorizationProxy.postDelegations(body)),
+      this.editingDelegationId ? 'Delegation updated' : 'Delegation created',
+    ).then(() => this.cancelEditDelegation());
+  }
+
+  editDelegation(d: any): void {
+    this.editingDelegationId = d.id; this.delegatorMembershipId = d.delegatorMembershipId || '';
+    this.delegateMembershipId = d.delegateMembershipId || '';
+    this.delegationStart = d.startsAtUtc ? String(d.startsAtUtc).slice(0, 16) : '';
+    this.delegationEnd = d.endsAtUtc ? String(d.endsAtUtc).slice(0, 16) : '';
+  }
+
+  cancelEditDelegation(): void {
+    this.editingDelegationId = ''; this.delegatorMembershipId = ''; this.delegateMembershipId = '';
+    this.delegationStart = ''; this.delegationEnd = '';
   }
 
   async resolveConfig(): Promise<void> {

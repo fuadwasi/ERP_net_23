@@ -49,12 +49,12 @@ public static class EndpointsOps
             var msg = await commSvc.EnqueueAsync(new EmailEnqueueRequest(tenantId, req.ToAddress, req.ToDisplayName, null, null, provider?.FromAddress ?? defaultFrom, provider?.FromName, provider?.ReplyTo, req.Subject, req.HtmlBody, req.TextBody, "Custom", resolvedLocale, 1, null, provider?.Id, Statuses.EmailQueued, req.Priority, req.ScheduledForUtc, req.MaxAttempts ?? 5, req.IdempotencyKey, Guid.NewGuid().ToString("N"), tc.UserId), ct);
             return Results.Ok(new { messageId = msg.Id, status = msg.Status, queued = true });
         });
-        comm.MapGet("/email-queue", async (HttpContext ctx, EmailQueueAdminService svc, string? status, int page = 1, int pageSize = 20, CancellationToken ct = default) =>
+        comm.MapGet("/email-queue", async (HttpContext ctx, EmailQueueAdminService svc, string? status, string? recipient = null, int page = 1, int pageSize = 20, CancellationToken ct = default) =>
         {
             await ctx.RequirePermissionAsync(Permissions.EmailQueueRead);
             var tenantId = ctx.RequireTenant();
-            var list = await svc.ListQueueAsync(tenantId, status, page, pageSize, ct);
-            var totalCount = await svc.CountQueueAsync(tenantId, status, ct);
+            var list = string.IsNullOrWhiteSpace(recipient) ? await svc.ListQueueAsync(tenantId, status, page, pageSize, ct) : await svc.ListQueueFilteredAsync(tenantId, status, recipient, page, pageSize, ct);
+            var totalCount = string.IsNullOrWhiteSpace(recipient) ? await svc.CountQueueAsync(tenantId, status, ct) : await svc.CountQueueFilteredAsync(tenantId, status, recipient, ct);
             return Results.Ok(new { items = list.Select(m => new { m.Id, m.TenantId, m.ToAddress, m.Subject, m.Status, m.Priority, m.TemplateKey, m.Locale, m.AttemptCount, m.MaxAttempts, m.ScheduledForUtc, m.AvailableAtUtc, m.CreatedAtUtc, m.SentAtUtc, m.IdempotencyKey }), page, pageSize, totalCount });
         });
         comm.MapGet("/email-queue/{id:guid}", async (Guid id, HttpContext ctx, EmailQueueAdminService svc, CancellationToken ct) =>
@@ -271,12 +271,12 @@ public static class EndpointsOps
 
         // Audit
         var audit = app.MapGroup("/api/app/audit");
-        audit.MapGet("", async (HttpContext ctx, IAuditService svc, int limit = 200, int page = 1, int pageSize = 20, CancellationToken ct = default) =>
+        audit.MapGet("", async (HttpContext ctx, IAuditService svc, int limit = 200, int page = 1, int pageSize = 20, string? action = null, Guid? actorUserId = null, DateTime? fromUtc = null, DateTime? toUtc = null, string? outcome = null, string? search = null, CancellationToken ct = default) =>
         {
             await ctx.RequirePermissionAsync(Permissions.AuditRead);
             var tenantId = ctx.RequireTenant();
             if (PagingQuery.WantsPaging(ctx))
-                return Results.Ok(await svc.ListPagedAsync(tenantId, page, pageSize, ct));
+                return Results.Ok(await svc.ListPagedAsync(tenantId, page, pageSize, action, actorUserId, fromUtc, toUtc, outcome, search, ct));
             return Results.Ok(await svc.ListAsync(tenantId, Math.Clamp(limit, 1, 1000), ct: ct));
         });
         audit.MapGet("/verify", async (HttpContext ctx, IAuditService svc, CancellationToken ct) =>

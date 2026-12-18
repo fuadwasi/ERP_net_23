@@ -2,11 +2,12 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { I18nService } from './i18n.service';
+import { PagerComponent } from './pager.component';
 import { PlatformAdminService } from './proxy/api/platform-admin.service';
 
 @Component({
   selector: 'app-platform-localization',
-  imports: [FormsModule],
+  imports: [FormsModule, PagerComponent],
   template: `
     <div class="page-content platform-wide">
       <header class="section-head">
@@ -34,6 +35,10 @@ import { PlatformAdminService } from './proxy/api/platform-admin.service';
       </section>
       <section class="card">
         <h2>String resources</h2>
+        <form (ngSubmit)="applySearch()" class="form-grid">
+          <label>Search key / module / text<input name="platformLocSearch" [(ngModel)]="searchDraft" placeholder="e.g. nav.users" /></label>
+          <div><button type="submit">Search</button></div>
+        </form>
         <div class="table-wrap">
           <table class="paged-table">
             <thead>
@@ -44,7 +49,7 @@ import { PlatformAdminService } from './proxy/api/platform-admin.service';
               </tr>
             </thead>
             <tbody>
-              @for (row of rows(); track row.module + ':' + row.key) {
+              @for (row of pagedRows(); track row.module + ':' + row.key) {
                 <tr>
                   <td>{{ row.module }}</td>
                   <td><strong>{{ row.key }}</strong></td>
@@ -66,6 +71,7 @@ import { PlatformAdminService } from './proxy/api/platform-admin.service';
               }
             </tbody>
           </table>
+          <app-pager [page]="page()" [pageSize]="pageSize()" [totalCount]="filteredRows().length" (pageChange)="changePage($event)" />
         </div>
       </section>
     </div>
@@ -79,6 +85,9 @@ export class PlatformLocalizationComponent implements OnInit {
   readonly message = signal('');
   readonly languages = signal<any[]>([]);
   readonly rows = signal<any[]>([]);
+  readonly page = signal(1);
+  readonly pageSize = signal(20);
+  searchDraft = ''; search = '';
   langCode = '';
   langName = '';
   langNative = '';
@@ -92,8 +101,25 @@ export class PlatformLocalizationComponent implements OnInit {
       const matrix: any = await firstValueFrom(this.api.getPlatformLocalizationMatrix());
       this.languages.set(matrix?.languages ?? []);
       this.rows.set((matrix?.rows ?? []).map((r: any) => ({ ...r, locales: { ...(r.locales ?? {}) } })));
+      this.page.set(1);
     } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
     finally { this.loading.set(false); }
+  }
+
+  applySearch(): void { this.search = this.searchDraft.trim().toLowerCase(); this.page.set(1); }
+  changePage(page: number): void { this.page.set(page); }
+  filteredRows(): any[] {
+    const term = this.search;
+    if (!term) return this.rows();
+    return this.rows().filter((r) => {
+      const haystack = [r.module, r.key, ...Object.values(r.locales ?? {}).map((x: any) => x?.text ?? '')].join(' ').toLowerCase();
+      return haystack.includes(term);
+    });
+  }
+  pagedRows(): any[] {
+    const rows = this.filteredRows();
+    const start = (this.page() - 1) * this.pageSize();
+    return rows.slice(start, start + this.pageSize());
   }
 
   setCell(row: any, locale: string, text: string): void {

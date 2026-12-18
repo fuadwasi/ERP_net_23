@@ -30,6 +30,11 @@ import { PlatformAdminService } from './proxy/api/platform-admin.service';
           <label>{{ i18n.t('common.search') }}
             <input name="tenantSearch" [(ngModel)]="search" [placeholder]="i18n.t('common.search')" />
           </label>
+          <label>Page size
+            <select name="tenantPageSize" [ngModel]="pageSize()" (ngModelChange)="changePageSize($event)">
+              <option [ngValue]="10">10</option><option [ngValue]="20">20</option><option [ngValue]="50">50</option>
+            </select>
+          </label>
           <div>
             <button type="submit">{{ i18n.t('common.search') }}</button>
           </div>
@@ -330,6 +335,12 @@ export class PlatformTenantsComponent implements OnInit {
 
   changePage(page: number): void {
     this.page.set(page);
+    void this.load();
+  }
+
+  changePageSize(size: number): void {
+    this.pageSize.set(Number(size) || 20);
+    this.page.set(1);
     void this.load();
   }
 

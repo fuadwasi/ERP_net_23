@@ -182,6 +182,8 @@ public sealed class EmailQueueAdminService
 
     public async Task<IReadOnlyList<EmailQueueMessage>> ListQueueAsync(Guid tenantId, string? status, int page, int pageSize, CancellationToken ct = default) => await _queue.ListAsync(tenantId, status, page, pageSize, ct);
     public async Task<int> CountQueueAsync(Guid tenantId, string? status, CancellationToken ct = default) => await _queue.CountAsync(tenantId, status, ct);
+    public async Task<IReadOnlyList<EmailQueueMessage>> ListQueueFilteredAsync(Guid tenantId, string? status, string? recipientSearch, int page, int pageSize, CancellationToken ct = default) => await _queue.ListFilteredAsync(tenantId, status, recipientSearch, page, pageSize, ct);
+    public async Task<int> CountQueueFilteredAsync(Guid tenantId, string? status, string? recipientSearch, CancellationToken ct = default) => await _queue.CountFilteredAsync(tenantId, status, recipientSearch, ct);
 
     public async Task<object> InspectAsync(Guid tenantId, Guid messageId, CancellationToken ct = default)
     {

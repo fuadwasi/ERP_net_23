@@ -15,13 +15,15 @@ export class UsersService {
     status?: string,
     roleCode?: string,
     orgUnitId?: string,
+    sortBy?: string,
+    sortDir?: string,
     config?: Partial<Rest.Config>,
   ) =>
     this.restService.request<any, any>(
       {
         method: 'GET',
         url: '/api/app/users',
-        params: { page, pageSize, search, status, roleCode, orgUnitId },
+        params: { page, pageSize, search, status, roleCode, orgUnitId, sortBy, sortDir },
       },
       { apiName: this.apiName, ...config },
     );

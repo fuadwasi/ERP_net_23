@@ -300,6 +300,8 @@ public interface IEmailQueueRepository
     Task<EmailQueueMessage?> GetByIdWithTenantAsync(Guid tenantId, Guid id, CancellationToken ct = default);
     Task<IReadOnlyList<EmailQueueMessage>> ListAsync(Guid tenantId, string? status = null, int page = 1, int pageSize = 20, CancellationToken ct = default);
     Task<int> CountAsync(Guid tenantId, string? status = null, CancellationToken ct = default);
+    Task<IReadOnlyList<EmailQueueMessage>> ListFilteredAsync(Guid tenantId, string? status, string? recipientSearch, int page, int pageSize, CancellationToken ct = default);
+    Task<int> CountFilteredAsync(Guid tenantId, string? status, string? recipientSearch, CancellationToken ct = default);
     Task<EmailQueueMessage?> FindByIdempotencyAsync(Guid tenantId, string idempotencyKey, CancellationToken ct = default);
     Task AddAsync(EmailQueueMessage message, CancellationToken ct = default);
     Task UpdateAsync(EmailQueueMessage message, CancellationToken ct = default);
@@ -348,7 +350,7 @@ public interface ILocalizationResourceRepository
 public interface IAuditRepository
 {
     Task<IReadOnlyList<AuditEvent>> ListAsync(Guid? tenantId, int limit = 200, long? afterSequence = null, CancellationToken ct = default);
-    Task<PagedResult<AuditEvent>> ListPagedAsync(Guid? tenantId, int page, int pageSize, CancellationToken ct = default);
+    Task<PagedResult<AuditEvent>> ListPagedAsync(Guid? tenantId, int page, int pageSize, string? action = null, Guid? actorUserId = null, DateTime? fromUtc = null, DateTime? toUtc = null, string? outcome = null, string? search = null, CancellationToken ct = default);
     Task<AuditEvent?> GetLastAsync(Guid? tenantId, CancellationToken ct = default);
     Task<IReadOnlyList<AuditEvent>> ListAllForVerifyAsync(Guid? tenantId, CancellationToken ct = default);
     Task AddAsync(AuditEvent auditEvent, CancellationToken ct = default);
@@ -485,6 +487,7 @@ public interface ILegalRepository
 public interface ISupportAccessGrantRepository
 {
     Task<IReadOnlyList<SupportAccessGrant>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default);
+    Task<IReadOnlyList<SupportAccessGrant>> ListAllAsync(CancellationToken ct = default);
     Task<SupportAccessGrant?> GetByIdAsync(Guid id, CancellationToken ct = default);
     Task AddAsync(SupportAccessGrant grant, CancellationToken ct = default);
     Task UpdateAsync(SupportAccessGrant grant, CancellationToken ct = default);

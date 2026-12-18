@@ -180,6 +180,11 @@ public static class EndpointsOrgAuthConfig
             await ctx.RequirePermissionAsync(Permissions.AuthorizationManage);
             return Results.Ok(await svc.CreateDelegationAsync(ctx.RequireTenant(), req.DelegatorMembershipId, req.DelegateMembershipId, req.StartsAtUtc, req.EndsAtUtc, req.ScopeJson, tc.UserId, ct));
         });
+        authz.MapPut("/delegations/{id:guid}", async (Guid id, DelegationRequest req, HttpContext ctx, AuthorizationService svc, ITenantContext tc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.AuthorizationManage);
+            return Results.Ok(await svc.UpdateDelegationAsync(ctx.RequireTenant(), id, req.DelegatorMembershipId, req.DelegateMembershipId, req.StartsAtUtc, req.EndsAtUtc, req.ScopeJson, tc.UserId, ct));
+        });
         authz.MapPost("/delegations/{id:guid}/revoke", async (Guid id, HttpContext ctx, AuthorizationService svc, ITenantContext tc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.AuthorizationManage);

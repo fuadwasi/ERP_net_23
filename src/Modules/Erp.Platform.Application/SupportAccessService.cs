@@ -60,6 +60,7 @@ public sealed class SupportAccessService
     }
 
     public async Task<IReadOnlyList<SupportAccessGrant>> ListAsync(Guid tenantId, CancellationToken ct = default) => await _grants.ListByTenantAsync(tenantId, ct);
+    public async Task<IReadOnlyList<SupportAccessGrant>> ListAllAsync(CancellationToken ct = default) => await _grants.ListAllAsync(ct);
 
     public async Task<SupportAccessGrant> GetAsync(Guid tenantId, Guid grantId, CancellationToken ct = default)
     {

@@ -1,3 +1,4 @@
+using System.Reflection;
 using Erp.Domain.Entities;
 
 namespace Erp.Application;
@@ -242,7 +243,7 @@ public sealed class AccountService
         return new PagedResult<object>(result, paged.Page, paged.PageSize, paged.TotalCount);
     }
 
-    public async Task<PagedResult<object>> ListUsersPagedFilteredAsync(Guid tenantId, int page, int pageSize, string? search = null, string? status = null, string? roleCode = null, Guid? orgUnitId = null, CancellationToken ct = default)
+    public async Task<PagedResult<object>> ListUsersPagedFilteredAsync(Guid tenantId, int page, int pageSize, string? search = null, string? status = null, string? roleCode = null, Guid? orgUnitId = null, string? sortBy = null, string? sortDir = null, CancellationToken ct = default)
     {
         page = Math.Max(1, page); pageSize = Math.Clamp(pageSize, 1, 200);
         var memberships = await _memberships.ListByTenantAsync(tenantId, ct);
@@ -281,6 +282,25 @@ public sealed class AccountService
         var total = list.Count;
         var items = list.Skip((page - 1) * pageSize).Take(pageSize).ToList();
         var enriched = await EnrichUsersAsync(tenantId, items, ct);
+        if (!string.IsNullOrWhiteSpace(sortBy))
+        {
+            var property = enriched.FirstOrDefault()?.GetType().GetProperty(sortBy.Trim(), BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
+            if (property is not null)
+            {
+                static string SortText(object? value) => value switch
+                {
+                    null => string.Empty,
+                    DateTime dt => dt.ToString("O"),
+                    bool b => b ? "1" : "0",
+                    System.Collections.IEnumerable e and not string => string.Join(",", e.Cast<object?>().Select(x => Convert.ToString(x) ?? string.Empty)),
+                    _ => Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty
+                };
+                var descending = string.Equals(sortDir, "desc", StringComparison.OrdinalIgnoreCase);
+                enriched = descending
+                    ? enriched.OrderByDescending(x => SortText(property.GetValue(x)), StringComparer.OrdinalIgnoreCase).ToList()
+                    : enriched.OrderBy(x => SortText(property.GetValue(x)), StringComparer.OrdinalIgnoreCase).ToList();
+            }
+        }
         return new PagedResult<object>(enriched, page, pageSize, total);
     }
 

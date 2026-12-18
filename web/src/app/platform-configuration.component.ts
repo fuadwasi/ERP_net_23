@@ -5,10 +5,12 @@ import { I18nService } from './i18n.service';
 import { ConfigurationService } from './proxy/api/configuration.service';
 import { PlatformAdminService } from './proxy/api/platform-admin.service';
 import { ERP_THEMES, ThemeService } from './theme.service';
+import { PagedApiService } from './paged-api.service';
+import { TableBarComponent } from './table-bar.component';
 
 @Component({
   selector: 'app-platform-configuration',
-  imports: [FormsModule],
+  imports: [FormsModule, TableBarComponent],
   template: `
     <div class="page-content platform-wide">
       <header class="section-head">
@@ -92,6 +94,7 @@ import { ERP_THEMES, ThemeService } from './theme.service';
               }
             </tbody>
           </table>
+          <app-table-bar tableKey="platform-config" label="Platform configuration" [search]="searchDraft" [sortBy]="sortBy" [sortDir]="sortDir" [sortFields]="['key','dataType','defaultValue']" [page]="page()" [pageSize]="pageSize()" [totalCount]="total()" (searchChange)="searchDraft = $event" (searchApply)="applySearch()" (sortByChange)="changeSort($event)" (sortDirToggle)="toggleSortDir()" (pageSizeChange)="changePageSize($event)" (pageChange)="changePage($event)" />
         </div>
       </section>
     </div>
@@ -102,6 +105,11 @@ export class PlatformConfigurationComponent implements OnInit {
   private readonly configurationProxy = inject(ConfigurationService);
   private readonly themeService = inject(ThemeService);
   private readonly platformAdmin = inject(PlatformAdminService);
+  private readonly pagedApi = inject(PagedApiService);
+  readonly page = signal(1);
+  readonly pageSize = signal(20);
+  readonly total = signal(0);
+  searchDraft = ''; search = ''; sortBy = ''; sortDir = 'asc';
   readonly themes = ERP_THEMES;
   readonly loading = signal(false);
   readonly error = signal('');
@@ -166,12 +174,23 @@ export class PlatformConfigurationComponent implements OnInit {
     } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
   }
 
+  applySearch(): void { this.search = this.searchDraft.trim(); this.page.set(1); void this.load(); }
+  changeSort(field: string): void { this.sortBy = field; this.page.set(1); void this.load(); }
+  toggleSortDir(): void { this.sortDir = this.sortDir === 'asc' ? 'desc' : 'asc'; this.page.set(1); void this.load(); }
+  changePageSize(size: number): void { this.pageSize.set(Number(size) || 20); this.page.set(1); void this.load(); }
+  changePage(page: number): void { this.page.set(page); void this.load(); }
+
   async load(): Promise<void> {
     this.loading.set(true);
     this.error.set('');
     try {
-      const result: any = await firstValueFrom(this.configurationProxy.getConfigPlatformValues());
-      const list = (Array.isArray(result) ? result : []).map((r: any) => ({
+      const params: any = { page: this.page(), pageSize: this.pageSize() };
+      if (this.search) params.search = this.search;
+      if (this.sortBy) { params.sortBy = this.sortBy; params.sortDir = this.sortDir; }
+      const result: any = await firstValueFrom(this.pagedApi.get('/api/app/config/platform-values', params));
+      const items = Array.isArray(result) ? result : (result?.items ?? []);
+      this.total.set(Number(result?.totalCount ?? items.length));
+      const list = items.map((r: any) => ({
         ...r,
         originalValue: r.value ?? r.defaultValue ?? '',
         value: r.value ?? r.defaultValue ?? '',

@@ -61,3 +61,9 @@
 - [x] Reporting line End/Delete; ABAC data-access-policy Edit/Delete; approval limit Edit.
 - [x] Self-service My Profile and Change My Password forms/endpoints.
 - [x] Verified live paging/search/sort/boundary behavior and CRUD temp records; redeployed (backup `/opt/erp-backups/abp-full-20261218162438`) and appended evidence to gitignored test report.
+
+### Continuation Pass 2 ? Remaining Suite 02 + Delegation + Platform Tables
+
+- [x] Users global sorting; tenant/platform audit filters (action/actor/outcome/date/search/page size); Email Queue recipient search; Delegation edit/update.
+- [x] Platform Support Grants table + Assume, Platform Plans/Config/Audit/Localization/Tenants paging/search/sort/page-size controls.
+- [x] Local suites re-run (API 124/124, Angular 24/24, builds), live API/UI verified, redeployed with backup `/opt/erp-backups/abp-full-20261218163345`, report appended (Section 8).

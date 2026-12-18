@@ -315,6 +315,26 @@ public sealed class AuthorizationService : IAuthorizationService
         return delegation;
     }
 
+    public async Task<Delegation> UpdateDelegationAsync(Guid tenantId, Guid delegationId, Guid delegatorMembershipId, Guid delegateMembershipId, DateTime startsAtUtc, DateTime endsAtUtc, string? scopeJson, Guid? actorUserId, CancellationToken ct = default)
+    {
+        if (endsAtUtc <= startsAtUtc) throw new ErpException(422, ErrorCodes.InvalidEffectiveRange, "Delegation end must be after start.");
+        if (!string.IsNullOrWhiteSpace(scopeJson) && scopeJson.Trim() != "{}")
+        {
+            try { using var _ = JsonDocument.Parse(scopeJson); } catch { throw new ErpException(422, ErrorCodes.ValidationFailed, "Delegation scope JSON is invalid."); }
+        }
+        var delegation = (await _delegations.ListByTenantAsync(tenantId, ct)).FirstOrDefault(d => d.Id == delegationId)
+            ?? throw new ErpException(404, ErrorCodes.NotFound, "Delegation not found.");
+        var delegator = await _memberships.GetByIdAsync(delegatorMembershipId, ct);
+        var del = await _memberships.GetByIdAsync(delegateMembershipId, ct);
+        if (delegator is null || delegator.TenantId != tenantId || del is null || del.TenantId != tenantId) throw new ErpException(404, ErrorCodes.NotFound, "Membership not found.");
+        delegation.DelegatorMembershipId = delegatorMembershipId; delegation.DelegateMembershipId = delegateMembershipId;
+        delegation.StartsAtUtc = startsAtUtc; delegation.EndsAtUtc = endsAtUtc; delegation.ScopeJson = scopeJson ?? "{}";
+        await _delegations.UpdateAsync(delegation, ct);
+        await _uow.SaveChangesAsync(ct);
+        await _audit.AppendAsync(tenantId, "delegation.update", "Delegation", delegation.Id.ToString(), actorUserId: actorUserId, ct: ct);
+        return delegation;
+    }
+
     public async Task<DataAccessPolicy> CreateDataAccessPolicyAsync(Guid tenantId, Guid? roleId, Guid? membershipId, string resourceType, string dataScope, string? conditionsJson, Guid? actorUserId, CancellationToken ct = default)
     {
         if (!DomainConstants.DataScopes.Contains(dataScope)) throw new ErpException(422, ErrorCodes.ValidationFailed, "Invalid data scope.");

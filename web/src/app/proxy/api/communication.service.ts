@@ -31,13 +31,14 @@ export class CommunicationService {
     status?: string,
     page: number = 1,
     pageSize: number = 20,
+    recipient?: string,
     config?: Partial<Rest.Config>,
   ) =>
     this.restService.request<any, any>(
       {
         method: 'GET',
         url: '/api/app/email-queue',
-        params: { status, page, pageSize },
+        params: { status, page, pageSize, recipient },
       },
       { apiName: this.apiName, ...config },
     );

@@ -144,7 +144,7 @@ public interface IAuditService
     Task<AuditEvent> AppendAsync(Guid? tenantId, string action, string resourceType, string? resourceId, string outcome = "Success", object? details = null, Guid? actorUserId = null, Guid? actorMembershipId = null, CancellationToken ct = default);
     Task<AuditChainResult> VerifyChainAsync(Guid? tenantId, CancellationToken ct = default);
     Task<IReadOnlyList<AuditEvent>> ListAsync(Guid? tenantId, int limit = 200, long? afterSequence = null, CancellationToken ct = default);
-    Task<PagedResult<AuditEvent>> ListPagedAsync(Guid? tenantId, int page, int pageSize, CancellationToken ct = default);
+    Task<PagedResult<AuditEvent>> ListPagedAsync(Guid? tenantId, int page, int pageSize, string? action = null, Guid? actorUserId = null, DateTime? fromUtc = null, DateTime? toUtc = null, string? outcome = null, string? search = null, CancellationToken ct = default);
 }
 
 public sealed record AuditChainResult(bool Valid, long EventsChecked, long? BrokenSequence, string? Message);

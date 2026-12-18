@@ -2,13 +2,15 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
+import { PagedApiService } from './paged-api.service';
+import { TableBarComponent } from './table-bar.component';
 import { I18nService } from './i18n.service';
 import { TenantsService } from './proxy/api/tenants.service';
 import { ModulesService } from './proxy/api/modules.service';
 
 @Component({
   selector: 'app-platform-plans',
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, TableBarComponent],
   template: `
     <div class="page-content platform-wide">
       <header class="section-head">
@@ -50,6 +52,7 @@ import { ModulesService } from './proxy/api/modules.service';
               }
             </tbody>
           </table>
+          <app-table-bar tableKey="plans" label="Plans" [search]="searchDraft" [sortBy]="sortBy" [sortDir]="sortDir" [sortFields]="['code','name','maxUsers','isActive']" [page]="page()" [pageSize]="pageSize()" [totalCount]="total()" (searchChange)="searchDraft = $event" (searchApply)="applySearch()" (sortByChange)="changeSort($event)" (sortDirToggle)="toggleSortDir()" (pageSizeChange)="changePageSize($event)" (pageChange)="changePage($event)" />
         </div>
       </section>
 
@@ -92,6 +95,11 @@ export class PlatformPlansComponent implements OnInit {
   readonly i18n = inject(I18nService);
   private readonly tenantsProxy = inject(TenantsService);
   private readonly modulesProxy = inject(ModulesService);
+  private readonly pagedApi = inject(PagedApiService);
+  readonly page = signal(1);
+  readonly pageSize = signal(20);
+  readonly total = signal(0);
+  searchDraft = ''; search = ''; sortBy = ''; sortDir = 'asc';
   readonly modules = signal<any[]>([]);
   readonly selectedFeatures = signal<string[]>([]);
   readonly loading = signal(false);
@@ -133,12 +141,23 @@ export class PlatformPlansComponent implements OnInit {
     this.selectedFeatures.update((items) => checked ? Array.from(new Set([...items, key])) : items.filter((x) => x !== key));
   }
 
+  applySearch(): void { this.search = this.searchDraft.trim(); this.page.set(1); void this.load(); }
+  changeSort(field: string): void { this.sortBy = field; this.page.set(1); void this.load(); }
+  toggleSortDir(): void { this.sortDir = this.sortDir === 'asc' ? 'desc' : 'asc'; this.page.set(1); void this.load(); }
+  changePageSize(size: number): void { this.pageSize.set(Number(size) || 20); this.page.set(1); void this.load(); }
+  changePage(page: number): void { this.page.set(page); void this.load(); }
+
   async load(): Promise<void> {
     this.loading.set(true);
     this.error.set('');
     try {
-      const result: any = await firstValueFrom(this.tenantsProxy.getPlatformPlans());
-      this.plans.set(Array.isArray(result) ? result : result?.items ?? []);
+      const params: any = { page: this.page(), pageSize: this.pageSize() };
+      if (this.search) params.search = this.search;
+      if (this.sortBy) { params.sortBy = this.sortBy; params.sortDir = this.sortDir; }
+      const result: any = await firstValueFrom(this.pagedApi.get('/api/app/platform/plans', params));
+      const items = Array.isArray(result) ? result : (result?.items ?? []);
+      this.plans.set(items);
+      this.total.set(Number(result?.totalCount ?? items.length));
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : String(e));
     } finally {

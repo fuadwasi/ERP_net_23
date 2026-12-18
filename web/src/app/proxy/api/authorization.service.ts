@@ -156,4 +156,8 @@ export class AuthorizationService {
   deleteDataAccessPoliciesById = (id: string, config?: Partial<Rest.Config>) =>
     this.restService.request<any, any>({ method: 'DELETE', url: `/api/app/data-access-policies/${id}` }, { apiName: this.apiName, ...config });
 
+
+  putDelegationsById = (id: string, req: any, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>({ method: 'PUT', url: `/api/app/delegations/${id}`, body: req }, { apiName: this.apiName, ...config });
+
 }

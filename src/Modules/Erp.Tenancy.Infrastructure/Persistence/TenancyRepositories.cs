@@ -68,6 +68,7 @@ public sealed class SupportAccessGrantRepository : RepositoryBase<SupportAccessG
 {
     public SupportAccessGrantRepository(ErpDbContext db) : base(db) { }
     public async Task<IReadOnlyList<SupportAccessGrant>> ListByTenantAsync(Guid tenantId, CancellationToken ct = default) => await Set.IgnoreQueryFilters().Where(g => g.TenantId == tenantId).OrderByDescending(g => g.CreatedAtUtc).ToListAsync(ct);
+    public async Task<IReadOnlyList<SupportAccessGrant>> ListAllAsync(CancellationToken ct = default) => await Set.IgnoreQueryFilters().OrderByDescending(g => g.CreatedAtUtc).ToListAsync(ct);
     public override async Task<SupportAccessGrant?> GetByIdAsync(Guid id, CancellationToken ct = default) => await Set.IgnoreQueryFilters().FirstOrDefaultAsync(g => g.Id == id, ct);
 }
 public sealed class RetentionPolicyRepository : RepositoryBase<RetentionPolicy>, IRetentionPolicyRepository

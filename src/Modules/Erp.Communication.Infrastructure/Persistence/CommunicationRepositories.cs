@@ -28,6 +28,32 @@ public sealed class EmailQueueRepository : RepositoryBase<EmailQueueMessage>, IE
         if (!string.IsNullOrWhiteSpace(status)) q = q.Where(m => m.Status == status);
         return await q.CountAsync(ct);
     }
+    public async Task<IReadOnlyList<EmailQueueMessage>> ListFilteredAsync(Guid tenantId, string? status, string? recipientSearch, int page, int pageSize, CancellationToken ct = default)
+    {
+        var q = Set.IgnoreQueryFilters().Where(m => m.TenantId == tenantId);
+        if (!string.IsNullOrWhiteSpace(status)) q = q.Where(m => m.Status == status);
+        if (!string.IsNullOrWhiteSpace(recipientSearch))
+        {
+            var term = recipientSearch.Trim();
+            q = q.Where(m => m.ToAddress.Contains(term) || (m.Subject != null && m.Subject.Contains(term)));
+        }
+        page = Math.Max(1, page); pageSize = Math.Clamp(pageSize, 1, 200);
+        var total = await q.CountAsync(ct);
+        var totalPages = (int)Math.Ceiling(total / (double)pageSize);
+        if (totalPages > 0 && page > totalPages) page = totalPages;
+        return await q.OrderByDescending(m => m.CreatedAtUtc).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+    }
+    public async Task<int> CountFilteredAsync(Guid tenantId, string? status, string? recipientSearch, CancellationToken ct = default)
+    {
+        var q = Set.IgnoreQueryFilters().Where(m => m.TenantId == tenantId);
+        if (!string.IsNullOrWhiteSpace(status)) q = q.Where(m => m.Status == status);
+        if (!string.IsNullOrWhiteSpace(recipientSearch))
+        {
+            var term = recipientSearch.Trim();
+            q = q.Where(m => m.ToAddress.Contains(term) || (m.Subject != null && m.Subject.Contains(term)));
+        }
+        return await q.CountAsync(ct);
+    }
     public async Task<EmailQueueMessage?> FindByIdempotencyAsync(Guid tenantId, string idempotencyKey, CancellationToken ct = default)
         => await Set.IgnoreQueryFilters().FirstOrDefaultAsync(m => m.TenantId == tenantId && m.IdempotencyKey == idempotencyKey, ct);
     public override async Task<EmailQueueMessage?> GetByIdAsync(Guid id, CancellationToken ct = default) => await Set.IgnoreQueryFilters().FirstOrDefaultAsync(m => m.Id == id, ct);
