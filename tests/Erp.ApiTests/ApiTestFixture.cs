@@ -42,6 +42,9 @@ public sealed class ApiTestFixture : WebApplicationFactory<Program>
         builder.UseSetting("RateLimit:PermitLimit", "100000");
         builder.UseSetting("Storage:LocalPath", StoragePath);
         builder.UseSetting("Bulk:BackgroundWorkerEnabled", "true");
+        builder.UseSetting("Crm:DemoData:Enabled", "true");
+        builder.UseSetting("Crm:DemoData:ResetEnabled", "false");
+        builder.UseSetting("Crm:ExpiryJob:IntervalSeconds", "3600");
     }
 
     protected override IHost CreateHost(IHostBuilder builder)
