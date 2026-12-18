@@ -27,7 +27,7 @@ public static class EndpointsOps
         comm.MapPut("/email/providers/{id:guid}", async (Guid id, ProviderRequest req, HttpContext ctx, EmailQueueAdminService svc, ITenantContext tc, CancellationToken ct) =>
         {
             await ctx.RequirePermissionAsync(Permissions.EmailProviderManage);
-            var config = await svc.UpdateProviderAsync(ctx.RequireTenant(), id, req.Host, req.Port, req.UseTls, req.Username, req.FromAddress, req.FromName, req.ReplyTo, req.SecretReferenceId, req.MaxPerCycle, true, tc.UserId, ct);
+            var config = await svc.UpdateProviderAsync(ctx.RequireTenant(), id, req.Host, req.Port, req.UseTls, req.Username, req.FromAddress, req.FromName, req.ReplyTo, req.SecretReferenceId, req.MaxPerCycle, req.IsActive, tc.UserId, ct);
             return Results.Ok(new { config.Id, config.Host, config.Port, config.UseTls, config.FromAddress, config.SecretReferenceId, config.MaxPerCycle, config.IsActive });
         });
         comm.MapDelete("/email/providers/{id:guid}", async (Guid id, HttpContext ctx, EmailQueueAdminService svc, ITenantContext tc, CancellationToken ct) =>
@@ -249,6 +249,12 @@ public static class EndpointsOps
         {
             await ctx.RequirePermissionAsync(Permissions.LegalManage);
             return Results.Ok(await svc.ApproveCalendarAsync(ctx.RequireTenant(), id, req.LegalReviewReference, tc.UserId, ct));
+        });
+        legal.MapGet("/calendars/{id:guid}/holidays", async (Guid id, HttpContext ctx, LegalService svc, CancellationToken ct) =>
+        {
+            await ctx.RequirePermissionAsync(Permissions.LegalRead);
+            var holidays = await svc.ListHolidaysAsync(id, ct);
+            return Results.Ok(holidays.Select(h => new { h.Id, h.StatutoryCalendarId, h.Date, h.NameBn, h.NameEn, h.Type, h.IsRestDay }));
         });
         legal.MapGet("/calendars/resolve", async (DateOnly asOf, string? locale, HttpContext ctx, LegalService svc, CancellationToken ct) =>
         {

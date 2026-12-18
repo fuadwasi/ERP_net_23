@@ -81,3 +81,8 @@
 - [x] Attendance single list API/UI with day/week/month grouping and Entry time, Out time, Total working time, Working day status, Note/remarks columns.
 - [x] User detail/workspace alignment CSS; seeded manager relationship (Nusrat manages Mahmudul) for approval demo.
 - [x] Verified live with `nusrat.jahan@erp.local`; API 124/124, Angular 24/24, builds passed; deployed with backup `/opt/erp-backups/abp-full-20261218170100`.
+
+### Final Backlog Pass
+
+- [x] Legal multi-holiday calendar entry/display/resolve, formatted statutory template render preview; localization Bangla PDF tool; email provider validation/toggle polish; self-service workspace/password API test; employee permission negative sweep.
+- [x] Local suites: API 125/125, Unit 25/25, Architecture 26/26, Angular 24/24; builds passed; live verified; deployed (backup `/opt/erp-backups/abp-full-20261218171712`); report Section 11 appended.

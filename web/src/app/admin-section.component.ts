@@ -475,14 +475,15 @@ import { WorkflowService } from './proxy/api/workflow.service';
             </form>
             <form (ngSubmit)="saveProvider()">
               <div class="form-grid">
-                <label>Host<input name="providerHost" [(ngModel)]="providerHost" /></label>
+                <label>Host<input name="providerHost" [(ngModel)]="providerHost" required /></label>
                 <label>Port<input name="providerPort" type="number" [(ngModel)]="providerPort" /></label>
                 <label>Username<input name="providerUsername" [(ngModel)]="providerUsername" /></label>
-                <label>From address<input name="providerFromAddress" type="email" [(ngModel)]="providerFromAddress" /></label>
+                <label>From address<input name="providerFromAddress" type="email" [(ngModel)]="providerFromAddress" required /></label>
                 <label>From name<input name="providerFromName" [(ngModel)]="providerFromName" /></label>
                 <label>Reply-to<input name="providerReplyTo" [(ngModel)]="providerReplyTo" /></label>
                 <label>Secret<select name="providerSecretId" [(ngModel)]="providerSecretId"><option value="">—</option>@for (x of rows('secrets'); track x.id) { <option [value]="x.id">{{ x.name }}</option> }</select></label>
                 <label class="check"><input type="checkbox" name="providerTls" [(ngModel)]="providerTls" /> TLS</label>
+                <label class="check"><input type="checkbox" name="providerIsActive" [(ngModel)]="providerIsActive" /> Active</label>
               </div>
               <div class="actions">
                 <button type="submit">{{ editingProviderId ? 'Update provider' : 'Save provider' }}</button>
@@ -539,7 +540,7 @@ import { WorkflowService } from './proxy/api/workflow.service';
             }
             <h3>Email providers</h3>
             <div class="table-wrap"><table><thead><tr><th>Host</th><th>Port</th><th>From</th><th>From name</th><th>TLS</th><th>Active</th><th>Default</th><th>Actions</th></tr></thead><tbody>
-              @for (p of rows('providers'); track p.id) { <tr><td>{{ p.host }}</td><td>{{ p.port }}</td><td>{{ p.fromAddress }}</td><td>{{ p.fromName }}</td><td>{{ p.useTls ? 'Yes' : 'No' }}</td><td>{{ p.isActive ? 'Yes' : 'No' }}</td><td>{{ p.isDefault ? 'Yes' : 'No' }}</td><td class="actions"><button type="button" class="secondary" (click)="editProvider(p)">Edit</button><button type="button" class="danger" (click)="deleteProvider(p.id)">Delete</button></td></tr> }
+              @for (p of rows('providers'); track p.id) { <tr><td>{{ p.host }}</td><td>{{ p.port }}</td><td>{{ p.fromAddress }}</td><td>{{ p.fromName }}</td><td>{{ p.useTls ? 'Yes' : 'No' }}</td><td><span class="status-badge" [class.status-active]="p.isActive" [class.status-inactive]="!p.isActive">{{ p.isActive ? 'Active' : 'Inactive' }}</span></td><td>{{ p.isDefault ? 'Yes' : 'No' }}</td><td class="actions"><button type="button" class="secondary" (click)="toggleProvider(p)">{{ p.isActive ? 'Deactivate' : 'Activate' }}</button><button type="button" class="secondary" (click)="editProvider(p)">Edit</button><button type="button" class="danger" (click)="deleteProvider(p.id)">Delete</button></td></tr> }
               @if (!rows('providers').length) { <tr><td colspan="8" class="muted">{{ i18n.t('common.noData') }}</td></tr> }
             </tbody></table></div>
             <app-table-bar tableKey="providers" label="Email providers" [search]="searchOf('providers')" [sortBy]="sortByOf('providers')" [sortDir]="sortDirOf('providers')" [sortFields]="sortFields('providers')" [page]="pageOf('providers')" [pageSize]="pageSizeOf('providers')" [totalCount]="totalOf('providers')" (searchChange)="setSearchDraft('providers', $event)" (searchApply)="applyTableSearch('providers')" (sortByChange)="setSortBy('providers', $event)" (sortDirToggle)="toggleSortDir('providers')" (pageSizeChange)="changeTableSize('providers', $event)" (pageChange)="changeTablePage('providers', $event)" />
@@ -582,6 +583,13 @@ import { WorkflowService } from './proxy/api/workflow.service';
             @if (locCheckResult(); as cr) {
               <pre class="code-block">{{ cr | json }}</pre>
             }
+            <h3>Bangla PDF rendering test tool</h3>
+            <form (ngSubmit)="renderBanglaPdf()" class="form-grid">
+              <label>PDF title<input name="pdfTitle" [(ngModel)]="pdfTitle" required /></label>
+              <label>PDF body<input name="pdfBody" [(ngModel)]="pdfBody" required /></label>
+              <label>Locale<select name="pdfLocale" [(ngModel)]="pdfLocale"><option value="bn-BD">bn-BD</option><option value="en">en</option></select></label>
+              <div><button type="submit">Render sample Bangla PDF</button></div>
+            </form>
             <form (ngSubmit)="saveResource()">
               <div class="form-grid">
                 <label>Module<input name="resModule" [(ngModel)]="resModule" /></label>
@@ -661,16 +669,54 @@ import { WorkflowService } from './proxy/api/workflow.service';
               <div class="form-grid">
                 <label>Version<input name="calendarVersion" type="number" [(ngModel)]="calendarVersion" /></label>
                 <label>Effective from<input name="calendarEffectiveFrom" type="date" [(ngModel)]="calendarEffectiveFrom" /></label>
-                <label>Holiday date<input name="calendarHolidayDate" type="date" [(ngModel)]="calendarHolidayDate" /></label>
-                <label>Name (Bn)<input name="calendarNameBn" [(ngModel)]="calendarNameBn" /></label>
-                <label>Name (En)<input name="calendarNameEn" [(ngModel)]="calendarNameEn" /></label>
-                <label>Type<input name="calendarType" [(ngModel)]="calendarType" /></label>
               </div>
-              <button type="submit">Create calendar</button>
+              <h3>Holidays in this calendar</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Date</th><th>Name (English)</th><th>Name (Bangla)</th><th>Type</th><th>Rest day</th><th>Actions</th></tr></thead>
+                  <tbody>
+                    @for (h of calendarHolidays; track $index) {
+                      <tr>
+                        <td><input [attr.name]="'calDate' + $index" type="date" [(ngModel)]="h.date" [ngModelOptions]="{standalone: true}" required /></td>
+                        <td><input [attr.name]="'calNameEn' + $index" [(ngModel)]="h.nameEn" [ngModelOptions]="{standalone: true}" required placeholder="Holiday name (English)" /></td>
+                        <td><input [attr.name]="'calNameBn' + $index" [(ngModel)]="h.nameBn" [ngModelOptions]="{standalone: true}" placeholder="Holiday name (Bangla)" /></td>
+                        <td><input [attr.name]="'calType' + $index" [(ngModel)]="h.type" [ngModelOptions]="{standalone: true}" placeholder="Statutory / Festival" /></td>
+                        <td><input [attr.name]="'calRest' + $index" type="checkbox" [(ngModel)]="h.isRestDay" [ngModelOptions]="{standalone: true}" /></td>
+                        <td><button type="button" class="danger" (click)="removeCalendarHoliday($index)">Remove</button></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <div class="actions">
+                <button type="button" class="secondary" (click)="addCalendarHoliday()">Add holiday</button>
+                <button type="submit">Create calendar</button>
+              </div>
             </form>
             <div class="table-wrap"><table><thead><tr><th>Version</th><th>Effective from</th><th>Status</th><th>Review ref</th><th>{{ i18n.t('common.actions') }}</th></tr></thead><tbody>
-              @for (c of rows('calendars'); track c.id) { <tr><td>{{ c.version }}</td><td>{{ c.effectiveFrom }}</td><td>{{ c.status }}</td><td>{{ c.legalReviewReference || '-' }}</td><td>@if (c.status !== 'Approved') { <button type="button" class="secondary" (click)="approveCalendar(c.id)">Approve</button> }</td></tr> }
+              @for (c of rows('calendars'); track c.id) { <tr><td>{{ c.version }}</td><td>{{ c.effectiveFrom }}</td><td>{{ c.status }}</td><td>{{ c.legalReviewReference || '-' }}</td><td class="actions"><button type="button" class="secondary" (click)="loadCalendarHolidays(c)">View holidays</button>@if (c.status !== 'Approved') { <button type="button" class="secondary" (click)="approveCalendar(c.id)">Approve</button> }</td></tr> }
             </tbody></table></div>
+            @if (selectedCalendarId()) {
+              <h3>Calendar holidays ? {{ selectedCalendarId() }}</h3>
+              <div class="table-wrap"><table><thead><tr><th>Date</th><th>Name (English)</th><th>Name (Bangla)</th><th>Type</th><th>Rest day</th></tr></thead><tbody>
+                @for (h of calendarHolidaysView(); track h.id) { <tr><td>{{ h.date }}</td><td>{{ h.nameEn }}</td><td>{{ h.nameBn }}</td><td>{{ h.type }}</td><td>{{ h.isRestDay ? 'Yes' : 'No' }}</td></tr> }
+                @if (!calendarHolidaysView().length) { <tr><td colspan="5" class="muted">{{ i18n.t('common.noData') }}</td></tr> }
+              </tbody></table></div>
+            }
+            <h3>Resolve statutory calendar for a date</h3>
+            <div class="form-grid">
+              <label>As of date<input name="calendarResolveAsOf" type="date" [(ngModel)]="calendarResolveAsOf" /></label>
+              <label>Locale<select name="calendarResolveLocale" [(ngModel)]="calendarResolveLocale"><option value="en">en</option><option value="bn-BD">bn-BD</option></select></label>
+              <div><button type="button" class="secondary" (click)="resolveCalendar()">Resolve calendar</button></div>
+            </div>
+            @if (calendarResolveResult(); as crr) {
+              <div class="card" style="background: var(--erp-surface-alt)">
+                <h4>Calendar version {{ crr.version }} ? {{ crr.asOfDate }} ({{ crr.locale }})</h4>
+                <div class="table-wrap"><table><thead><tr><th>Date</th><th>Name (English)</th><th>Name (Bangla)</th><th>Type</th></tr></thead><tbody>
+                  @for (h of crr.holidays || []; track h.id || h.date) { <tr><td>{{ h.date }}</td><td>{{ h.nameEn }}</td><td>{{ h.nameBn }}</td><td>{{ h.type }}</td></tr> }
+                </tbody></table></div>
+              </div>
+            }
             <app-table-bar tableKey="calendars" label="Statutory calendars" [search]="searchOf('calendars')" [sortBy]="sortByOf('calendars')" [sortDir]="sortDirOf('calendars')" [sortFields]="sortFields('calendars')" [page]="pageOf('calendars')" [pageSize]="pageSizeOf('calendars')" [totalCount]="totalOf('calendars')" (searchChange)="setSearchDraft('calendars', $event)" (searchApply)="applyTableSearch('calendars')" (sortByChange)="setSortBy('calendars', $event)" (sortDirToggle)="toggleSortDir('calendars')" (pageSizeChange)="changeTableSize('calendars', $event)" (pageChange)="changeTablePage('calendars', $event)" />
             <h3>Statutory templates</h3>
             <form (ngSubmit)="createStatutoryTemplate()" class="form-grid">
@@ -690,9 +736,17 @@ import { WorkflowService } from './proxy/api/workflow.service';
               <label>Template key<input name="renderTemplateKey" [(ngModel)]="renderTemplateKey" /></label>
               <label>Locale<select name="renderLocale" [(ngModel)]="renderLocale"><option value="en">en</option><option value="bn-BD">bn-BD</option></select></label>
               <label>As of date<input name="renderAsOf" type="date" [(ngModel)]="renderAsOf" /></label>
+              <label>Employee name<input name="renderDataName" [(ngModel)]="renderDataName" /></label>
+              <label>Document date<input name="renderDataDate" type="date" [(ngModel)]="renderDataDate" /></label>
+              <label>Subject<input name="renderDataSubject" [(ngModel)]="renderDataSubject" /></label>
               <div><button type="button" class="secondary" (click)="renderStatutoryTemplate()">Render template</button></div>
             </div>
-            @if (renderResult(); as rd) { <pre class="code-block">{{ rd | json }}</pre> }
+            @if (renderResult(); as rd) {
+              <div class="card" style="background: var(--erp-surface-alt)">
+                <h4>Rendered statutory document</h4>
+                <div class="code-block" style="white-space: pre-wrap; line-height: 1.6">{{ rd.rendered || (rd | json) }}</div>
+              </div>
+            }
             <app-table-bar tableKey="legalTemplates" label="Statutory templates" [search]="searchOf('legalTemplates')" [sortBy]="sortByOf('legalTemplates')" [sortDir]="sortDirOf('legalTemplates')" [sortFields]="sortFields('legalTemplates')" [page]="pageOf('legalTemplates')" [pageSize]="pageSizeOf('legalTemplates')" [totalCount]="totalOf('legalTemplates')" (searchChange)="setSearchDraft('legalTemplates', $event)" (searchApply)="applyTableSearch('legalTemplates')" (sortByChange)="setSortBy('legalTemplates', $event)" (sortDirToggle)="toggleSortDir('legalTemplates')" (pageSizeChange)="changeTableSize('legalTemplates', $event)" (pageChange)="changeTablePage('legalTemplates', $event)" />
             <h3>Legal review sign-offs</h3>
             <form (ngSubmit)="createSignoff()" class="form-grid">
@@ -1131,6 +1185,15 @@ export class AdminSectionComponent implements OnInit {
   legalResolveKey = 'annualLeaveDaysMin'; legalResolveAsOf = '2026-12-18'; readonly legalResolveResult = signal<any>(null);
   policyRuleKey = 'annualLeaveDaysMin'; policyValue = 15; readonly policyValidateResult = signal<any>(null);
   renderTemplateKey = 'StatutoryNotice'; renderLocale = 'en'; renderAsOf = '2026-12-18'; readonly renderResult = signal<any>(null);
+  renderDataName = 'Sample Employee'; renderDataDate = '2026-12-18'; renderDataSubject = 'Statutory Notice';
+  calendarHolidays: Array<{ date: string; nameBn: string; nameEn: string; type: string; isRestDay: boolean }> = [
+    { date: '2026-02-21', nameBn: '\u09b6\u09b9\u09c0\u09a6 \u09a6\u09bf\u09ac\u09b8', nameEn: 'Language Martyrs Day', type: 'Statutory', isRestDay: true },
+    { date: '2026-03-26', nameBn: '\u09b8\u09cd\u09ac\u09be\u09a7\u09c0\u09a8\u09a4\u09be \u09a6\u09bf\u09ac\u09b8', nameEn: 'Independence Day', type: 'Statutory', isRestDay: true },
+    { date: '2026-05-01', nameBn: '\u09ae\u09c7 \u09a6\u09bf\u09ac\u09b8', nameEn: 'May Day', type: 'Statutory', isRestDay: true }
+  ];
+  readonly selectedCalendarId = signal(''); readonly calendarHolidaysView = signal<any[]>([]);
+  calendarResolveAsOf = '2026-03-26'; calendarResolveLocale = 'en'; readonly calendarResolveResult = signal<any>(null);
+  providerIsActive = true; pdfTitle = '\u09ac\u09be\u0982\u09b2\u09be \u09aa\u09bf\u09a1\u09bf\u098f\u09ab \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be'; pdfBody = '\u09ac\u09be\u0982\u09b2\u09be \u09b2\u09c7\u0996\u09be \u09b0\u09c7\u09a8\u09cd\u09a1\u09be\u09b0\u09bf\u0982 \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be\u0964'; pdfLocale = 'bn-BD';
   editingPolicyId = ''; editingLimitId = ''; myDisplayName = ''; myPhone = ''; myLanguage = 'en'; currentPassword = ''; newPassword = '';
   readonly pendingAction = signal<{ id: string; action: string; email: string } | null>(null);
   legalVersionNumber = 1; legalReviewRef = 'LEGAL-REVIEW-2026'; legalVersionLabelsJson = '{}';
@@ -1943,6 +2006,22 @@ export class AdminSectionComponent implements OnInit {
     return this.rows('resources').filter((r) => String(r.resourceKey || '').toLowerCase().includes(key) || String(r.text || '').toLowerCase().includes(key));
   }
 
+  async renderBanglaPdf(): Promise<void> {
+    this.error.set(''); this.message.set('');
+    try {
+      const blob = (await firstValueFrom(
+        this.localizationProxy.postLocalizationPdf({ title: this.pdfTitle, body: this.pdfBody, locale: this.pdfLocale }, { responseType: 'blob' as any }),
+      )) as Blob;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `sample-${this.pdfLocale}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+      this.message.set('Sample Bangla PDF rendered and downloaded');
+    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
+  }
+
   async checkMissingTranslations(): Promise<void> {
     this.error.set(''); this.message.set('');
     try {
@@ -2012,6 +2091,17 @@ export class AdminSectionComponent implements OnInit {
   }
 
   saveProvider(): Promise<void> {
+    if (!this.providerHost.trim() || !this.providerFromAddress.trim()) {
+      this.error.set('SMTP host and from address are required.');
+      this.message.set('');
+      return Promise.resolve();
+    }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(this.providerFromAddress.trim())) {
+      this.error.set('From address must be a valid email address.');
+      this.message.set('');
+      return Promise.resolve();
+    }
+    this.error.set('');
     const body = {
       host: this.providerHost,
       port: Number(this.providerPort),
@@ -2022,6 +2112,7 @@ export class AdminSectionComponent implements OnInit {
       replyTo: this.providerReplyTo,
       secretReferenceId: this.providerSecretId || null,
       maxPerCycle: 50,
+      isActive: this.providerIsActive,
     };
     return this.run(
       () => firstValueFrom(this.editingProviderId
@@ -2035,15 +2126,25 @@ export class AdminSectionComponent implements OnInit {
     this.editingProviderId = p.id; this.providerHost = p.host || ''; this.providerPort = Number(p.port ?? 587);
     this.providerTls = !!p.useTls; this.providerUsername = p.username || ''; this.providerFromAddress = p.fromAddress || '';
     this.providerFromName = p.fromName || ''; this.providerReplyTo = p.replyTo || ''; this.providerSecretId = p.secretReferenceId || '';
+    this.providerIsActive = p.isActive !== false;
   }
 
   cancelEditProvider(): void {
     this.editingProviderId = ''; this.providerHost = ''; this.providerPort = 587; this.providerTls = true;
     this.providerUsername = ''; this.providerFromAddress = ''; this.providerFromName = ''; this.providerReplyTo = ''; this.providerSecretId = '';
+    this.providerIsActive = true;
   }
 
   deleteProvider(id: string): Promise<void> {
     return this.run(() => firstValueFrom(this.communicationProxy.deleteEmailProvidersById(id)), 'Provider deleted');
+  }
+
+  toggleProvider(p: any): Promise<void> {
+    return this.run(() => firstValueFrom(this.communicationProxy.putEmailProvidersById(p.id, {
+      host: p.host, port: Number(p.port ?? 587), useTls: !!p.useTls, username: p.username || '',
+      fromAddress: p.fromAddress, fromName: p.fromName || '', replyTo: p.replyTo || '',
+      secretReferenceId: p.secretReferenceId || null, maxPerCycle: Number(p.maxPerCycle ?? 50), isActive: !p.isActive,
+    })), p.isActive ? 'Provider deactivated' : 'Provider activated');
   }
 
   removeSuppression(id: string): Promise<void> {
@@ -2216,7 +2317,7 @@ export class AdminSectionComponent implements OnInit {
 
   async renderStatutoryTemplate(): Promise<void> {
     this.error.set(''); this.message.set('');
-    try { this.renderResult.set(await firstValueFrom(this.legalProxy.postLegalTemplatesRender({ templateKey: this.renderTemplateKey, locale: this.renderLocale, asOfDate: this.renderAsOf, data: { name: 'Sample Employee', date: this.renderAsOf, subject: 'Statutory Notice' } }))); }
+    try { this.renderResult.set(await firstValueFrom(this.legalProxy.postLegalTemplatesRender({ templateKey: this.renderTemplateKey, locale: this.renderLocale, asOfDate: this.renderAsOf, data: { name: this.renderDataName, date: this.renderDataDate, subject: this.renderDataSubject } }))); }
     catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
   }
 
@@ -2235,26 +2336,51 @@ export class AdminSectionComponent implements OnInit {
     );
   }
 
+  addCalendarHoliday(): void {
+    this.calendarHolidays = [...this.calendarHolidays, { date: this.calendarEffectiveFrom || '2026-01-01', nameBn: '', nameEn: '', type: 'Statutory', isRestDay: true }];
+  }
+
+  removeCalendarHoliday(index: number): void {
+    if (this.calendarHolidays.length <= 1) { this.error.set('At least one holiday is required for a calendar.'); return; }
+    this.calendarHolidays = this.calendarHolidays.filter((_, i) => i !== index);
+  }
+
   createCalendar(): Promise<void> {
+    if (!this.calendarHolidays.length || this.calendarHolidays.some((h) => !h.date || !h.nameEn.trim() || !h.nameBn.trim())) {
+      this.error.set('Every holiday row requires a date, English name and Bangla name.');
+      return Promise.resolve();
+    }
     return this.run(
       () =>
         firstValueFrom(
           this.legalProxy.postLegalCalendars({
             version: Number(this.calendarVersion),
             effectiveFrom: this.calendarEffectiveFrom,
-            holidays: [
-              {
-                date: this.calendarHolidayDate,
-                nameBn: this.calendarNameBn,
-                nameEn: this.calendarNameEn,
-                type: this.calendarType,
-                isRestDay: true,
-              },
-            ],
+            holidays: this.calendarHolidays.map((h) => ({
+              date: h.date, nameBn: h.nameBn.trim(), nameEn: h.nameEn.trim(), type: h.type || 'Statutory', isRestDay: h.isRestDay,
+            })),
           }),
         ),
       'Calendar created',
     );
+  }
+
+  async loadCalendarHolidays(c: any): Promise<void> {
+    this.error.set(''); this.message.set('');
+    try {
+      const holidays = await firstValueFrom(this.legalProxy.getLegalCalendarsByIdHolidays(c.id));
+      this.selectedCalendarId.set(c.id);
+      this.calendarHolidaysView.set(Array.isArray(holidays) ? holidays : []);
+      this.message.set(`Loaded ${Array.isArray(holidays) ? holidays.length : 0} holiday(s) for calendar version ${c.version}`);
+      this.data.update((d) => ({ ...d }));
+    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
+  }
+
+  async resolveCalendar(): Promise<void> {
+    this.error.set(''); this.message.set('');
+    try {
+      this.calendarResolveResult.set(await firstValueFrom(this.legalProxy.getLegalCalendarsResolve(this.calendarResolveAsOf, this.calendarResolveLocale)));
+    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); this.calendarResolveResult.set(null); }
   }
 
   createWorkflowDefinition(): Promise<void> {

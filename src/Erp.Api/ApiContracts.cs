@@ -39,7 +39,7 @@ public sealed record ConfigSetRequest(string Key, string Scope, string? ScopeRef
 public sealed record ConfigDefinitionRequest(string Key, string DisplayNameKey, string? DescriptionKey, string DataType, string DefaultValue, string? AllowedScopesCsv, bool IsOverridable, bool IsMandatoryMinimum, string? ValidationPattern, string? Sensitivity);
 public sealed record SecretSaveRequest(string Name, string? ProviderKey, string Value);
 public sealed record SecretRotateRequest(string Value);
-public sealed record ProviderRequest(string Host, int Port, bool UseTls, string Username, string FromAddress, string FromName, string ReplyTo, Guid? SecretReferenceId, int MaxPerCycle = 50);
+public sealed record ProviderRequest(string Host, int Port, bool UseTls, string Username, string FromAddress, string FromName, string ReplyTo, Guid? SecretReferenceId, int MaxPerCycle = 50, bool IsActive = true);
 public sealed record TestEmailRequest(string ToAddress, string? Locale);
 public sealed record SuppressionRequest(string Email, string? Reason);
 public sealed record LocalizationResourceRequest(string? Module, string Key, string Locale, string Text, int? Version);

@@ -156,6 +156,7 @@ public sealed class LegalService : ILegalRuleProvider, IStatutoryCalendarProvide
 
     public async Task<IReadOnlyList<BangladeshLegalRuleVersion>> ListVersionsAsync(Guid ruleSetId, Guid? tenantId, CancellationToken ct = default) => await _legal.ListVersionsAsync(ruleSetId, tenantId, ct);
     public async Task<IReadOnlyList<StatutoryCalendar>> ListCalendarsAsync(Guid? tenantId, CancellationToken ct = default) => await _legal.ListCalendarsAsync(tenantId, ct);
+    public async Task<IReadOnlyList<StatutoryHoliday>> ListHolidaysAsync(Guid calendarId, CancellationToken ct = default) => await _legal.ListHolidaysAsync(calendarId, ct);
     public async Task<IReadOnlyList<LegalReviewSignoff>> ListSignoffsAsync(Guid? tenantId, CancellationToken ct = default) => await _legal.ListSignoffsAsync(tenantId, ct);
 
     public async Task<StatutoryCalendar> CreateCalendarAsync(Guid? tenantId, int version, DateOnly effectiveFrom, DateOnly? effectiveTo, IEnumerable<(DateOnly Date, string NameBn, string NameEn, string Type, bool IsRestDay)> holidays, string? legalReviewReference, Guid? actorUserId, CancellationToken ct = default)

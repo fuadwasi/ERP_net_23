@@ -17,6 +17,9 @@ export class LegalService {
       { apiName: this.apiName, ...config },
     );
 
+  getLegalCalendarsByIdHolidays = (id: string, config?: Partial<Rest.Config>) =>
+    this.restService.request<any, any>({ method: 'GET', url: `/api/app/legal/calendars/${id}/holidays` }, { apiName: this.apiName, ...config });
+
   getLegalCalendarsResolve = (asOf: string, locale?: string, config?: Partial<Rest.Config>) =>
     this.restService.request<any, any>(
       {

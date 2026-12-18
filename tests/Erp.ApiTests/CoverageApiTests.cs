@@ -63,6 +63,45 @@ public class CoverageApiTests
     }
 
     [Fact]
+    public async Task SelfService_WhenEmployeeUsesWorkspace_ProfileAndPasswordChangeWork()
+    {
+        var demo = await _fx.GetDemoTokenAsync();
+        var email = $"selfservice-{Guid.NewGuid():N}@example.test";
+        var roles = await _fx.GetJsonAsync("/api/app/roles", demo);
+        var employeeRole = roles.EnumerateArray().First(r => r.GetProperty("code").GetString() == "Employee").GetProperty("id").GetString()!;
+        var invitation = await _fx.PostJsonAsync("/api/app/invitations", new { email, roleId = employeeRole, dataScope = "Own" }, demo);
+        var invitationId = invitation.GetProperty("id").GetString()!;
+        var resendSince = DateTime.UtcNow;
+        await _fx.PostJsonAsync($"/api/app/invitations/{invitationId}/resend", new { }, demo);
+        var captured = await _fx.WaitForCapturedAfterAsync(email, resendSince);
+        var inviteToken = ApiTestFixture.ExtractToken(captured.Text);
+        var accept = await _fx.SendAsync(HttpMethod.Post, "/api/app/invitations/accept", new { token = inviteToken, displayName = "Self Service User", password = "InitialPass!2026", preferredLanguage = "en", phoneNumber = "+8801711112222" });
+        Assert.Equal(HttpStatusCode.OK, accept.StatusCode);
+        var login = await _fx.PostJsonAsync("/connect/token", new { identifier = email, password = "InitialPass!2026" });
+        var userToken = login.GetProperty("accessToken").GetString()!;
+        var membership = await _fx.SendAsync(HttpMethod.Post, "/connect/session/tenant", new { tenantId = JsonSerializer.Deserialize<JsonElement>(await accept.Content.ReadAsStringAsync()).GetProperty("tenantId").GetString() }, userToken);
+        membership.EnsureSuccessStatusCode();
+        userToken = JsonSerializer.Deserialize<JsonElement>(await membership.Content.ReadAsStringAsync()).GetProperty("accessToken").GetString()!;
+
+        var workspace = await _fx.GetJsonAsync("/api/app/me/workspace", userToken);
+        Assert.Contains(workspace.GetProperty("permissions").EnumerateArray(), p => p.GetString() == Permissions.UsersRead);
+        var profile = await _fx.GetJsonAsync("/api/app/me/profile", userToken);
+        Assert.Equal(email, profile.GetProperty("user").GetProperty("email").GetString());
+        Assert.True(profile.GetProperty("attendance").GetProperty("records").ValueKind == JsonValueKind.Array);
+
+        var updated = await _fx.PutJsonAsync("/api/app/users/me/profile", new { displayName = "Updated Self User", phoneNumber = "+8801711113333", preferredLanguage = "bn-BD" }, userToken);
+        Assert.Equal("Updated Self User", updated.GetProperty("displayName").GetString());
+        var wrongCurrent = await _fx.SendAsync(HttpMethod.Post, "/api/app/users/me/change-password", new { currentPassword = "WrongPass!2026", newPassword = "NewSelfPass!2026" }, userToken);
+        Assert.Equal(422, (int)wrongCurrent.StatusCode);
+        var changed = await _fx.SendAsync(HttpMethod.Post, "/api/app/users/me/change-password", new { currentPassword = "InitialPass!2026", newPassword = "NewSelfPass!2026" }, userToken);
+        Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
+        var oldLogin = await _fx.SendAsync(HttpMethod.Post, "/connect/token", new { identifier = email, password = "InitialPass!2026" });
+        Assert.False(oldLogin.IsSuccessStatusCode);
+        var newLogin = await _fx.PostJsonAsync("/connect/token", new { identifier = email, password = "NewSelfPass!2026" });
+        Assert.Equal(email, newLogin.GetProperty("user").GetProperty("email").GetString());
+    }
+
+    [Fact]
     public async Task Organization_WhenPositionsUnitsAndDeletionRequested_HandlesInUseAndReportsInvalidType()
     {
         var demo = await _fx.GetDemoTokenAsync();
