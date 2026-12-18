@@ -16,6 +16,7 @@ public sealed class ErpEmailDispatchWorker : AsyncPeriodicBackgroundWorkerBase
 {
     private readonly IConfiguration _configuration;
     private readonly EmailDispatcher _dispatcher;
+    private bool _started;
 
     public ErpEmailDispatchWorker(
         AbpAsyncTimer timer,
@@ -32,13 +33,15 @@ public sealed class ErpEmailDispatchWorker : AsyncPeriodicBackgroundWorkerBase
     public override Task StartAsync(CancellationToken cancellationToken)
     {
         _dispatcher.SetRunning(true);
+        if (!_configuration.GetValue("Communication:EmailQueue:Enabled", true)) return Task.CompletedTask;
+        _started = true;
         return base.StartAsync(cancellationToken);
     }
 
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
         _dispatcher.SetRunning(false);
-        await base.StopAsync(cancellationToken);
+        if (_started) await base.StopAsync(cancellationToken);
     }
 
     protected override async Task DoWorkAsync(PeriodicBackgroundWorkerContext workerContext)

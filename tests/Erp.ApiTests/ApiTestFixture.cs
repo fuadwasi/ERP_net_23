@@ -45,6 +45,14 @@ public sealed class ApiTestFixture : WebApplicationFactory<Program>
         builder.UseSetting("Crm:DemoData:Enabled", "true");
         builder.UseSetting("Crm:DemoData:ResetEnabled", "false");
         builder.UseSetting("Crm:ExpiryJob:IntervalSeconds", "3600");
+        // Guarantee deterministic queue/policy tests: the background email timer must never dispatch
+        // concurrently with tests that assert manual dispatch order/idempotency.
+        builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Communication:EmailQueue:Enabled"] = "false",
+            ["Communication:EmailQueue:DispatchIntervalSeconds"] = "15",
+            ["Crm:ExpiryJob:IntervalSeconds"] = "3600"
+        }));
     }
 
     protected override IHost CreateHost(IHostBuilder builder)
