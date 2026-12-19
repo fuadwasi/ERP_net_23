@@ -4,7 +4,7 @@
 - **Parent project:** ERP_net_23 (completed ERP Core Platform)
 - **Branch:** `feature/crm-quotations-module`
 - **Start date:** 2026-12-19
-- **Current stage:** Construction U-CRM-01..07 complete; Build & Test and independent review PASS; test-server deployed/seeded/live-verified; operations package complete; merge to main in progress
+- **Current stage:** Released to `main` (`6b3131e`, tag `crm-v1.0.0`) 2026-12-19; post-release smoke passed; final `agy` quota-retry follow-up documented
 - **Governing spec:** `docs/CRM_Quotations_Deal_Management_Complete.md` (Revision 0.2 governs; Appendix Z traceability only)
 - **Companion plan/runbook:** `docs/CRM_Quotations_Deal_Management_Execution_Plan.md` (v1.1), `docs/CRM_Quotations_Deal_Management_Full_Execution_Pipeline.md`
 - **Confirmed decision:** D-CRM-01 — tenant-scoped ERP module `crm.quotations` inside `ERP_net_23` (not standalone). Spec D-01 standalone assumption superseded.
@@ -35,7 +35,7 @@
 ### OPERATIONS / RELEASE
 - [x] Test-server deployment + bulk dummy data + live black-box verification (2026-12-19; backups, migration/RLS, DEMO AcmeScenario + DEMO2 BulkVolume exact counts, 19/19 live cases PASS, report gitignored)
 - [x] Production readiness / release readiness (operations package + release checklist/notes/runbooks/test-server evidence; external prerequisites disclosed; agy final re-run quota waiver documented)
-- [ ] Merge to main / post-release smoke / retrospective
+- [x] Merge to main / post-release smoke / retrospective (merge `6b3131e`, tag `crm-v1.0.0`, pushed; all 3 domains ready 200, live dashboard exact 7/BDT 420,000/7 of 18, guard 403, bundle `main-VYYIDWFV.js`)
 
 ## Baseline (verified before CRM code)
 - API integration: 134/134

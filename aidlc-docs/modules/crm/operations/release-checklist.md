@@ -38,6 +38,6 @@
 - [x] Release notes, migration/rollback plan, runbooks, production readiness and test-server evidence complete.
 - [x] `README`, `Makefile`, `.env.example`, `docker-compose.yml`, Dockerfiles (incl. `.npmrc`), migrations/seed, OpenAPI, architecture/ERD artifacts present.
 - [x] Retrospective and handover recorded under `aidlc-docs/modules/crm/operations/`.
-- [x] Merge `feature/crm-quotations-module` to `main` with `--no-ff`, tag `crm-v1.0.0`, push branch/main/tags after final local commit; post-release health/smoke checks all domains.
+- [x] Merge `feature/crm-quotations-module` to `main` with `--no-ff` (merge commit `6b3131e`), tag `crm-v1.0.0`, push branch/main/tags; post-release health/smoke checks all domains passed (ready 200, live dashboard 7/BDT 420,000/7 of 18, demo-data guard 403, bundle `main-VYYIDWFV.js`).
 
 BMAD agent: Winston

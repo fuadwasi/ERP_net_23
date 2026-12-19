@@ -36,4 +36,13 @@
 - Clean-clone flow verified from fresh local clone at `5b26ea0`: `dotnet restore`, `dotnet build` Release, `dotnet format --verify-no-changes`, Unit 37/37, Architecture 30/30, API 148/148 real SQL Server (1m19s), `web npm ci` (uses committed `.npmrc` legacy-peer-deps), Angular lint/format/Vitest 33/33/build, `e2e npm ci`, Playwright Chromium install, e2e lint/format, fresh `ErpNet_E2E` database Playwright 18/18 passed in 52.6s. GNU make is absent on the workstation; documented equivalents from README were executed.
 - Docker compose config validated with `.env.example`; `web/Dockerfile` copies `.npmrc`; both `erpcrmtest-api` and `erpcrmtest-web` images built successfully. Container runtime `docker compose up` could not start Linux containers on this workstation (Docker Desktop/WSL stuck in `Created`, known baseline limitation); verify on healthy Docker/CI host before go-live.
 
+
+## Post-Release Smoke (2026-12-19)
+
+- Release merge commit `6b3131e` on `main`, tag `crm-v1.0.0`, pushed to origin.
+- `/health/ready` HTTP 200 on all 3 domains; public web bundle `main-VYYIDWFV.js`.
+- Live Director December 2026 dashboard returns 7 Won / BDT 420,000 / `7 of 18`.
+- Guarded `POST /api/app/crm/admin/demo-data` returns 403 with `Crm__DemoData__Enabled=false`.
+- Final runtime redeploy artifact backup `/opt/erp-backups/abp-full-20261219060751`; seed markers 2; DEMO 32 deals / DEMO2 500 deals retained.
+
 BMAD agent: Winston
