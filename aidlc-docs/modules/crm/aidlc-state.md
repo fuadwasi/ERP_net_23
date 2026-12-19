@@ -46,15 +46,15 @@
 
 ## Decisions to confirm / recorded
 - D-CRM-01: confirmed ERP multi-tenant module `crm.quotations`.
-- D-CRM-02 acceptance actor/evidence channels: implemented default per pipeline (Salesperson own/Director any; evidence type + reference or uploaded file; channels SignedCopy/Email/PhoneNote/Other) — pending Product Owner review.
-- OQ-03 15x24h validity: default used; OQ-04 Director all tenant deals: default; OQ-05 integer quantity: default; OQ-06 PDF terms setting: default; OQ-07 no self-approval default with optional audited setting false; OQ-08 Draft discard owner/Director; OQ-09 Open/Won/Lost only; OQ-10 BDT only; OQ-11 platform-aligned performance.
+- D-CRM-02 acceptance actor/evidence channels: implemented default per pipeline (Salesperson own/Director any; evidence type + reference or uploaded file; channels SignedCopy/Email/PhoneNote/Other) - PO-accepted default.
+- OQ-03 15x24h validity: default used; OQ-04 Director all tenant deals: default; OQ-05 integer quantity: default; OQ-06 PDF terms setting: default; OQ-07 no self-approval default with optional audited setting false; OQ-08 Draft discard owner/Director; OQ-09 Open/Won/Lost only; OQ-10 BDT only; OQ-11 platform-aligned performance (PO-accepted defaults).
 
 ## Construction Summary
 - U-CRM-01..07 implemented in `src/Modules/Erp.Crm*`, shared persistence/migration with RLS, API endpoints, background expiry job, guarded demo/bulk seeder, Angular CRM console/guard/i18n, Playwright CRM flows.
-- Local real-SQL evidence: Unit 37/37, Architecture 30/30, API 145/145, Angular 33/33 + build, CRM Playwright 3/3, fresh DB migrator + Acme CLI seed passed, `dotnet format --verify-no-changes`, web/e2e lint+format checks pass.
-- Evidence: `construction/crm-implementation-evidence.md`, `construction/build-and-test/build-test-report.md`, `reviews/bmad-code-review-crm.md`, `reviews/agy/20261219-construction.md` (+ final re-verification).
-- Note: `agy` construction verification AGY-CRM-066..073 fixed in code/tests/docs (PDF status/locale regeneration, valid OpenAPI incl admin CRUD, Angular deep-link/line edit/refresh preview/reference edit-delete/bulk import, rollback/Lost-race/expiry-notice tests, DB migrator CLI, Playwright install, repo-wide lint/format, state/audit/commit hygiene).
-- Next Step: test-server deployment/backup/migration/demo data/live black-box verification and release to `main` under operations gate.
+- Local real-SQL evidence: Unit 37/37, Architecture 30/30, API 148/148, Angular 33/33 + build, CRM Playwright 3/3, full clean-clone Playwright 18/18, fresh DB migrator + Acme CLI seed passed, `dotnet format --verify-no-changes`, web/e2e lint+format checks pass.
+- Evidence: `construction/crm-implementation-evidence.md`, `construction/build-and-test/build-test-report.md`, `reviews/bmad-code-review-crm.md`, `reviews/bmad-code-review-crm-independent.md`, `reviews/agy/issue-log.md` (AGY-CRM-066..076 resolved).
+- Note: independent review remediation and `agy` findings AGY-CRM-066..076 fixed in code/tests/docs (PDF status/locale/terms/party regeneration, valid OpenAPI 178 paths/44 CRM paths/54 ops, Angular deep-link/line edit/refresh preview/reference edit-delete/bulk import/legal labels, rollback/Lost-race/same-key/zero-diff/cross-tenant document/expiry-notice tests, DB migrator CLI, Playwright install/MFA deterministic config, clean-clone reproducibility, repo-wide lint/format/state/commit hygiene).
+- Release completed: merged `--no-ff` to `main` (`6b3131e`), tagged `crm-v1.0.0`, deployed and live-verified on test server (DEMO AcmeScenario, DEMO2 BulkVolume, exact 7/BDT 420,000/7 of 18 dashboard, guard disabled), post-release smoke passed. Next step: post-release follow-ups in operations/retrospective.md (including `agy` post-reset verification already executed).
 
 
 
