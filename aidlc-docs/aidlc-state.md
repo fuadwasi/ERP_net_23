@@ -86,3 +86,27 @@
 
 ## Next Step
 Run mandatory pre-release `agy` verification sweep on complete BMAD document set/release evidence, resolve valid findings, then approve Build and Test / Release Readiness gates, merge `release/erp-core-v1` to `main`, tag `v1.0.0`, push, and complete post-release smoke checks; external prerequisites (qualified Bangladesh legal sign-off, production secret manager/SMTP adapter, Docker/make/CI/backup/load execution) remain explicitly disclosed in `operations/release-checklist.md`.
+
+## CRM Module (crm.quotations) - Started 2026-12-19
+
+- **Active module state:** aidlc-docs/modules/crm/aidlc-state.md (append root entries at gates; core history above unchanged).
+- **Stage:** CRM Inception in progress on branch feature/crm-quotations-module; D-CRM-01 confirmed ERP tenant-scoped module; baseline core tests 134 API / 25 unit / 26 architecture / 25 Angular.
+- **Rules/skills:** .agents/rules/ incl. delivery hygiene; .agents/skills/ incl. erp-delivery-hygiene; AGENTS current baseline.
+
+## CRM Module Construction & Build/Test - 2026-12-19
+
+- **Module state:** `aidlc-docs/modules/crm/aidlc-state.md` updated through U-CRM-01..07 and Build & Test.
+- **Implementation:** `src/Modules/Erp.Crm*` layered module, shared `ErpDbContext` CRM entities/migration with RLS on 14 tables, `/api/app/crm/*` endpoints, expiry job, bulk handlers, guarded Acme/Bulk demo seeder, Angular CRM console/guard/i18n and Playwright CRM flows.
+- **Verification:** Unit 37/37, Architecture 30/30, API real SQL Server 145/145, Angular 33/33 + build, CRM Playwright 3/3, fresh DB migrator + Acme CLI seed passed, repo lint/format checks pass.
+- **`agy` construction:** `aidlc-docs/modules/crm/reviews/agy/20261219-construction.md` findings AGY-CRM-066..073 addressed; final re-verification recorded under `aidlc-docs/modules/crm/reviews/agy/`.
+- **Operations:** Test-server deployment/backup/migration/demo seed/live QA and merge to `main` remain pending next phase.
+
+## CRM Module Build/Test Final, Independent Review, Test-Server Acceptance & Release Readiness - 2026-12-19
+
+- **Independent review:** `aidlc-docs/modules/crm/reviews/bmad-code-review-crm-independent.md` initial FAIL (3 Major + valid minors) all fixed with real-SQL tests in `bd70f2a`; bn-BD encoding regression caught/fixed; final verdict PASS.
+- **Final local verification (HEAD `d207a6e`):** Unit 37/37, Architecture 30/30, API real SQL Server 148/148, Angular 33/33 + build, CRM Playwright 3/3, CRM folder line coverage 73.2% (68.7% incl guard+proxy; legacy whole-console ~17.5% disclosed), fresh-DB migrator + CLI Acme seed, format/lint clean.
+- **`agy` construction findings:** AGY-CRM-066..073 resolved; final re-verification `20261219-construction-final.md` confirmed 066..073 resolved and raised AGY-CRM-074/075 (uncommitted remediation/stale evidence), both fixed/committed with clean full suite and evidence updates. Final `agy` re-run attempt (`20261219-construction-final2.md`) blocked by external provider HTTP 429 quota (no verifier output); PO-documented waiver accepted for this external delay; re-run after quota reset is first post-release follow-up.
+- **Test-server acceptance:** deployed commit `d207a6e` artifact (tar SHA-256 `35bfa40701fa4e7a7fb1ec232460ac8101b5b888faa9aa75a0d961ec74daea3a`) with SQL/env/app backups; migration `20261218204043_CrmQuotationsModule`, 14 tables/28 RLS predicates, catalog verified; all 3 domains HTTP 200. Live DEMO AcmeScenario + DEMO2 BulkVolume seeded idempotently with exact counts/dashboard 7/BDT 420,000/7 of 18; 19/19 live cases PASS; guard flag disabled after window; live report gitignored; evidence `aidlc-docs/modules/crm/operations/test-server-deployment-evidence.md`.
+- **Operations/release package:** production-readiness, migration-plan, release-notes, release-checklist, runbooks and retrospective complete; README/implemented-features updated; external prerequisites (qualified legal sign-off, real secret/SMTP adapters, dev-only web npm advisories, legacy console coverage, test-host memory pressure) disclosed.
+- **Clean-clone/compose:** `web/.npmrc` legacy-peer-deps + Dockerfile copy, test-host background email worker guard and Playwright install in Makefile fixed; clean-clone and Docker compose results recorded in `build-test-report.md` / `test-server-deployment-evidence.md`.
+- **Release:** merge `feature/crm-quotations-module` to `main` (`--no-ff`), tag `crm-v1.0.0`, push; post-release health/smoke verification appended below.

@@ -197,7 +197,6 @@ export class DashboardComponent implements OnInit {
   }
 
   formattedCurrency(): string {
-    const locale = this.i18n.locale();
     const currency = this.usage()?.currency ?? 'BDT';
     const symbol = currency === 'BDT' ? '৳' : currency;
     return `${symbol} ${currency}`;

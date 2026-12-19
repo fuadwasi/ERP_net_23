@@ -178,7 +178,9 @@ const PLATFORM_NAV_ITEMS: PlatformNavItem[] = [
         border-radius: 8px;
         font-size: 0.9rem;
         line-height: 1.3;
-        transition: background 0.15s ease, color 0.15s ease;
+        transition:
+          background 0.15s ease,
+          color 0.15s ease;
       }
       .erp-nav a:hover,
       .erp-nav a.active {

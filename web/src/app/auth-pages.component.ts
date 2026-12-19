@@ -14,13 +14,25 @@ import { UsersService } from './proxy/api/users.service';
       <section class="card login-card">
         <div class="topline">
           <h1>{{ i18n.t('auth.forgot') }}</h1>
-          <button type="button" class="link-button" (click)="i18n.toggle()">{{ i18n.t('common.languageSwitch') }}</button>
+          <button type="button" class="link-button" (click)="i18n.toggle()">
+            {{ i18n.t('common.languageSwitch') }}
+          </button>
         </div>
-        @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-        @if (message()) { <p class="success" role="status">{{ message() }}</p> }
+        @if (error()) {
+          <p class="error" role="alert">{{ error() }}</p>
+        }
+        @if (message()) {
+          <p class="success" role="status">{{ message() }}</p>
+        }
         <form (ngSubmit)="requestRecovery()">
           <label for="recoveryEmail">{{ i18n.t('common.email') }}</label>
-          <input id="recoveryEmail" name="recoveryEmail" type="email" [(ngModel)]="email" required />
+          <input
+            id="recoveryEmail"
+            name="recoveryEmail"
+            type="email"
+            [(ngModel)]="email"
+            required
+          />
           <button type="submit">Request recovery</button>
         </form>
         <hr />
@@ -28,10 +40,18 @@ import { UsersService } from './proxy/api/users.service';
           <label for="recoveryToken">Recovery token</label>
           <input id="recoveryToken" name="recoveryToken" [(ngModel)]="token" required />
           <label for="newPassword">New password</label>
-          <input id="newPassword" name="newPassword" type="password" [(ngModel)]="newPassword" required />
+          <input
+            id="newPassword"
+            name="newPassword"
+            type="password"
+            [(ngModel)]="newPassword"
+            required
+          />
           <button type="submit">Reset password</button>
         </form>
-        <p><a routerLink="/login">← {{ i18n.t('auth.signIn') }}</a></p>
+        <p>
+          <a routerLink="/login">← {{ i18n.t('auth.signIn') }}</a>
+        </p>
       </section>
     </main>
   `,
@@ -46,15 +66,19 @@ export class RecoveryComponent {
   newPassword = '';
 
   async requestRecovery(): Promise<void> {
-    this.error.set(''); this.message.set('');
+    this.error.set('');
+    this.message.set('');
     try {
       const r = await firstValueFrom(this.authProxy.postAuthRecoveryRequest({ email: this.email }));
       this.message.set(r?.message ?? 'Recovery queued');
-    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
+    } catch (e) {
+      this.error.set(e instanceof Error ? e.message : String(e));
+    }
   }
 
   async confirmRecovery(): Promise<void> {
-    this.error.set(''); this.message.set('');
+    this.error.set('');
+    this.message.set('');
     try {
       await firstValueFrom(
         this.authProxy.postAuthRecoveryConfirm({
@@ -63,7 +87,9 @@ export class RecoveryComponent {
         }),
       );
       this.message.set('Password reset successfully');
-    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
+    } catch (e) {
+      this.error.set(e instanceof Error ? e.message : String(e));
+    }
   }
 }
 
@@ -75,19 +101,37 @@ export class RecoveryComponent {
       <section class="card login-card">
         <div class="topline">
           <h1>{{ i18n.t('auth.inviteAccept') }}</h1>
-          <button type="button" class="link-button" (click)="i18n.toggle()">{{ i18n.t('common.languageSwitch') }}</button>
+          <button type="button" class="link-button" (click)="i18n.toggle()">
+            {{ i18n.t('common.languageSwitch') }}
+          </button>
         </div>
-        @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-        @if (message()) { <p class="success" role="status">{{ message() }}</p> }
+        @if (error()) {
+          <p class="error" role="alert">{{ error() }}</p>
+        }
+        @if (message()) {
+          <p class="success" role="status">{{ message() }}</p>
+        }
         <form (ngSubmit)="accept()">
           <label for="inviteToken">Invitation token</label>
           <input id="inviteToken" name="inviteToken" [(ngModel)]="token" required />
           <label for="inviteName">Display name</label>
           <input id="inviteName" name="inviteName" [(ngModel)]="displayName" />
           <label for="invitePhone">Phone number</label>
-          <input id="invitePhone" name="invitePhone" type="tel" [(ngModel)]="phoneNumber" required />
+          <input
+            id="invitePhone"
+            name="invitePhone"
+            type="tel"
+            [(ngModel)]="phoneNumber"
+            required
+          />
           <label for="invitePassword">{{ i18n.t('common.password') }}</label>
-          <input id="invitePassword" name="invitePassword" type="password" [(ngModel)]="password" required />
+          <input
+            id="invitePassword"
+            name="invitePassword"
+            type="password"
+            [(ngModel)]="password"
+            required
+          />
           <label for="inviteLocale">Locale</label>
           <select id="inviteLocale" name="inviteLocale" [(ngModel)]="preferredLanguage">
             <option value="en">en</option>
@@ -95,7 +139,9 @@ export class RecoveryComponent {
           </select>
           <button type="submit">Accept invitation</button>
         </form>
-        <p><a routerLink="/login">← {{ i18n.t('auth.signIn') }}</a></p>
+        <p>
+          <a routerLink="/login">← {{ i18n.t('auth.signIn') }}</a>
+        </p>
       </section>
     </main>
   `,
@@ -113,7 +159,8 @@ export class InvitationAcceptComponent {
   preferredLanguage = 'en';
 
   async accept(): Promise<void> {
-    this.error.set(''); this.message.set('');
+    this.error.set('');
+    this.message.set('');
     try {
       await firstValueFrom(
         this.usersProxy.postInvitationsAccept({
@@ -126,6 +173,8 @@ export class InvitationAcceptComponent {
       );
       this.message.set('Invitation accepted. Please sign in.');
       await this.router.navigateByUrl('/login');
-    } catch (e) { this.error.set(e instanceof Error ? e.message : String(e)); }
+    } catch (e) {
+      this.error.set(e instanceof Error ? e.message : String(e));
+    }
   }
 }

@@ -15,22 +15,52 @@ import { IntegrationsService } from './proxy/api/integrations.service';
       </header>
       <section class="card">
         <form (ngSubmit)="search()" class="form-grid">
-          <label>Search users, departments, documents, legal rules
-            <input name="globalSearchQuery" [(ngModel)]="query" placeholder="e.g. Dhaka, user, leave" required />
+          <label
+            >Search users, departments, documents, legal rules
+            <input
+              name="globalSearchQuery"
+              [(ngModel)]="query"
+              placeholder="e.g. Dhaka, user, leave"
+              required
+            />
           </label>
           <div><button type="submit">Search</button></div>
         </form>
-        @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-        @if (loading()) { <p class="muted">{{ i18n.t('common.loading') }}</p> }
+        @if (error()) {
+          <p class="error" role="alert">{{ error() }}</p>
+        }
+        @if (loading()) {
+          <p class="muted">{{ i18n.t('common.loading') }}</p>
+        }
         @if (!loading() && searched()) {
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Type</th><th>Title</th><th>Details</th><th>ID</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>Type</th>
+                  <th>Title</th>
+                  <th>Details</th>
+                  <th>ID</th>
+                </tr>
+              </thead>
               <tbody>
                 @for (h of hits(); track h.type + ':' + h.id) {
-                  <tr><td><span class="status-badge status-pending">{{ h.type }}</span></td><td><strong>{{ h.title }}</strong></td><td>{{ h.subtitle || '-' }}</td><td><code style="font-size:.72rem">{{ h.id }}</code></td></tr>
+                  <tr>
+                    <td>
+                      <span class="status-badge status-pending">{{ h.type }}</span>
+                    </td>
+                    <td>
+                      <strong>{{ h.title }}</strong>
+                    </td>
+                    <td>{{ h.subtitle || '-' }}</td>
+                    <td>
+                      <code style="font-size:.72rem">{{ h.id }}</code>
+                    </td>
+                  </tr>
                 } @empty {
-                  <tr><td colspan="4" class="muted">{{ i18n.t('common.noData') }}</td></tr>
+                  <tr>
+                    <td colspan="4" class="muted">{{ i18n.t('common.noData') }}</td>
+                  </tr>
                 }
               </tbody>
             </table>
@@ -61,8 +91,13 @@ export class GlobalSearchComponent implements OnInit {
 
   async search(): Promise<void> {
     const q = this.query.trim();
-    if (!q) { this.hits.set([]); return; }
-    this.loading.set(true); this.error.set(''); this.searched.set(false);
+    if (!q) {
+      this.hits.set([]);
+      return;
+    }
+    this.loading.set(true);
+    this.error.set('');
+    this.searched.set(false);
     try {
       const result: any = await firstValueFrom(this.integrations.getSearch(q, 20));
       this.hits.set(Array.isArray(result) ? result : (result?.items ?? []));
@@ -71,6 +106,8 @@ export class GlobalSearchComponent implements OnInit {
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : String(e));
       this.hits.set([]);
-    } finally { this.loading.set(false); }
+    } finally {
+      this.loading.set(false);
+    }
   }
 }

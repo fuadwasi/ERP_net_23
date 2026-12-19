@@ -333,7 +333,8 @@ public sealed class EntitlementGateMiddleware
         ("/api/app/localization", "module:core.localization"),
         ("/api/app/workflow", "module:core.workflow"),
         ("/api/app/users", "module:core.identity"),
-        ("/api/app/invitations", "module:core.identity")
+        ("/api/app/invitations", "module:core.identity"),
+        ("/api/app/crm", "module:crm.quotations")
     };
     public EntitlementGateMiddleware(RequestDelegate next) { _next = next; }
 
@@ -349,7 +350,17 @@ public sealed class EntitlementGateMiddleware
                 if (match.FeatureKey is not null)
                 {
                     var entitlement = await entitlements.GetAsync(tc.TenantId.Value, match.FeatureKey, context.RequestAborted);
-                    if (entitlement is not null && (!entitlement.IsEnabled || (entitlement.ExpiresAtUtc.HasValue && entitlement.ExpiresAtUtc.Value <= DateTime.UtcNow)))
+                    var allowed = entitlement is null || (entitlement.IsEnabled && (!entitlement.ExpiresAtUtc.HasValue || entitlement.ExpiresAtUtc.Value > DateTime.UtcNow));
+                    if (allowed && match.FeatureKey == "module:crm.quotations")
+                    {
+                        try
+                        {
+                            var registry = context.RequestServices.GetService<IModuleRegistry>();
+                            if (registry is not null) allowed = await registry.IsModuleEnabledAsync(tc.TenantId.Value, "crm.quotations", context.RequestAborted);
+                        }
+                        catch (ErpException) { allowed = false; }
+                    }
+                    if (!allowed)
                     {
                         await ApiExceptionMiddleware.WriteErrorAsync(context, 403, ErrorCodes.EntitlementRequired, "This feature is not enabled for this tenant.", null);
                         return;

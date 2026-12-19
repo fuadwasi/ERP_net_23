@@ -38,3 +38,9 @@ All outbound emails in `ERP_net_23` MUST be queued in a database table and sent 
 - **Integration tests (real SQL Server + dev mail sink/capture transport):** verify enqueue persists but does not send, transactional rollback prevents orphaned queued emails, concurrent dispatchers/instances avoid duplicate sends via locks/leases, tenant A's SMTP config is never used for tenant B, retry/backoff/dead-letter/admin cancel/retry audit, cleanup retention, and configurable interval settings take effect.
 - **Architecture tests:** SMTP/provider SDK references only in the infrastructure email adapter; no request path/module direct send.
 - **Verification gate:** after BMAD documents are generated, understand and support `agy` verification/issue resolution under `aidlc-docs/reviews/agy/` (AMD-05).
+
+## 4. Delivery Hygiene & Common-Mistake Guards
+- Follow `.agents/rules/delivery-hygiene-and-common-mistakes.md` and skill `erp-delivery-hygiene`.
+- Keep email-queue/caching requirement, design, QA and build/test evidence documents complete (no `<...>` placeholders; all `[Answer]:` filled; `BMAD agent:` lines; trace named tests; update `aidlc-docs` state/audit and run `agy` after each BMAD batch).
+- Run linters, tests and coverage before push; verify fresh-clone `make install && make test && make lint` and one-command Docker startup. Print coverage; never disable a linter rule or skip a failing test.
+- Never commit `.env`, SMTP passwords/tokens/secrets, local AI locks/caches, course material or reports; use small typed commits with no AI co-author line. Keep methods/tests short, focused and free of copy-paste duplication; check dependency vulnerabilities before release.

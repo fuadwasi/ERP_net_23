@@ -29,6 +29,8 @@
     <ProjectReference Include="..\Modules\Erp.Operations\Erp.Operations.csproj" />
     <ProjectReference Include="..\Modules\Erp.Integrations\Erp.Integrations.csproj" />
     <ProjectReference Include="..\Modules\Erp.Platform\Erp.Platform.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Crm\Erp.Crm.csproj" />
+    <ProjectReference Include="..\Modules\Erp.Crm.Application\Erp.Crm.Application.csproj" />
   </ItemGroup>
 
   <ItemGroup>

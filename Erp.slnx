@@ -48,6 +48,9 @@
     <Project Path="src/Modules/Erp.Organization.Application/Erp.Organization.Application.csproj" />
     <Project Path="src/Modules/Erp.Communication.Application/Erp.Communication.Application.csproj" />
     <Project Path="src/Modules/Erp.Operations.Application/Erp.Operations.Application.csproj" />
+    <Project Path="src/Modules/Erp.Crm/Erp.Crm.csproj" />
+    <Project Path="src/Modules/Erp.Crm.Application/Erp.Crm.Application.csproj" />
+    <Project Path="src/Modules/Erp.Crm.Infrastructure/Erp.Crm.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Erp.UnitTests/Erp.UnitTests.csproj" />

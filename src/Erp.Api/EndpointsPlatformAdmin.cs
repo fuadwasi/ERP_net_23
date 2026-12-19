@@ -7,8 +7,15 @@ public static class EndpointsPlatformAdmin
 {
     private static object SafeUserWithPhone(User user) => new
     {
-        user.Id, user.Email, user.EmployeeId, user.PhoneNumber, user.DisplayName, user.PreferredLanguage, user.Status,
-        user.MfaEnabled, user.IsPlatformAdmin
+        user.Id,
+        user.Email,
+        user.EmployeeId,
+        user.PhoneNumber,
+        user.DisplayName,
+        user.PreferredLanguage,
+        user.Status,
+        user.MfaEnabled,
+        user.IsPlatformAdmin
     };
 
     public static void MapPlatformAdmin(this WebApplication app)

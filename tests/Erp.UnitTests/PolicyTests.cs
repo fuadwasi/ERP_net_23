@@ -194,7 +194,8 @@ public class PolicyTests
     {
         Assert.Equal(3600, CacheKeyPolicy.ResolveTtlSeconds("Localization", 3600, 300));
         Assert.Equal(300, CacheKeyPolicy.ResolveTtlSeconds("Localization", 0, 300));
-        Assert.Equal(7, CacheKeyPolicy.DefaultFeatureTtls.Count);
+        Assert.Equal(8, CacheKeyPolicy.DefaultFeatureTtls.Count);
+        Assert.Contains("CrmMetadata", CacheKeyPolicy.DefaultFeatureTtls.Keys);
         Assert.Contains("Localization", CacheKeyPolicy.DefaultFeatureTtls.Keys);
         Assert.Contains("Permissions", CacheKeyPolicy.DefaultFeatureTtls.Keys);
         Assert.Contains("Organization", CacheKeyPolicy.DefaultFeatureTtls.Keys);

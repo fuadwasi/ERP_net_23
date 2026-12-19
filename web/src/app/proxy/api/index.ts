@@ -4,6 +4,7 @@ export * from './authorization.service';
 export * from './bulk.service';
 export * from './communication.service';
 export * from './configuration.service';
+export * from './crm.service';
 export * from './documents.service';
 export * from './erp-compatibility.service';
 export * from './governance.service';

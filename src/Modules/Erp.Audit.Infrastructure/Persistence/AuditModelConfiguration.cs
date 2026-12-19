@@ -10,5 +10,6 @@ public sealed class AuditModelConfiguration : IErpModelConfiguration
     public void Configure(ModelBuilder modelBuilder, ITenantContext tenantContext)
     {
         modelBuilder.Entity<AuditEvent>().HasIndex(x => new { x.TenantId, x.SequenceNumber });
+        modelBuilder.Entity<AuditEvent>().HasIndex(x => new { x.TenantId, x.ResourceType, x.ResourceId, x.OccurredAtUtc });
     }
 }

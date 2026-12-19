@@ -46,6 +46,25 @@ public static class ErpModelConfigurationDiscovery
         {
             // Discovery is best-effort for design-time tooling; runtime uses DI.
         }
+        try
+        {
+            var dir = new DirectoryInfo(Directory.GetCurrentDirectory());
+            while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Erp.slnx"))) dir = dir.Parent;
+            if (dir is not null)
+            {
+                foreach (var file in Directory.EnumerateFiles(dir.FullName, "Erp.*.Infrastructure.dll", SearchOption.AllDirectories)
+                             .Where(f => f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")))
+                {
+                    var name = Path.GetFileNameWithoutExtension(file);
+                    if (assemblies.ContainsKey(name)) continue;
+                    try { assemblies[name] = Assembly.LoadFrom(file); } catch { }
+                }
+            }
+        }
+        catch
+        {
+            // Repo-relative discovery is only a design-time fallback.
+        }
 
         var result = new List<IErpModelConfiguration>();
         var seen = new HashSet<string>(StringComparer.Ordinal);

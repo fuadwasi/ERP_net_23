@@ -26,6 +26,18 @@ const e2eConnection = baseConnection.replace(
   /Database=[^;]+/i,
   "Database=ErpNet_E2E",
 );
+// Generate a deterministic per-checkout test-only MFA code unless the caller supplied one; it is
+// shared with Playwright workers and the local API webServer without committing a literal secret.
+function defaultTestMfaCode(): string {
+  let hash = 2166136261;
+  for (const ch of __dirname) {
+    hash ^= ch.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return String(100000 + ((hash >>> 0) % 900000));
+}
+const fixedMfaCode = process.env.E2E_FIXED_MFA_CODE ?? defaultTestMfaCode();
+process.env.E2E_FIXED_MFA_CODE = fixedMfaCode;
 
 export default defineConfig({
   testDir: "./tests",
@@ -58,10 +70,13 @@ export default defineConfig({
         Seed__DemoPassword: "E2eDemo!2026",
         Communication__EmailQueue__Enabled: "true",
         Communication__EmailQueue__DispatchIntervalSeconds: "60",
-        Security__Testing__FixedMfaCodeEnabled: process.env.E2E_FIXED_MFA_CODE ? "true" : "false",
-        Security__Testing__FixedMfaCode: process.env.E2E_FIXED_MFA_CODE ?? "",
+        Security__Testing__FixedMfaCodeEnabled: "true",
+        Security__Testing__FixedMfaCode: fixedMfaCode,
         Security__Testing__FixedMfaCodeEmails: "admin@erp.local",
         Storage__LocalPath: path.resolve(__dirname, "..", ".e2e-storage"),
+        Crm__DemoData__Enabled: "true",
+        Crm__DemoData__ResetEnabled: "false",
+        Crm__ExpiryJob__IntervalSeconds: "3600",
       },
     },
     {

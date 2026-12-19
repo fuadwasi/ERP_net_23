@@ -87,6 +87,8 @@ export class BulkService {
     );
 
   getImports = (config?: Partial<Rest.Config>) =>
-    this.restService.request<any, any>({ method: 'GET', url: '/api/app/imports' }, { apiName: this.apiName, ...config });
-
+    this.restService.request<any, any>(
+      { method: 'GET', url: '/api/app/imports' },
+      { apiName: this.apiName, ...config },
+    );
 }

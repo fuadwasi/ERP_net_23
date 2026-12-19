@@ -10,6 +10,10 @@ export const ERP_ROUTE_PROVIDER = provideAppInitializer(() => {
   const routes = inject(RoutesService);
   routes.add([
     { name: 'nav.dashboard', path: '/dashboard', order: 1 },
+    { name: 'nav.crmDeals', path: '/crm/deals', order: 2 },
+    { name: 'nav.crmApprovals', path: '/crm/approvals', order: 3 },
+    { name: 'nav.crmDashboard', path: '/crm/dashboard', order: 4 },
+    { name: 'nav.crmReference', path: '/crm/reference', order: 5 },
     { name: 'nav.usersInvites', path: '/users', order: 2 },
     { name: 'nav.organization', path: '/organization', order: 3 },
     { name: 'nav.roles', path: '/roles', order: 4 },

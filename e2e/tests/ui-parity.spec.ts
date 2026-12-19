@@ -29,20 +29,47 @@ async function assertAccessibleControls(page: Page) {
   const audit = await page.evaluate(() => {
     const visible = (el: Element) => {
       const rect = el.getBoundingClientRect();
-      return rect.width > 0 && rect.height > 0 && getComputedStyle(el).visibility !== "hidden";
+      return (
+        rect.width > 0 &&
+        rect.height > 0 &&
+        getComputedStyle(el).visibility !== "hidden"
+      );
     };
-    const emptyButtons = Array.from(document.querySelectorAll("button"))
-      .filter((b) => visible(b) && !((b.textContent || "").trim() || b.getAttribute("aria-label") || b.getAttribute("title"))).length;
-    const emptyLinks = Array.from(document.querySelectorAll("a"))
-      .filter((a) => visible(a) && !((a.textContent || "").trim() || a.getAttribute("aria-label") || a.getAttribute("title"))).length;
-    const unlabeledInputs = Array.from(document.querySelectorAll("input,select,textarea"))
-      .filter((el) => {
-        const input = el as HTMLInputElement;
-        if (input.type === "hidden" || !visible(el)) return false;
-        if (input.getAttribute("aria-label") || input.getAttribute("aria-labelledby")) return false;
-        if (input.id && document.querySelector(`label[for="${CSS.escape(input.id)}"]`)) return false;
-        return !input.closest("label");
-      }).length;
+    const emptyButtons = Array.from(document.querySelectorAll("button")).filter(
+      (b) =>
+        visible(b) &&
+        !(
+          (b.textContent || "").trim() ||
+          b.getAttribute("aria-label") ||
+          b.getAttribute("title")
+        ),
+    ).length;
+    const emptyLinks = Array.from(document.querySelectorAll("a")).filter(
+      (a) =>
+        visible(a) &&
+        !(
+          (a.textContent || "").trim() ||
+          a.getAttribute("aria-label") ||
+          a.getAttribute("title")
+        ),
+    ).length;
+    const unlabeledInputs = Array.from(
+      document.querySelectorAll("input,select,textarea"),
+    ).filter((el) => {
+      const input = el as HTMLInputElement;
+      if (input.type === "hidden" || !visible(el)) return false;
+      if (
+        input.getAttribute("aria-label") ||
+        input.getAttribute("aria-labelledby")
+      )
+        return false;
+      if (
+        input.id &&
+        document.querySelector(`label[for="${CSS.escape(input.id)}"]`)
+      )
+        return false;
+      return !input.closest("label");
+    }).length;
     return {
       emptyButtons,
       emptyLinks,
@@ -54,7 +81,9 @@ async function assertAccessibleControls(page: Page) {
       },
     };
   });
-  expect(audit.emptyButtons, "visible buttons without accessible names").toBe(0);
+  expect(audit.emptyButtons, "visible buttons without accessible names").toBe(
+    0,
+  );
   expect(audit.emptyLinks, "visible links without accessible names").toBe(0);
   expect(audit.unlabeledInputs, "visible form controls without labels").toBe(0);
   expect(audit.landmarks.header).toBeGreaterThanOrEqual(1);
@@ -66,29 +95,44 @@ for (const viewport of VIEWPORTS) {
   test(`${viewport.name} layout has no overflow, accessible controls and valid navigation`, async ({
     page,
   }) => {
-    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.setViewportSize({
+      width: viewport.width,
+      height: viewport.height,
+    });
     await signIn(page);
     const sidebar = page.locator("#erp-sidebar");
     const toggle = page.locator(".erp-menu-toggle");
     if (viewport.name === "desktop") {
       await expect(toggle).toBeHidden();
       await expect(sidebar).toBeVisible();
-      await expect.poll(async () => (await sidebar.boundingBox())?.x ?? -1).toBeGreaterThanOrEqual(0);
+      await expect
+        .poll(async () => (await sidebar.boundingBox())?.x ?? -1)
+        .toBeGreaterThanOrEqual(0);
     } else {
       await expect(toggle).toBeVisible();
-      await expect.poll(async () => (await sidebar.boundingBox())?.x ?? 0).toBeLessThan(0);
+      await expect
+        .poll(async () => (await sidebar.boundingBox())?.x ?? 0)
+        .toBeLessThan(0);
       await toggle.click();
       await expect(toggle).toHaveAttribute("aria-expanded", "true");
-      await expect.poll(async () => (await sidebar.boundingBox())?.x ?? -1).toBeGreaterThanOrEqual(0);
+      await expect
+        .poll(async () => (await sidebar.boundingBox())?.x ?? -1)
+        .toBeGreaterThanOrEqual(0);
       await page.locator(".erp-sidebar-close").click();
       await expect(toggle).toHaveAttribute("aria-expanded", "false");
     }
 
     for (const target of PAGES) {
       await page.goto(target.path);
-      await expect(page.getByRole("heading", { level: 1, name: target.heading })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { level: 1, name: target.heading }),
+      ).toBeVisible();
       await expect
-        .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1))
+        .poll(() =>
+          page.evaluate(
+            () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+          ),
+        )
         .toBeTruthy();
       await assertAccessibleControls(page);
     }
@@ -106,21 +150,35 @@ test("bilingual navigation and headings switch between English and Bangla on des
     const page = await ctx.newPage();
     await signIn(page);
     const headingBefore = await page.locator("h1").innerText();
-    const navBefore = await page.locator("#erp-sidebar .erp-nav a").allInnerTexts();
+    const navBefore = await page
+      .locator("#erp-sidebar .erp-nav a")
+      .allInnerTexts();
     const languageButton = page.locator(".erp-header-controls button").first();
     await languageButton.click();
-    await expect.poll(async () => await page.locator("h1").innerText()).not.toBe(headingBefore);
+    await expect
+      .poll(async () => await page.locator("h1").innerText())
+      .not.toBe(headingBefore);
     const headingBangla = await page.locator("h1").innerText();
-    const navBangla = await page.locator("#erp-sidebar .erp-nav a").allInnerTexts();
+    const navBangla = await page
+      .locator("#erp-sidebar .erp-nav a")
+      .allInnerTexts();
     expect(navBangla.join("|")).not.toBe(navBefore.join("|"));
     expect(navBangla.every((text) => text.trim().length > 0)).toBeTruthy();
-    const rawKeys = await page.evaluate(() => (document.body.innerText.match(/\bnav\.[a-zA-Z]+/g) || []).length);
+    const rawKeys = await page.evaluate(
+      () => (document.body.innerText.match(/\bnav\.[a-zA-Z]+/g) || []).length,
+    );
     expect(rawKeys).toBe(0);
     await expect
-      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1))
+      .poll(() =>
+        page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+        ),
+      )
       .toBeTruthy();
     await page.locator(".erp-header-controls button").first().click();
-    await expect.poll(async () => await page.locator("h1").innerText()).toBe(headingBefore);
+    await expect
+      .poll(async () => await page.locator("h1").innerText())
+      .toBe(headingBefore);
     expect(headingBangla).not.toBe(headingBefore);
     await ctx.close();
   }

@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Erp.Application\Erp.Application.csproj" />
     <ProjectReference Include="..\..\src\Erp.Domain\Erp.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Erp.Crm.Application\Erp.Crm.Application.csproj" />
   </ItemGroup>
 
 </Project>

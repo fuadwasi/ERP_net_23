@@ -37,6 +37,8 @@ public sealed class AuditRepository : RepositoryBase<AuditEvent>, IAuditReposito
         var items = await query.OrderByDescending(e => e.SequenceNumber).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
         return new PagedResult<AuditEvent>(items, page, pageSize, total);
     }
+    public async Task<IReadOnlyList<AuditEvent>> ListByResourceAsync(Guid? tenantId, string resourceType, string resourceId, int limit = 200, CancellationToken ct = default)
+        => await Set.IgnoreQueryFilters().Where(e => e.TenantId == tenantId && e.ResourceType == resourceType && e.ResourceId == resourceId).OrderByDescending(e => e.OccurredAtUtc).ThenByDescending(e => e.SequenceNumber).Take(Math.Clamp(limit, 1, 500)).ToListAsync(ct);
     public async Task<AuditEvent?> GetLastAsync(Guid? tenantId, CancellationToken ct = default)
         => await Set.IgnoreQueryFilters().Where(e => e.TenantId == tenantId).OrderByDescending(e => e.SequenceNumber).FirstOrDefaultAsync(ct);
     public async Task<IReadOnlyList<AuditEvent>> ListAllForVerifyAsync(Guid? tenantId, CancellationToken ct = default)

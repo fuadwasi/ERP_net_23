@@ -41,3 +41,9 @@ Prioritize caching high-read, low-churn metadata:
 - **Unit tests (fakes/in-memory):** prove cache hit avoids a second repository call, miss populates, TTL expires, write/update invalidates or bumps version so the next read reflects new state, disabled/failure fallback behavior, no secrets cached, and Tenant A vs. Tenant B lookups never collide or bleed across keys.
 - **Integration tests (real SQL Server):** instrument repeated query to show first-load database call then cache hit, invalidation changes result, cross-tenant isolation, single-flight concurrency and metrics evidence.
 - **Architecture tests:** direct `IMemoryCache` usage confined to the caching implementation.
+
+## 5. Delivery Hygiene & Common-Mistake Guards
+- Follow `.agents/rules/delivery-hygiene-and-common-mistakes.md` and skill `erp-delivery-hygiene`.
+- Keep caching requirement, design, QA and build/test evidence documents complete (no `<...>` placeholders; all `[Answer]:` filled; `BMAD agent:` lines; trace named tests; update `aidlc-docs` state/audit and run `agy` after each BMAD batch).
+- Run linters, tests and coverage before push; verify fresh-clone `make install && make test && make lint` and one-command Docker startup. Print coverage; never disable a linter rule or skip a failing test.
+- Never commit `.env`, secrets/tokens, local AI locks/caches, course material or reports; use small typed commits with no AI co-author line. Keep methods/tests short, focused and free of copy-paste duplication; check dependency vulnerabilities before release.

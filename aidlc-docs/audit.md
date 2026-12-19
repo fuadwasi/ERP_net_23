@@ -203,3 +203,40 @@ Append-only log of user inputs, AI responses, stage completions, gate approvals,
 **AI Response**: "Release Readiness gate approved; `release/erp-core-v1` merged to `main` with `--no-ff` (merge commit `1ea6210`, message `feat: release ERP core platform v1`). Final release status docs updated on main (README release status, release notes date/branch/tag, release checklist repository/gate/smoke items, state Operations complete). Final verified artifacts unchanged since PASS closure: 22 unit + 13 architecture + 92 API/integration tests, 18 Angular tests, 4 Playwright E2E flows, 0 warnings/errors, coverage 92.93% line / 63.52% branch API suite, 96.42% lines Angular, OpenAPI 134 paths. Release tag `v1.0.0` created on the final release commit and pushed to origin with main. Post-release smoke evidence is provided by the automated suites on fresh SQL Server databases (health/readiness, localized UI/sign-in, queued email dispatcher, legal resolve/disclaimer, cache invalidation, audit verify, module manifest, import/export). External/pre-go-live prerequisites remain disclosed: qualified Bangladesh legal/compliance sign-off for production rule packs, production external secret manager and SMTP/provider adapter binding, Docker/Compose/Makefile/CI execution on capable environment, backup/restore drill, production-scale load/DR test and hosting/data-residency decision."
 
 **Approval**: Release v1.0.0 completed on 2026-12-16; handover and retrospective complete with follow-ups recorded in aidlc-docs/operations/.
+
+## CRM Module Extension - Phase 0 (2026-12-19)
+
+**User Input:** Execute the full docs/CRM_Quotations_Deal_Management_Full_Execution_Pipeline.md plan to complete the CRM Quotations & Deal Management module (crm.quotations) as a tenant-scoped module of ERP_net_23, running BMAD/AI-DLC phases, agy verification after each batch, typed commits and a maintained implementation log.
+
+**AI Response:** Verified branch feature/crm-quotations-module, tools (dotnet 11.0.101 target net10.0, node 26.14.0, npm 11.21.3, python 3.12.10, agy 1.5.31 returning AGY_OK), AI-DLC rules v1.0.0 and BMAD scaffold. Confirmed D-CRM-01 ERP multi-tenant module (spec D-01 standalone superseded). Initialized aidlc-docs/modules/crm/ workspace with state, audit, tool report, reviews/agy README and issue log, implementation log; added .gitignore CRM report rule. No CRM application code/migration before design/units gates.
+
+**Context:** Phase 0 complete; proceeding through CRM Inception gates.
+
+## CRM Requirements Gate - 2026-12-19
+
+**AI Response:** Completed CRM Requirements Analysis (BRD/PRD/SRS/questions/decisions/trace matrix) via BMAD Mary/John/Sofia. Mandatory `agy` verification evidence saved under `aidlc-docs/modules/crm/reviews/agy/`; findings AGY-CRM-001..016 fixed and re-verified, final PASS `20261219-requirements-final2.md` (0 open findings). Requirements gate approved under Product Owner standing directive. Next: User Stories/Story gate.
+
+## CRM Stories/QA Gate - 2026-12-19
+
+**AI Response:** Completed CRM personas, epics, 31 stories with strict Given/when/then criteria and full traceability for 99 FR/22 BR/22 BR-CRM/16 NFR/9 settings/9 scenarios/AMD-01..05/88 AT/25 E; QA checkpoints and story plans written. `agy` verification iterations resulted in all 7 story/QA artifacts passing (`20261219-stories-final3.md`); issue-log metadata minors explicitly PO-accepted per gate rule. Story/QA gate approved under standing directive. Next: Workflow Planning plan + agy.
+
+## CRM Workflow Planning Gate - 2026-12-19
+
+**AI Response:** Formalized `aidlc-docs/modules/crm/inception/plans/execution-plan.md`; `bmad-review` recorded; `agy` verification cycle AGY-CRM-037..048 closed/resolved for execution-plan content (`20261219-workflow-planning-final2.md` PASS on content; issue-log metadata minors PO-accepted). Workflow Planning gate approved under standing directive. Next: Application Design.
+
+## CRM Application Design Gate - 2026-12-19
+
+**AI Response:** Completed architecture/ERD/contract/API/state/email/PDF/cache/localization/bulk-demo/security/UI/test design + ADRs; `bmad-review-design.md`; `agy` final2 verified all 14 design artifacts and review PASS with zero Blocking/Major (only issue-log citation Minor PO-accepted). Application Design gate approved under standing directive. Next: Units Generation.
+
+## CRM Units Generation Gate - 2026-12-19
+
+**AI Response:** Completed unit plan/ticket tree/trace closure for U-CRM-01..07; `agy` final (`20261219-units-final.md`) verified all 4 Units docs PASS with only issue-log citation metadata minor PO-accepted; Units gate approved under standing directive. Construction starts U-CRM-01.
+
+## CRM Construction & Build/Test Gate - 2026-12-19
+
+**AI Response:** Implemented U-CRM-01..07 (backend modules, real SQL migration/RLS, CRM APIs/services, expiry job, queued notifications, PDF, dashboard, bulk import handlers, guarded Acme/Bulk demo data, Angular CRM UI/guard/i18n, Playwright flows); verified Unit 37/37, Architecture 30/30, API 145/145, Angular 33/33 + build, CRM Playwright 3/3, fresh DB CLI seed and lint/format; addressed `agy` construction findings AGY-CRM-066..073. Build & Test gate evidence recorded in `aidlc-docs/modules/crm/construction/`. Operations/test-server deployment pending next phase.
+
+
+## 2026-12-19 - CRM Build/Test Final, Independent Review, Test-Server Acceptance & Release Readiness Gate
+
+**AI Response:** Independent fresh-context review found 3 Major CRM defects (cross-tenant evidence document check, concurrent same-idempotency-key replay, zero-diff refresh-prices approval invalidation) plus valid minors; all fixed in `bd70f2a` with 3 new real-SQL tests (API 148/148); bn-BD encoding regression corrected with Unicode assertions; final independent review PASS. Final local suites Unit 37/37, Architecture 30/30, API 148/148, Angular 33/33 + build, CRM Playwright 3/3, format/lint clean. AGY-CRM-066..073 resolved; AGY-CRM-074/075 fixed/committed; final `agy` re-run blocked by provider HTTP 429 quota (`20261219-construction-final2.md`), PO-documented waiver pending post-reset re-run. Test-server deployment from `d207a6e` with verified SQL/env/app backups applied migration 20261218204043_CrmQuotationsModule (14 tables, 28 RLS predicates), all 3 domains 200, live DEMO AcmeScenario/DEMO2 BulkVolume seeds idempotent exact (7/BDT 420,000/7 of 18; 500/900/2500/150/100), 19/19 live cases PASS, guard flag disabled after window, report gitignored. Operations package complete; external prerequisites disclosed. Release merge/tag/post-release smoke pending final step.

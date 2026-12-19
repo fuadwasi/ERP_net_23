@@ -35,6 +35,10 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'nav.auditGov', path: '/audit', permission: 'audit.read' },
   { key: 'nav.eventLogs', path: '/event-logs', permission: 'audit.read' },
   { key: 'nav.support', path: '/support-access', permission: 'support.access.manage' },
+  { key: 'nav.crmDeals', path: '/crm/deals', permission: 'crm.deals.read' },
+  { key: 'nav.crmApprovals', path: '/crm/approvals', permission: 'crm.quotations.approve' },
+  { key: 'nav.crmDashboard', path: '/crm/dashboard', permission: 'crm.dashboard.director' },
+  { key: 'nav.crmReference', path: '/crm/reference', permission: 'crm.settings.manage' },
   { key: 'nav.notifications', path: '/notifications' },
   { key: 'nav.modules', path: '/modules', permission: 'modules.manage' },
   { key: 'nav.security', path: '/security' },
@@ -198,7 +202,9 @@ const NAV_ITEMS: NavItem[] = [
         border-radius: 8px;
         font-size: 0.9rem;
         line-height: 1.3;
-        transition: background 0.15s ease, color 0.15s ease;
+        transition:
+          background 0.15s ease,
+          color 0.15s ease;
       }
       .erp-nav a:hover,
       .erp-nav a.active {

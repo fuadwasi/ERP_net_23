@@ -23,6 +23,7 @@ public sealed class BulkImportService : IBulkImportFramework
     private readonly IUnitOfWork _uow;
     private readonly IClock _clock;
     private readonly ILocalizationService _localization;
+    private readonly IReadOnlyDictionary<string, IBulkImportTypeHandler> _handlers;
     private const long MaxBytes = 10 * 1024 * 1024;
     private const int MaxRows = 10000;
     private const int BackgroundThreshold = 500;
@@ -30,18 +31,23 @@ public sealed class BulkImportService : IBulkImportFramework
     public BulkImportService(IImportRepository imports, IExportRepository exports, IImportExportCodec codec,
         IUserRepository users, ITenantMembershipRepository memberships, ITenantRepository tenants, IRoleRepository roles, IRoleAssignmentRepository assignments,
         IOrganizationUnitRepository orgUnits, IPasswordHasher hasher, ITokenService tokens, IBackgroundTaskQueue backgroundQueue,
-        IAuditService audit, ICacheInvalidationService invalidation, IUnitOfWork uow, IClock clock, ILocalizationService localization)
+        IAuditService audit, ICacheInvalidationService invalidation, IUnitOfWork uow, IClock clock, ILocalizationService localization,
+        IEnumerable<IBulkImportTypeHandler>? handlers = null)
     {
         _imports = imports; _exports = exports; _codec = codec; _users = users; _memberships = memberships; _tenants = tenants; _roles = roles;
         _assignments = assignments; _orgUnits = orgUnits; _hasher = hasher; _tokens = tokens; _backgroundQueue = backgroundQueue;
         _audit = audit; _invalidation = invalidation; _uow = uow; _clock = clock; _localization = localization;
+        _handlers = (handlers ?? Array.Empty<IBulkImportTypeHandler>()).GroupBy(h => h.ImportType, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
     }
+
+    private bool TryGetHandler(string importType, out IBulkImportTypeHandler handler)
+        => _handlers.TryGetValue(importType ?? string.Empty, out handler!);
 
     public async Task<IReadOnlyList<ImportBatch>> ListBatchesAsync(Guid tenantId, CancellationToken ct = default) => await _imports.ListBatchesAsync(tenantId, ct);
 
     public async Task<BulkImportResult> SubmitAsync(BulkImportRequest request, CancellationToken ct = default)
     {
-        if (request.ImportType is not ("users" or "organization-units")) throw new ErpException(422, ErrorCodes.ValidationFailed, "Unsupported import type.");
+        if (request.ImportType is not ("users" or "organization-units") && !TryGetHandler(request.ImportType, out _)) throw new ErpException(422, ErrorCodes.ValidationFailed, "Unsupported import type.");
         if (request.Content.Length == 0) throw new ErpException(422, ErrorCodes.ValidationFailed, "Import file is empty.");
         if (request.Content.Length > MaxBytes) throw new ErpException(413, ErrorCodes.ValidationFailed, "Import file exceeds 10 MB limit.");
         if (request.Mode is not ("AllOrNothing" or "PartialSuccess")) throw new ErpException(422, ErrorCodes.ValidationFailed, "Mode must be AllOrNothing or PartialSuccess.");
@@ -119,7 +125,7 @@ public sealed class BulkImportService : IBulkImportFramework
         for (var i = 0; i < rows.Count; i++)
         {
             var row = rows[i];
-            var rowErrors = ValidateRow(batch.ImportType, row, i + 2);
+            var rowErrors = await ValidateRowAsync(batch.ImportType, row, i + 2, batch.TenantId, ct);
             if (rowErrors.Count > 0)
             {
                 errors.AddRange(rowErrors);
@@ -152,9 +158,11 @@ public sealed class BulkImportService : IBulkImportFramework
                     orgUnitMap[existingUnit.Code] = existingUnit.Id;
             }
             var committed = 0;
+            var hasHandler = TryGetHandler(batch.ImportType, out var handler);
             foreach (var row in validRows)
             {
-                if (batch.ImportType == "users") await CommitUserRowAsync(batch, row, ct);
+                if (hasHandler) await handler.CommitRowAsync(batch.TenantId, row, batch.CreatedByUserId, ct);
+                else if (batch.ImportType == "users") await CommitUserRowAsync(batch, row, ct);
                 else await CommitOrgRowAsync(batch, row, orgUnitMap!, ct);
                 committed++;
             }
@@ -166,7 +174,15 @@ public sealed class BulkImportService : IBulkImportFramework
         await _uow.SaveChangesAsync(ct);
         await _invalidation.InvalidateTenantAsync(batch.TenantId, "Organization", ct);
         await _invalidation.InvalidateTenantAsync(batch.TenantId, "Permissions", ct);
+        if (batch.ImportType.StartsWith("crm-", StringComparison.OrdinalIgnoreCase))
+            await _invalidation.InvalidateTenantAsync(batch.TenantId, "CrmMetadata", ct);
         await _audit.AppendAsync(batch.TenantId, "import.process", "ImportBatch", batch.Id.ToString(), actorUserId: batch.CreatedByUserId, details: new { batch.Status, batch.TotalRows, batch.ValidRows, batch.ErrorRows, batch.CommittedRows }, ct: ct);
+    }
+
+    private async Task<List<ImportRowError>> ValidateRowAsync(string importType, Dictionary<string, string> row, int rowNumber, Guid tenantId, CancellationToken ct = default)
+    {
+        if (TryGetHandler(importType, out var handler)) return await handler.ValidateRowAsync(tenantId, row, rowNumber, ct);
+        return ValidateRow(importType, row, rowNumber);
     }
 
     private List<ImportRowError> ValidateRow(string importType, Dictionary<string, string> row, int rowNumber)
@@ -275,6 +291,10 @@ public sealed class BulkImportService : IBulkImportFramework
         {
             rows.Add(new[] { isBn ? "ধরন" : "type", isBn ? "কোড" : "code", isBn ? "নাম" : "name", isBn ? "পিতামাতার কোড" : "parentCode" });
             rows.Add(new[] { "Department", "FIN", isBn ? "অর্থ" : "Finance", "" });
+        }
+        else if (TryGetHandler(importType, out var handler))
+        {
+            foreach (var row in handler.GetTemplateRows(isBn ? "bn-BD" : "en")) rows.Add(row);
         }
         else throw new ErpException(422, ErrorCodes.ValidationFailed, "Unsupported import type.");
         return Task.FromResult(format.Equals("xlsx", StringComparison.OrdinalIgnoreCase) ? _codec.WriteXlsx(rows, "Template") : _codec.WriteCsv(rows));

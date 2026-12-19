@@ -14,6 +14,7 @@ using Erp.Modules.Configuration.Infrastructure;
 using Erp.Modules.Workflow.Infrastructure;
 using Erp.Modules.Legal.Infrastructure;
 using Erp.Modules.Integrations.Infrastructure;
+using Erp.Modules.Crm.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Volo.Abp.AspNetCore.Mvc;
@@ -47,7 +48,8 @@ namespace Erp.Api;
     typeof(ErpConfigurationInfrastructureModule),
     typeof(ErpWorkflowInfrastructureModule),
     typeof(ErpLegalInfrastructureModule),
-    typeof(ErpIntegrationsInfrastructureModule))]
+    typeof(ErpIntegrationsInfrastructureModule),
+    typeof(ErpCrmInfrastructureModule))]
 public sealed class ErpApiModule : AbpModule
 {
     public override void ConfigureServices(ServiceConfigurationContext context)

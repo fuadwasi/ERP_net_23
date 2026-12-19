@@ -7,16 +7,12 @@ import { I18nService } from './i18n.service';
     @if (totalCount > 0) {
       <div class="pager" role="navigation" [attr.aria-label]="i18n.t('common.page')">
         <span class="muted">
-          {{ i18n.t('common.page') }} {{ page }} {{ i18n.t('common.of') }} {{ totalPages }}
-          ({{ i18n.t('common.total') }}: {{ totalCount }})
+          {{ i18n.t('common.page') }} {{ page }} {{ i18n.t('common.of') }} {{ totalPages }} ({{
+            i18n.t('common.total')
+          }}: {{ totalCount }})
         </span>
         <div class="pager-actions">
-          <button
-            type="button"
-            class="secondary"
-            (click)="go(page - 1)"
-            [disabled]="page <= 1"
-          >
+          <button type="button" class="secondary" (click)="go(page - 1)" [disabled]="page <= 1">
             {{ i18n.t('common.previous') }}
           </button>
           <button
