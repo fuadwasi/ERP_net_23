@@ -4,7 +4,7 @@
 - **Parent project:** ERP_net_23 (completed ERP Core Platform)
 - **Branch:** `feature/crm-quotations-module`
 - **Start date:** 2026-12-19
-- **Current stage:** Released to `main` (`6b3131e`, tag `crm-v1.0.0`) 2026-12-19; post-release smoke passed; final `agy` quota-retry follow-up documented
+- **Current stage:** Released to `main` (`6b3131e`, tag `crm-v1.0.0`) 2026-12-19; post-release smoke passed; final `agy` verification after quota reset PASS (`20261219-construction-final3.md`/`final4.md`, 0 open findings)
 - **Governing spec:** `docs/CRM_Quotations_Deal_Management_Complete.md` (Revision 0.2 governs; Appendix Z traceability only)
 - **Companion plan/runbook:** `docs/CRM_Quotations_Deal_Management_Execution_Plan.md` (v1.1), `docs/CRM_Quotations_Deal_Management_Full_Execution_Pipeline.md`
 - **Confirmed decision:** D-CRM-01 — tenant-scoped ERP module `crm.quotations` inside `ERP_net_23` (not standalone). Spec D-01 standalone assumption superseded.

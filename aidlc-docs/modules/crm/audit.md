@@ -77,3 +77,8 @@ Append-only log of CRM module stages, decisions, verification evidence, approval
 - Final runtime redeploy from `5b26ea0` (tar SHA-256 `9e4e33c392701a861e58a049dcdff3c3c82742676878bea1e51d0120e99ac754`, backup `/opt/erp-backups/abp-full-20261219060751`, bundle `main-VYYIDWFV.js`); 3 domains health/smoke 200, seed markers 2, DEMO 32/Bulk 500 deals retained, guard 403, dashboard exact.
 - Merged `feature/crm-quotations-module` to `main` with `--no-ff` commit `6b3131e` ("feat: release CRM quotations and deal management module"), tagged `crm-v1.0.0`, pushed `feature/crm-quotations-module`, `main` and tag to origin (branch was fast-forward; no force push).
 - Post-release smoke: `/health/ready` 200 on all 3 domains, CRM dashboard 200 exact 7/BDT 420,000/7 of 18, demo-data endpoint 403, bundle `main-VYYIDWFV.js`; working tree clean after docs commit. `agy` final re-run remains scheduled follow-up after provider quota reset (documented waiver AGY-CRM-074/075).
+
+## 2026-12-19 - Post-Reset Final agy Verification Closure
+
+- After provider HTTP 429 quota reset, re-ran final `agy` verification on released main: `20261219-construction-final3.md` verified AGY-CRM-066..075 closed with 0 Blocking/Major and raised Minor AGY-CRM-076 (stale evidence/summary/release-note lines). Fixed in commit `a265f59` (implementation-evidence, module state summary, release-notes, issue-log row 076).
+- `20261219-construction-final4.md` verdict PASS with no open Blocking/Major/Minor findings; AGY-CRM-066..076 all Resolved (0 open, no waivers required). Issue log, module/root state and audit, README/AGENTS and operations docs updated accordingly.

@@ -118,3 +118,7 @@ Run mandatory pre-release `agy` verification sweep on complete BMAD document set
 - **Release:** merged `feature/crm-quotations-module` to `main` via `--no-ff` merge commit `6b3131e`; tag `crm-v1.0.0`; pushed branch, `main` and tag to origin.
 - **Post-release smoke:** `/health/ready` 200 all 3 domains; live Director Dec-2026 dashboard 7 won / BDT 420,000 / `7 of 18`; guarded demo-data endpoint 403; bundle `main-VYYIDWFV.js`.
 - **Open follow-ups (disclosed):** re-run final `agy` verification after provider HTTP 429 quota reset (documented PO waiver for AGY-CRM-074/075 closure); verify `docker compose up` runtime on healthy Docker/CI host; dashboard projection optimization; dev-only web `@abp/ng.schematics` transitive npm advisories; legacy whole-console Angular coverage; external legal sign-off/real secret & SMTP adapters.
+
+## CRM Final agy Verification Closure - 2026-12-19
+
+- Post-quota-reset `agy`: `20261219-construction-final3.md` PASS content with 0 Blocking/Major, Minor AGY-CRM-076 doc-sync; fixed in `a265f59`; `20261219-construction-final4.md` final verdict **PASS** with 0 open findings. Issue log AGY-CRM-066..076 all Resolved (0 open, no waivers required). Released main/tag `crm-v1.0.0` runtime unaffected (docs-only commits after merge); all local/clean-clone/live evidence remain valid.

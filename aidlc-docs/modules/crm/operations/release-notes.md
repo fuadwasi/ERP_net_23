@@ -19,7 +19,7 @@
 
 - Unit 37/37, Architecture 30/30, API real SQL Server 148/148, Angular 33/33 + production build, CRM Playwright 3/3, fresh-DB migrator + CLI seed pass, lint/format clean.
 - Independent fresh-context code review: final PASS after fixing 3 Major findings and valid minors.
-- `agy` verification evidence and issue log under `aidlc-docs/modules/crm/reviews/agy/` (AGY-CRM-066..076 closed; post-reset `agy` verification recorded in `20261219-construction-final3.md` / latest re-run; PO-documented quota waiver covered the temporary HTTP 429 window).
+- `agy` verification evidence and issue log under `aidlc-docs/modules/crm/reviews/agy/`: final post-reset verification PASS with 0 open findings (`20261219-construction-final3.md`, `20261219-construction-final4.md`; AGY-CRM-066..076 closed).
 - Live test-server deployment and seed verification recorded in `aidlc-docs/modules/crm/operations/test-server-deployment-evidence.md` and gitignored `docs/testing/CRM_Quotations_Deal_Management_BlackBox_Test_Report.md`.
 
 ## Known Limitations / Notes

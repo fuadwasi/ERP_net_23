@@ -245,3 +245,8 @@ Append-only log of user inputs, AI responses, stage completions, gate approvals,
 ## 2026-12-19 - CRM Release Merge, Tag, Push & Post-Release Smoke
 
 **AI Response:** Clean-clone verification passed at `5b26ea0` (build/format, Unit 37/37, Architecture 30/30, API 148/148, web Vitest 33/33/lint/format/build, fresh-DB Playwright 18/18 in 52.6s; Docker images built and compose config validated, container runtime blocked by workstation Docker Desktop/WSL stuck Created limitation). Final runtime redeploy from `5b26ea0` (SHA-256 `9e4e33c3...`, backup `abp-full-20261219060751`, bundle `main-VYYIDWFV.js`) healthy on all 3 domains with exact CRM seed/dashboard and guard 403. Merged `feature/crm-quotations-module` to `main` (`6b3131e`), tagged `crm-v1.0.0`, pushed branch/main/tag. Post-release smoke all 3 domains ready 200, live dashboard 7/BDT 420,000/7 of 18, guard 403. Follow-ups disclosed: final `agy` re-run after quota reset (PO waiver AGY-CRM-074/075), Docker compose runtime on healthy host, external legal/secret/SMTP prerequisites, legacy coverage and web dev npm advisories.
+
+
+## 2026-12-19 - CRM Final Post-Reset agy Closure
+
+**AI Response:** Re-ran `agy` verification after provider quota reset. `20261219-construction-final3.md` confirmed AGY-CRM-066..075 resolved with 0 Blocking/Major and found one Minor doc-sync AGY-CRM-076; fixed in commit `a265f59` and pushed. `20261219-construction-final4.md` returned final verdict PASS with 0 open findings; issue log AGY-CRM-066..076 all Resolved, no waiver required. Module/root state, audit, release checklist/notes and AGENTS baseline updated; docs-only post-release commits pushed to main.
