@@ -44,13 +44,38 @@ test("CRM reference screen loads guarded CRM routes, creates a customer and swit
     page.getByRole("heading", { level: 1, name: "Customers" }),
   ).toBeVisible();
   const code = `E2E-${suffix}`;
-  await page.getByLabel("Customer Code").fill(code);
-  await page.getByLabel("Customer Name").fill("E2E CRM Customer");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: "Add Customer" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add Customer" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel("Active")).toBeChecked();
+  await dialog.getByLabel("Customer Code").fill(code);
+  await dialog.getByLabel("Customer Name").fill("E2E CRM Customer");
+  await dialog.getByLabel("Contact Name").fill("E2E Contact");
+  await dialog.getByRole("button", { name: "Save customer" }).click();
   await expect(page.getByText("Completed successfully")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(
     page.getByRole("cell", { name: code, exact: true }),
   ).toBeVisible();
+  let row = page.getByRole("row", { name: new RegExp(code) });
+  await row.getByRole("button", { name: /Deactivate/ }).click();
+  row = page.getByRole("row", { name: new RegExp(code) });
+  await expect(row.getByText("Inactive", { exact: true })).toBeVisible();
+  await row.getByRole("button", { name: "Edit" }).click();
+  const editDialog = page.getByRole("dialog", { name: "Edit customer" });
+  await expect(editDialog).toBeVisible();
+  await expect(editDialog.getByLabel("Customer Code")).toHaveValue(code);
+  await expect(editDialog.getByLabel("Contact Name")).toHaveValue(
+    "E2E Contact",
+  );
+  await expect(editDialog.getByLabel("Active")).not.toBeChecked();
+  await editDialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  row = page.getByRole("row", { name: new RegExp(code) });
+  await row.getByRole("button", { name: /Activate/ }).click();
+  row = page.getByRole("row", { name: new RegExp(code) });
+  await expect(row.getByText("Active", { exact: true })).toBeVisible();
   await sidebar.getByRole("link", { name: "CRM Settings" }).click();
   await expect(page).toHaveURL(/\/crm\/reference\/settings$/);
   await expect(

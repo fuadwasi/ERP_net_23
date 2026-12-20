@@ -376,6 +376,16 @@ describe('CRM workspace components', () => {
     expect(component.deals().length).toBe(1);
     expect(component.totalCount()).toBe(1);
     expect(component.totalPages()).toBe(1);
+    component.customers.set([
+      ...crm.data.customers,
+      { id: 'cust-2', code: 'C2', name: 'Inactive', isActive: false },
+    ]);
+    component.salespeople.set([
+      ...crm.data.salespeople,
+      { id: 'sp-2', code: 'Old', displayName: 'Inactive', isActive: false },
+    ]);
+    expect(component.activeCustomers().map((c) => c.id)).toEqual(['cust-1']);
+    expect(component.activeSalespeople().map((s) => s.id)).toEqual(['sp-1']);
     expect(component.initials('Mr Hasan')).toBe('MH');
     expect(component.statusLabel('Open')).toBe('Open');
     expect(component.badgeTone('Open')).toBe('warning');
@@ -455,6 +465,12 @@ describe('CRM workspace components', () => {
     expect(component.deal().dealNumber).toBe('DEAL-1');
     expect(component.versions().length).toBe(1);
     expect(component.salespeople().length).toBe(1);
+    component.salespeople.set([
+      ...crm.data.salespeople,
+      { id: 'sp-2', code: 'Old', displayName: 'Inactive', isActive: false },
+    ]);
+    expect(component.salespeople().length).toBe(2);
+    expect(component.activeSalespeople().map((s) => s.id)).toEqual(['sp-1']);
     expect(component.statusLabel('Open')).toBe('Open');
     expect(component.badgeTone('Won')).toBe('success');
     expect(component.lostReasonLabel('PriceTooHigh')).toBe('Price too high');
@@ -650,13 +666,14 @@ describe('CRM workspace components', () => {
     expect(fixture.nativeElement.textContent).toContain('Reference & Settings');
   });
 
-  it('customers page searches, creates, edits, cancels and deletes', async () => {
+  it('customers page opens modal CRUD popup, changes status, edits and deletes', async () => {
     await TestBed.configureTestingModule({
       imports: [CrmCustomersComponent],
       providers: providers(crm),
     }).compileComponents();
     const fixture = TestBed.createComponent(CrmCustomersComponent);
     const component = fixture.componentInstance;
+    const host = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
     await component.load();
     fixture.detectChanges();
@@ -664,22 +681,99 @@ describe('CRM workspace components', () => {
     expect(component.activeCount()).toBe(1);
     expect(component.initials('Mr Hasan')).toBe('MH');
     expect(String(component.formatDate('2026-12-01T10:00:00Z'))).toContain('16:00');
+    expect(component.formOpen()).toBe(false);
+    expect(host.querySelector('[role="dialog"]')).toBeNull();
+
+    const addButton = Array.from(host.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === 'Add Customer',
+    );
+    expect(addButton).toBeTruthy();
+    addButton!.click();
+    fixture.detectChanges();
+    expect(component.formOpen()).toBe(true);
+    expect(component.customerActive).toBe(true);
+    const createDialog = host.querySelector('[role="dialog"]') as HTMLElement;
+    expect(createDialog).toBeTruthy();
+    expect(createDialog.textContent).toContain('Add Customer');
+    expect(createDialog.getAttribute('aria-modal')).toBe('true');
+
     component.search = 'hasan';
     component.applySearch();
     component.customerCode = 'C2';
     component.customerName = 'New';
+    component.customerContactName = 'New Contact';
     component.customerEmail = 'n@x.test';
     component.customerPhone = '+8802';
     component.customerCity = 'Dhaka';
     component.customerAddress = 'Road 2';
+    component.customerActive = false;
     await component.addCustomer();
-    expect(crm.postAdminCustomer).toHaveBeenCalled();
-    component.editCustomer(crm.data.customers[0]);
+    fixture.detectChanges();
+    expect(crm.postAdminCustomer).toHaveBeenCalledWith(
+      expect.objectContaining({
+        code: 'C2',
+        name: 'New',
+        contactName: 'New Contact',
+        isActive: false,
+      }),
+    );
+    expect(component.formOpen()).toBe(false);
+    expect(host.querySelector('[role="dialog"]')).toBeNull();
+
+    const existing = crm.data.customers[0];
+    component.editCustomer({ ...existing, contactName: 'Hasan Contact' });
+    fixture.detectChanges();
     expect(component.editingCustomerId).toBe('cust-1');
+    expect(component.formOpen()).toBe(true);
+    expect(component.customerActive).toBe(true);
+    expect(component.customerContactName).toBe('Hasan Contact');
+    expect((host.querySelector('[role="dialog"]') as HTMLElement).textContent).toContain(
+      'Edit customer',
+    );
+    component.customerActive = false;
     await component.addCustomer();
-    expect(crm.putAdminCustomer).toHaveBeenCalled();
+    expect(crm.putAdminCustomer).toHaveBeenCalledWith(
+      'cust-1',
+      expect.objectContaining({ isActive: false, contactName: 'Hasan Contact' }),
+    );
+    expect(component.formOpen()).toBe(false);
+
+    component.editCustomer(existing);
     component.cancelEdit();
     expect(component.editingCustomerId).toBe('');
+    expect(component.customerCode).toBe('');
+    expect(component.customerActive).toBe(true);
+    expect(component.formOpen()).toBe(false);
+
+    component.editCustomer(existing);
+    component.onEscape();
+    expect(component.formOpen()).toBe(false);
+
+    crm.putAdminCustomer.mockClear();
+    expect(component.statusActionLabel(existing)).toBe('Deactivate');
+    await component.toggleCustomerStatus(existing);
+    expect(crm.putAdminCustomer).toHaveBeenCalledWith(
+      'cust-1',
+      expect.objectContaining({
+        code: 'C1',
+        name: 'Mr Hasan',
+        isActive: false,
+      }),
+    );
+    expect(component.statusActionLabel({ ...existing, isActive: false })).toBe('Activate');
+
+    crm.postAdminCustomer.mockReturnValueOnce(
+      throwError(() => ({ error: { message: 'Customer save failed' } })),
+    );
+    component.openCreateCustomer();
+    component.customerCode = 'ERR';
+    component.customerName = 'Error Customer';
+    await component.addCustomer();
+    expect(component.error()).toBe('Customer save failed');
+    expect(component.formOpen()).toBe(true);
+    component.closeCustomerModal();
+    expect(component.formOpen()).toBe(false);
+
     await component.deleteCustomer('cust-1');
     expect(crm.deleteAdminCustomer).toHaveBeenCalled();
     crm.getCustomers.mockReturnValueOnce(

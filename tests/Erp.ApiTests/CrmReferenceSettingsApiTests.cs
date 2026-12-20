@@ -70,6 +70,72 @@ public class CrmReferenceSettingsApiTests
     }
 
     [Fact]
+    public async Task CustomerStatus_WhenToggled_InvalidatesCacheAuditsAndBlocksInactiveDealReference()
+    {
+        var (adminToken, _, _) = await _fx.CreateCrmUserAsync("crmadmin", "CrmAdmin");
+        var (salesToken, salesUserId, salesMembershipId) = await _fx.CreateCrmUserAsync("custsales", "CrmSalesperson");
+        await _fx.OkJsonAsync(HttpMethod.Post, "/api/app/crm/admin/salespeople", new
+        {
+            code = CrmApiTestKit.Unique("SP-CUST"),
+            displayName = "Customer Status Sales",
+            userId = salesUserId,
+            membershipId = salesMembershipId,
+            isActive = true
+        }, adminToken);
+
+        var code = CrmApiTestKit.Unique("CUST-STATUS");
+        var customer = await _fx.OkJsonAsync(HttpMethod.Post, "/api/app/crm/admin/customers", new
+        {
+            code,
+            name = "Status Customer",
+            contactName = "Original Contact",
+            email = "status.customer@example.test",
+            phone = "+8801712345678",
+            city = "Dhaka",
+            address = "Road 1",
+            isActive = true
+        }, adminToken);
+        var customerId = customer.GetProperty("id").GetString()!;
+
+        var forbidden = await _fx.ErrorJsonAsync(HttpMethod.Put, $"/api/app/crm/admin/customers/{customerId}", new { code, name = "Status Customer", isActive = false }, salesToken);
+        Assert.Equal(403, forbidden.Status);
+
+        var inactive = await _fx.OkJsonAsync(HttpMethod.Put, $"/api/app/crm/admin/customers/{customerId}", new
+        {
+            code,
+            name = "Status Customer",
+            isActive = false
+        }, adminToken);
+        Assert.False(inactive.GetProperty("isActive").GetBoolean());
+        Assert.Equal("Original Contact", inactive.GetProperty("contactName").GetString());
+
+        var afterDeactivate = await _fx.OkJsonAsync(HttpMethod.Get, $"/api/app/crm/customers?search={code}", null, adminToken);
+        var inactiveRow = afterDeactivate.EnumerateArray().Single(c => c.GetProperty("id").GetString() == customerId);
+        Assert.False(inactiveRow.GetProperty("isActive").GetBoolean());
+
+        var blockedDeal = await _fx.ErrorJsonAsync(HttpMethod.Post, "/api/app/crm/deals", new { customerId, expectedAmount = 1000m }, salesToken);
+        Assert.Equal(422, blockedDeal.Status);
+        Assert.Equal("VALIDATION_FAILED", blockedDeal.Body.GetProperty("code").GetString());
+        Assert.Contains("customerId", blockedDeal.Body.GetRawText(), StringComparison.Ordinal);
+
+        var reactivated = await _fx.OkJsonAsync(HttpMethod.Put, $"/api/app/crm/admin/customers/{customerId}", new
+        {
+            code,
+            name = "Status Customer Updated",
+            isActive = true
+        }, adminToken);
+        Assert.True(reactivated.GetProperty("isActive").GetBoolean());
+        Assert.Equal("Status Customer Updated", reactivated.GetProperty("name").GetString());
+
+        var afterActivate = await _fx.OkJsonAsync(HttpMethod.Get, $"/api/app/crm/customers?search={code}", null, adminToken);
+        Assert.True(afterActivate.EnumerateArray().Single(c => c.GetProperty("id").GetString() == customerId).GetProperty("isActive").GetBoolean());
+
+        var deal = await _fx.OkJsonAsync(HttpMethod.Post, "/api/app/crm/deals", new { customerId, expectedAmount = 1000m, title = "Reactivated customer" }, salesToken);
+        Assert.Equal("Open", deal.GetProperty("stage").GetString());
+        Assert.Equal(customerId, deal.GetProperty("customerId").GetString());
+    }
+
+    [Fact]
     public async Task CrmModule_WhenDisabledAndReenabled_BlocksCrmRoutesWithEntitlementRequired()
     {
         var platform = await _fx.GetPlatformTokenAsync();

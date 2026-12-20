@@ -637,6 +637,10 @@ export const translations: Record<string, Record<Locale, string>> = {
   },
   'crm.editCustomer': { 'bn-BD': 'গ্রাহক সম্পাদনা', en: 'Edit customer' },
   'crm.cancelEdit': { 'bn-BD': 'সম্পাদনা বাতিল', en: 'Cancel edit' },
+  'crm.saveCustomer': { 'bn-BD': 'গ্রাহক সংরক্ষণ করুন', en: 'Save customer' },
+  'crm.activate': { 'bn-BD': 'সক্রিয় করুন', en: 'Activate' },
+  'crm.deactivate': { 'bn-BD': 'নিষ্ক্রিয় করুন', en: 'Deactivate' },
+  'crm.close': { 'bn-BD': 'বন্ধ করুন', en: 'Close' },
   'crm.addProductHint': {
     'bn-BD': 'নতুন পণ্য তৈরি করুন বা নির্বাচিত রেকর্ড হালনাগাদ করুন।',
     en: 'Create a new product or update the selected record.',

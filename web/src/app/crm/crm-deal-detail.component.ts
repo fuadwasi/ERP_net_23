@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -238,7 +238,7 @@ import {
                       >{{ i18n.t('crm.newOwner') }}
                       <select name="reassignOwner" [(ngModel)]="reassignOwnerId">
                         <option value="">{{ i18n.t('crm.selectOwner') }}</option>
-                        @for (s of salespeople(); track s.id) {
+                        @for (s of activeSalespeople(); track s.id) {
                           <option [value]="s.id">{{ s.displayName }}</option>
                         }
                       </select>
@@ -319,6 +319,9 @@ export class CrmDealDetailComponent implements OnInit {
   readonly deal = signal<any>(null);
   readonly versions = signal<any[]>([]);
   readonly salespeople = signal<any[]>([]);
+  readonly activeSalespeople = computed(() =>
+    this.salespeople().filter((person) => person.isActive !== false),
+  );
   readonly loading = signal(false);
   readonly error = signal('');
   readonly message = signal('');

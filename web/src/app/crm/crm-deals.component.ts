@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -95,7 +95,7 @@ import {
                 >{{ i18n.t('crm.customer') }}
                 <select name="customerId" [(ngModel)]="customerId" required>
                   <option value="">{{ i18n.t('common.select') }}</option>
-                  @for (c of customers(); track c.id) {
+                  @for (c of activeCustomers(); track c.id) {
                     <option [value]="c.id">{{ c.name }}</option>
                   }
                 </select>
@@ -104,7 +104,7 @@ import {
                 >{{ i18n.t('crm.owner') }}
                 <select name="ownerSalespersonId" [(ngModel)]="ownerSalespersonId">
                   <option value="">{{ i18n.t('common.select') }}</option>
-                  @for (s of salespeople(); track s.id) {
+                  @for (s of activeSalespeople(); track s.id) {
                     <option [value]="s.id">{{ s.displayName }}</option>
                   }
                 </select>
@@ -319,6 +319,12 @@ export class CrmDealsComponent implements OnInit {
   readonly deals = signal<any[]>([]);
   readonly customers = signal<any[]>([]);
   readonly salespeople = signal<any[]>([]);
+  readonly activeCustomers = computed(() =>
+    this.customers().filter((customer) => customer.isActive !== false),
+  );
+  readonly activeSalespeople = computed(() =>
+    this.salespeople().filter((person) => person.isActive !== false),
+  );
   readonly page = signal(1);
   readonly pageSize = signal(50);
   readonly totalCount = signal(0);

@@ -1592,6 +1592,28 @@ hr {
   font-size: 0.75rem;
   line-height: 1.4;
 }
+.crm-modal-card {
+  width: min(640px, 100%);
+}
+.crm-modal-card .modal-header h2 {
+  margin: 0.15rem 0 0;
+  font-size: 1.18rem;
+  line-height: 1.3;
+}
+.crm-modal-form {
+  margin-top: 0.85rem;
+}
+.crm-modal-form .crm-span-2 {
+  grid-column: 1 / -1;
+}
+.crm-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+}
 .crm-pill-line {
   display: flex;
   align-items: center;
