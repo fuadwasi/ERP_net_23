@@ -6,6 +6,7 @@
 |---|---|
 | Name | Fuad Hasan |
 | Repo | https://github.com/fuadwasi/ERP_net_23 (public) |
+| Branch | `main` (default branch and submitted branch) |
 | Project | project-3 |
 | Track | code |
 | Stack | ASP.NET Core API on .NET 10, SQL Server with EF Core migrations/RLS, Angular console, Playwright E2E |
