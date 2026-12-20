@@ -90,3 +90,5 @@ Append-only log of CRM module stages, decisions, verification evidence, approval
 - Added expandable CRM group/submenu in tenant left sidebar with permission-filtered links, active route state and collapsed mobile handling.
 - Added `crm-*` design system CSS (heroes, breadcrumbs, metric/KPI cards, badges, module cards, table/card wrappers, workflow sidebars, responsive layouts) and bilingual bn-BD/en keys.
 - Verification: web unit tests 43/43, Angular build/lint/format pass, CRM folder line coverage 91.9%; e2e lint/format pass, fresh E2E DB full Playwright suite covers CRM flows, submenu expand/collapse, guarded pages, Acme exact dashboard/deep-link/audit and responsive/accessibility parity for reference sub-pages.
+
+- Live deployment 2026-12-20: modular CRM web bundle deployed; live smoke 37/37 checks passed (Director dashboard/deals/quotations/workspace/audit, CRM Admin reference sub-pages, Bangla/English, mobile submenu), health/ready 200.

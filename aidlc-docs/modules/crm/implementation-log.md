@@ -40,3 +40,4 @@ Chronological working log for future reference: decisions, documents, verificati
 - 2026-12-19 (agy closure): After quota reset, final `agy` verification `20261219-construction-final3.md` verified AGY-CRM-066..075 closed (0 Blocking/Major) and flagged Minor AGY-CRM-076 doc-sync; fixed in `a265f59`; `20261219-construction-final4.md` final verdict PASS, 0 open findings; issue log AGY-CRM-066..076 all Resolved.
 
 - 2026-12-20: CRM workspace UI modularized into focused sub-pages with nested left CRM submenu and professional workspace styling; bilingual labels added; Angular tests expanded to 43/43 and E2E coverage expanded for submenu/reference/audit/responsive accessibility.
+- 2026-12-20: Polished CRM version cards, quotation table readability and mobile horizontal table scroll; deployed web bundle and verified 37/37 live Playwright checks.

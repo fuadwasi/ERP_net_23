@@ -128,3 +128,9 @@ Run mandatory pre-release `agy` verification sweep on complete BMAD document set
 
 - CRM console refactored into separate sub-pages with a nested left-side CRM submenu (`nav.crm` + permission-filtered children), professional `crm-*` workspace styling, bilingual labels, dedicated Quotations list, Deal Overview, Quotation Workspace, Audit Trail and split Reference pages.
 - Verified by 43/43 Angular unit tests (CRM folder line coverage 91.9%), Angular lint/format/build, and E2E tests covering submenu/navigation, CRM flows, Acme exact dashboard/deep links/audit and responsive/accessibility parity across reference pages. Details in `aidlc-docs/modules/crm/operations/ui-redesign.md`.
+
+
+### CRM Workspace UI Live Redeploy & Polish ? 2026-12-20
+
+- Polished Deal Overview into responsive quotation version cards and prevented dense CRM tables from squeezing columns (horizontal scroll on mobile, fully visible desktop Quotations actions).
+- Live verification on test server: 37/37 Playwright checks across Director/Sales role screens, CRM Admin reference pages, Bangla/English switch and mobile submenu navigation; `/health` and `/health/ready` 200. Evidence: `aidlc-docs/modules/crm/operations/ui-redesign.md`.

@@ -28,4 +28,10 @@
 - Full fresh-`ErpNet_E2E` Playwright run covers CRM routes, guarded submenu navigation, customer creation, Bangla/English switch, Acme Director dashboard exact 7 / BDT 420,000 / 7 of 18, deep links, quotation workspace, deal overview, audit trail, and responsive/accessibility parity for all Reference sub-pages.
 - `navigation-ui.spec.ts` updated for the nested CRM submenu and expand/collapse behavior; `ui-parity.spec.ts` expanded to all CRM reference routes across desktop/tablet/mobile.
 
+## Live Deployment & Verification (2026-12-20)
+
+- Deployed the modular CRM web bundle to the test server (atomic web-only swap with backup; API unchanged and healthy: `/health` and `/health/ready` returned 200).
+- Live Playwright smoke against `https://demo.erp.radiowavehub.com` passed **37/37** checks: Director/Sales Director role expands the CRM sidebar group and loads Director Dashboard (exact Dec-2026 BDT 4,20,000 / 7 of 18 metrics), Deals, Deal Overview version cards, Quotation Workspace, Audit Trail, Quotations and Pending Approvals; CRM Admin role loads Reference Overview, Customers, Products, Price Lists, Salespeople, Import & Demo Data and CRM Settings; Bangla/English switching works; mobile drawer navigation opens, navigates and closes with zero horizontal overflow.
+- Pre-existing live accounts still log a non-blocking 403 for `/api/app/localization/resources?module=Core` (Core permission provisioning issue unrelated to this UI refactor); the console falls back to bundled translations and all live checks passed.
+
 BMAD agent: Amelia

@@ -255,3 +255,9 @@ Append-only log of user inputs, AI responses, stage completions, gate approvals,
 ## 2026-12-20 - CRM Workspace UI Modularization & Professional Redesign
 
 **AI Response:** Restructured CRM Angular console from congested single pages into modular routes and added nested CRM submenu in the left sidebar (Dashboard, Deals, Quotations, Approvals, Reference Overview, Customers, Products, Price Lists, Salespeople, Import & Demo Data, CRM Settings), split Deal Overview/Quotation Workspace/Audit Trail, added professional `crm-*` workspace styling and bilingual labels. Verified with 43/43 Angular unit tests (CRM folder 91.9% line coverage), Angular build/lint/format, and E2E tests for submenu behavior, guarded routes, CRM flows, Acme dashboard/deep links/audit and responsive/accessibility checks across CRM pages. Evidence: `aidlc-docs/modules/crm/operations/ui-redesign.md`.
+
+
+## 2026-12-20 ? CRM Workspace UI Polish & Live Redeploy
+
+- Reworked Deal Overview quotation versions into responsive cards, cleaned quotation list cells (removed raw UUID subtext, nowrap dates/status/actions) and added mobile table scroll behavior.
+- Rebuilt and deployed web bundle to test server; live 37/37 Playwright checks passed on real DEMO accounts (Director/Sales and CRM Admin), bilingual switch and mobile submenu; API health/ready remained 200.
