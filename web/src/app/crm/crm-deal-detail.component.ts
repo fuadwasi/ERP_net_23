@@ -1,27 +1,71 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { I18nService } from '../i18n.service';
 import { CrmService } from '../proxy/api/crm.service';
-import { errorMessage, formatDhaka, formatLakh } from './crm-format';
+import {
+  errorMessage,
+  formatDhaka,
+  formatLakh,
+  initials,
+  LOST_REASON_KEYS,
+  statusKey,
+  statusTone,
+} from './crm-format';
 
 @Component({
   selector: 'app-crm-deal-detail',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   template: `
-    <div class="page-content">
-      <header class="section-head">
-        <h1>
-          {{ i18n.t('crm.dealDetail') }}
+    <div class="page-content crm-page">
+      <header class="crm-hero">
+        <div class="crm-hero-main">
+          <nav class="crm-breadcrumbs" aria-label="Breadcrumb">
+            <a routerLink="/crm/deals">{{ i18n.t('crm.deals') }}</a>
+            <span aria-hidden="true">/</span>
+            <span>{{ deal()?.dealNumber || i18n.t('crm.dealOverview') }}</span>
+          </nav>
+          <span class="crm-eyebrow"
+            >{{ i18n.t('crm.workspace') }} · {{ i18n.t('crm.dealOverview') }}</span
+          >
+          <h1>
+            {{ deal()?.title || i18n.t('crm.dealOverview') }}
+            @if (deal()) {
+              <span class="muted"> · {{ deal().dealNumber }}</span>
+            }
+          </h1>
+          <p class="crm-hero-subtitle">{{ i18n.t('crm.dealOverviewSubtitle') }}</p>
           @if (deal()) {
-            — {{ deal().dealNumber }}
+            <div class="crm-pill-line" style="margin-top: 0.55rem">
+              <span class="crm-badge crm-badge-{{ badgeTone(deal().stage) }}">
+                {{ statusLabel(deal().stage) }}
+              </span>
+              <span class="crm-badge crm-badge-neutral">
+                {{ i18n.t('crm.customer') }}: {{ deal().customerName }}
+              </span>
+              @if (deal().ownerIsActive === false) {
+                <span class="crm-badge crm-badge-danger">{{ i18n.t('crm.inactive') }}</span>
+              }
+            </div>
           }
-        </h1>
-        <button type="button" class="secondary" (click)="reload()">
-          {{ i18n.t('common.refresh') }}
-        </button>
+        </div>
+        <div class="crm-hero-actions">
+          <a class="crm-link-button" routerLink="/crm/deals">{{ i18n.t('crm.backToDeals') }}</a>
+          <a class="crm-link-button" [routerLink]="['/crm/deals', dealId, 'audit']">
+            {{ i18n.t('crm.viewAudit') }}
+          </a>
+          <button type="button" class="secondary" (click)="reload()">
+            {{ i18n.t('common.refresh') }}
+          </button>
+          @if (deal()?.stage === 'Open') {
+            <button type="button" (click)="createQuotation()">
+              {{ i18n.t('crm.createQuotation') }}
+            </button>
+          }
+        </div>
       </header>
+
       @if (error()) {
         <p class="error" role="alert">{{ error() }}</p>
       }
@@ -33,362 +77,244 @@ import { errorMessage, formatDhaka, formatLakh } from './crm-format';
       }
 
       @if (deal()) {
-        <section class="card">
-          <h2>{{ deal().title || deal().dealNumber }}</h2>
-          <p>{{ i18n.t('crm.customer') }}: {{ deal().customerName }}</p>
-          <p>
-            {{ i18n.t('crm.owner') }}: {{ deal().ownerName }}
-            @if (deal().ownerIsActive === false) {
-              <span class="status-badge status-suspended">{{ i18n.t('crm.inactive') }}</span>
-            }
-          </p>
-          <p>{{ i18n.t('crm.expectedAmount') }}: {{ formatLakh(deal().expectedAmount) }}</p>
-          <p>
-            {{ i18n.t('crm.stage') }}: <span class="status-badge">{{ deal().stage }}</span>
-          </p>
-          @if (deal().stage === 'Won') {
-            <p>
-              {{ i18n.t('crm.wonValue') }}: {{ formatLakh(deal().wonQuotationTotalAmount) }} ({{
-                i18n.t('crm.variance')
-              }}: {{ formatLakh(deal().variance) }})
-            </p>
-          }
-          @if (deal().stage === 'Lost') {
-            <p>
-              {{ i18n.t('crm.reason') }}: {{ deal().lostReasonCode }}
-              {{ deal().lostReasonText || '' }}
-            </p>
-          }
-          @if (deal().stage === 'Open') {
-            <div class="form-grid">
-              <label
-                >{{ i18n.t('crm.reason') }}
-                <select name="lostReasonCode" [(ngModel)]="lostReasonCode">
-                  <option value="PriceTooHigh">PriceTooHigh</option>
-                  <option value="CustomerChoseCompetitor">CustomerChoseCompetitor</option>
-                  <option value="ProjectPostponed">ProjectPostponed</option>
-                  <option value="NoResponse">NoResponse</option>
-                  <option value="Other">Other</option>
-                </select>
-              </label>
-              <label
-                >{{ i18n.t('crm.reasonText')
-                }}<input name="lostReasonText" [(ngModel)]="lostReasonText"
-              /></label>
-              <div>
-                <button type="button" class="danger" (click)="markLost()">
-                  {{ i18n.t('crm.markLost') }}
-                </button>
-              </div>
-              <label
-                >{{ i18n.t('crm.newOwner') }}
-                <select name="reassignOwner" [(ngModel)]="reassignOwnerId">
-                  <option value="">{{ i18n.t('common.select') }}</option>
-                  @for (s of salespeople(); track s.id) {
-                    <option [value]="s.id">{{ s.displayName }}</option>
-                  }
-                </select>
-              </label>
-              <label
-                >{{ i18n.t('crm.reason')
-                }}<input name="reassignReason" [(ngModel)]="reassignReason"
-              /></label>
-              <div>
-                <button type="button" class="secondary" (click)="reassign()">
-                  {{ i18n.t('crm.reassign') }}
-                </button>
-              </div>
+        <section class="crm-metric-grid" aria-label="Deal summary">
+          <article class="crm-metric">
+            <div class="crm-metric-top">
+              <span class="crm-metric-label">{{ i18n.t('crm.expectedAmount') }}</span>
+              <span class="crm-metric-icon" aria-hidden="true">৳</span>
             </div>
-          }
-          <div class="actions">
-            <button type="button" (click)="createQuotation()">
-              {{ i18n.t('crm.createQuotation') }}
-            </button>
-            <button type="button" class="secondary" (click)="loadDealAudit()">
-              {{ i18n.t('crm.audit') }}
-            </button>
-          </div>
-        </section>
-
-        <section class="card">
-          <h2>{{ i18n.t('crm.dealQuotations') }}</h2>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>{{ i18n.t('crm.version') }}</th>
-                  <th>{{ i18n.t('crm.status') }}</th>
-                  <th>{{ i18n.t('crm.approvalStatus') }}</th>
-                  <th>{{ i18n.t('crm.total') }}</th>
-                  <th>{{ i18n.t('crm.sentAt') }}</th>
-                  <th>{{ i18n.t('crm.validUntil') }}</th>
-                  <th>{{ i18n.t('crm.actions') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (v of versions(); track v.id) {
-                  <tr>
-                    <td>{{ v.versionNumber }}</td>
-                    <td>
-                      <span class="status-badge">{{ v.status }}</span>
-                    </td>
-                    <td>
-                      {{ v.approvalStatus }}
-                      @if (v.lastApprovalInvalidated) {
-                        <span class="muted">({{ i18n.t('crm.invalidated') }})</span>
-                      }
-                    </td>
-                    <td>{{ formatLakh(v.totalAmount) }}</td>
-                    <td>{{ formatDate(v.sentAtUtc) }}</td>
-                    <td>{{ formatDate(v.validUntilUtc) }}</td>
-                    <td class="actions">
-                      <button type="button" class="secondary" (click)="selectQuotation(v.id)">
-                        {{ i18n.t('crm.open') }}
-                      </button>
-                      @if (v.status === 'Draft') {
-                        <button type="button" class="secondary" (click)="createVersion(v.id)">
-                          {{ i18n.t('crm.createVersion') }}
-                        </button>
-                      }
-                    </td>
-                  </tr>
-                } @empty {
-                  <tr>
-                    <td colspan="7" class="muted">{{ i18n.t('crm.noData') }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
+            <div class="crm-metric-value">{{ formatLakh(deal().expectedAmount) }}</div>
+            <p class="crm-metric-hint">{{ i18n.t('crm.commercialDetails') }}</p>
+          </article>
+          <article class="crm-metric">
+            <div class="crm-metric-top">
+              <span class="crm-metric-label">{{ i18n.t('crm.wonValue') }}</span>
+              <span class="crm-metric-icon" aria-hidden="true">W</span>
+            </div>
+            <div class="crm-metric-value">
+              {{ formatLakh(deal().wonQuotationTotalAmount) }}
+            </div>
+            <p class="crm-metric-hint">
+              {{ i18n.t('crm.variance') }}: {{ formatLakh(deal().variance) }}
+            </p>
+          </article>
+          <article class="crm-metric">
+            <div class="crm-metric-top">
+              <span class="crm-metric-label">{{ i18n.t('crm.customer') }}</span>
+              <span class="crm-metric-icon" aria-hidden="true">C</span>
+            </div>
+            <div class="crm-metric-value" style="font-size: 1.05rem">{{ deal().customerName }}</div>
+            <p class="crm-metric-hint">{{ i18n.t('crm.customerList') }}</p>
+          </article>
+          <article class="crm-metric">
+            <div class="crm-metric-top">
+              <span class="crm-metric-label">{{ i18n.t('crm.owner') }}</span>
+              <span class="crm-metric-icon" aria-hidden="true">S</span>
+            </div>
+            <div class="crm-metric-value" style="font-size: 1.05rem">{{ deal().ownerName }}</div>
+            <p class="crm-metric-hint">
+              @if (deal().ownerIsActive === false) {
+                {{ i18n.t('crm.ownerInactive') }}
+              } @else {
+                {{ i18n.t('crm.updatedAt') }}: {{ formatDate(deal().updatedAtUtc) }}
+              }
+            </p>
+          </article>
         </section>
       }
 
-      @if (quotation()) {
-        <section class="card">
-          <h2>
-            {{ i18n.t('crm.title') }} {{ i18n.t('crm.version') }} {{ quotation().versionNumber }} —
-            {{ quotation().status }}
-          </h2>
-          <p>
-            {{ i18n.t('crm.approvalStatus') }}: {{ quotation().approvalStatus }}
-            @if (quotation().lastApprovalInvalidated) {
-              ({{ i18n.t('crm.invalidated') }})
+      <section class="crm-grid-2">
+        <div class="crm-card crm-table-card">
+          <div class="crm-card-head">
+            <div>
+              <h2 class="crm-card-title">{{ i18n.t('crm.quotationVersions') }}</h2>
+              <p class="crm-card-subtitle">{{ i18n.t('crm.quotationVersionsSubtitle') }}</p>
+            </div>
+            @if (deal()?.stage === 'Open') {
+              <button type="button" class="secondary" (click)="createQuotation()">
+                {{ i18n.t('crm.createQuotation') }}
+              </button>
             }
-          </p>
-          <p>
-            {{ i18n.t('crm.total') }}: {{ formatLakh(quotation().totalAmount) }} —
-            {{ i18n.t('crm.validUntil') }}: {{ formatDate(quotation().validUntilUtc) }}
-          </p>
-          @for (w of quotation().warnings || []; track w) {
-            <p class="error" role="alert">{{ w }}</p>
-          }
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>{{ i18n.t('crm.product') }}</th>
-                  <th>{{ i18n.t('crm.quantity') }}</th>
-                  <th>{{ i18n.t('crm.unitPrice') }}</th>
-                  <th>{{ i18n.t('crm.lineTotal') }}</th>
-                  <th>{{ i18n.t('crm.actions') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (l of quotation().lines || []; track l.id) {
-                  <tr>
-                    <td>
-                      {{ l.productCodeSnapshot }} — {{ l.productNameSnapshot }} (v{{
-                        l.priceListVersion
-                      }})
-                    </td>
-                    <td>
-                      @if (quotation().status === 'Draft') {
-                        <input
-                          type="number"
-                          min="1"
-                          step="1"
-                          [name]="'lineQty-' + l.id"
-                          [ngModel]="lineQuantities[l.id] ?? l.quantity"
-                          (ngModelChange)="lineQuantities[l.id] = $event"
-                          [attr.aria-label]="i18n.t('crm.quantity')"
-                        />
-                        <button
-                          type="button"
-                          class="secondary"
-                          (click)="updateLine(l.id, lineQuantities[l.id] ?? l.quantity)"
-                        >
-                          {{ i18n.t('common.save') }}
-                        </button>
-                      } @else {
-                        {{ l.quantity }}
-                      }
-                    </td>
-                    <td>{{ formatLakh(l.unitPriceSnapshot) }}</td>
-                    <td>{{ formatLakh(l.lineTotal) }}</td>
-                    <td class="actions">
-                      @if (quotation().status === 'Draft') {
-                        <button type="button" class="danger" (click)="removeLine(l.id)">
-                          {{ i18n.t('crm.remove') }}
-                        </button>
-                      }
-                    </td>
-                  </tr>
-                } @empty {
-                  <tr>
-                    <td colspan="5" class="muted">{{ i18n.t('crm.noData') }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
           </div>
-          @if (quotation().status === 'Draft') {
-            <div class="form-grid">
-              <label
-                >{{ i18n.t('crm.product') }}
-                <select name="productId" [(ngModel)]="productId">
-                  <option value="">{{ i18n.t('common.select') }}</option>
-                  @for (p of products(); track p.id) {
-                    <option [value]="p.id">{{ p.name }}</option>
+          @if (versions().length) {
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>{{ i18n.t('crm.version') }}</th>
+                    <th>{{ i18n.t('crm.status') }}</th>
+                    <th>{{ i18n.t('crm.approvalStatus') }}</th>
+                    <th>{{ i18n.t('crm.total') }}</th>
+                    <th>{{ i18n.t('crm.sentAt') }}</th>
+                    <th>{{ i18n.t('crm.validUntil') }}</th>
+                    <th>{{ i18n.t('crm.actions') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (v of versions(); track v.id) {
+                    <tr>
+                      <td class="crm-amount">
+                        {{ i18n.t('crm.versionShort') }}{{ v.versionNumber }}
+                      </td>
+                      <td>
+                        <span class="crm-badge crm-badge-{{ badgeTone(v.status) }}">
+                          {{ statusLabel(v.status) }}
+                        </span>
+                      </td>
+                      <td>
+                        <span class="crm-badge crm-badge-{{ badgeTone(v.approvalStatus) }}">
+                          {{ statusLabel(v.approvalStatus) }}
+                        </span>
+                        @if (v.lastApprovalInvalidated) {
+                          <span class="muted"> ({{ i18n.t('crm.invalidated') }})</span>
+                        }
+                      </td>
+                      <td class="crm-amount">{{ formatLakh(v.totalAmount) }}</td>
+                      <td>{{ formatDate(v.sentAtUtc) }}</td>
+                      <td>{{ formatDate(v.validUntilUtc) }}</td>
+                      <td>
+                        <div class="crm-table-actions">
+                          <a class="crm-link-button" [routerLink]="versionRoute(v.id)">
+                            {{ i18n.t('crm.openWorkspace') }}
+                          </a>
+                          @if (v.status === 'Draft' && deal()?.stage === 'Open') {
+                            <button type="button" class="secondary" (click)="createVersion(v.id)">
+                              {{ i18n.t('crm.createVersion') }}
+                            </button>
+                          }
+                        </div>
+                      </td>
+                    </tr>
                   }
-                </select>
-              </label>
-              <label
-                >{{ i18n.t('crm.quantity')
-                }}<input name="quantity" type="number" min="1" step="1" [(ngModel)]="quantity"
-              /></label>
-              <div>
-                <button type="button" class="secondary" (click)="addLine()">
-                  {{ i18n.t('crm.addLine') }}
+                </tbody>
+              </table>
+            </div>
+          } @else if (!loading()) {
+            <div class="crm-empty">
+              <span class="crm-empty-icon" aria-hidden="true">◎</span>
+              <p class="crm-empty-title">{{ i18n.t('crm.noQuotations') }}</p>
+              <p class="crm-empty-hint">{{ i18n.t('crm.noQuotationsHint') }}</p>
+              @if (deal()?.stage === 'Open') {
+                <button type="button" (click)="createQuotation()">
+                  {{ i18n.t('crm.createFirstQuotation') }}
                 </button>
-              </div>
+              }
             </div>
-            <div class="actions">
-              <button type="button" class="secondary" (click)="refreshPrices(false)">
-                {{ i18n.t('crm.refreshPreview') }}
-              </button>
-              <button type="button" class="secondary" (click)="refreshPrices(true)">
-                {{ i18n.t('crm.refreshApply') }}
-              </button>
-              <button type="button" (click)="submitApproval()">
-                {{ i18n.t('crm.submitApproval') }}
-              </button>
-              <button type="button" (click)="send()">{{ i18n.t('crm.send') }}</button>
-              <button type="button" class="danger" (click)="discard()">
-                {{ i18n.t('crm.discard') }}
-              </button>
-            </div>
-            @if (preview(); as p) {
-              <div class="card" style="background: var(--erp-surface-alt)">
-                <h3>
-                  {{ i18n.t('crm.refreshPreview') }}: {{ formatLakh(p.totalBefore) }} →
-                  {{ formatLakh(p.totalAfter) }}
-                </h3>
-                <div class="table-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>{{ i18n.t('crm.product') }}</th>
-                        <th>{{ i18n.t('crm.unitPrice') }}</th>
-                        <th>{{ i18n.t('crm.total') }}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (d of p.differences; track d.lineId) {
-                        <tr>
-                          <td>{{ d.productName }}</td>
-                          <td>
-                            {{ formatLakh(d.oldUnitPrice) }} → {{ formatLakh(d.newUnitPrice) }}
-                          </td>
-                          <td>
-                            {{ formatLakh(d.oldLineTotal) }} → {{ formatLakh(d.newLineTotal) }}
-                          </td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
+          }
+        </div>
+
+        <div class="crm-side-stack">
+          @if (deal()) {
+            <section class="crm-card">
+              <div class="crm-card-head">
+                <div>
+                  <h2 class="crm-card-title">{{ i18n.t('crm.dealActions') }}</h2>
+                  <p class="crm-card-subtitle">{{ i18n.t('crm.dealActionsHint') }}</p>
                 </div>
               </div>
-            }
-          }
-          @if (quotation().status === 'Draft' && quotation().approvalStatus === 'Pending') {
-            <div class="form-grid">
-              <label
-                >{{ i18n.t('crm.comment')
-                }}<input name="approvalComment" [(ngModel)]="approvalComment"
-              /></label>
-              <div class="actions">
-                <button type="button" (click)="approve()">{{ i18n.t('crm.approve') }}</button>
-                <button type="button" class="danger" (click)="rejectApproval()">
-                  {{ i18n.t('crm.rejectApproval') }}
-                </button>
-              </div>
-            </div>
-          }
-          @if (quotation().status === 'Sent') {
-            <div class="form-grid">
-              <label
-                >{{ i18n.t('crm.evidenceType')
-                }}<input name="evidenceType" [(ngModel)]="evidenceType"
-              /></label>
-              <label
-                >{{ i18n.t('crm.evidenceReference')
-                }}<input name="evidenceReference" [(ngModel)]="evidenceReference"
-              /></label>
-              <label
-                >{{ i18n.t('crm.channel') }}<input name="channel" [(ngModel)]="channel"
-              /></label>
-              <label>{{ i18n.t('crm.note') }}<input name="note" [(ngModel)]="note" /></label>
-              <div class="actions">
-                <button type="button" (click)="accept()">{{ i18n.t('crm.accept') }}</button>
-                <button type="button" class="secondary" (click)="reject()">
-                  {{ i18n.t('crm.rejectQuotation') }}
-                </button>
-                <button type="button" class="danger" (click)="withdraw()">
-                  {{ i18n.t('crm.withdraw') }}
-                </button>
-              </div>
-            </div>
-          }
-          <div class="actions">
-            <button type="button" class="secondary" (click)="downloadPdf()">
-              {{ i18n.t('crm.downloadPdf') }}
-            </button>
-            <button type="button" class="secondary" (click)="loadQuotationAudit()">
-              {{ i18n.t('crm.audit') }}
-            </button>
-          </div>
-        </section>
-      }
+              @if (deal().stage === 'Open') {
+                <div class="crm-action-block">
+                  <h3>{{ i18n.t('crm.markLost') }}</h3>
+                  <p>{{ i18n.t('crm.markLostHint') }}</p>
+                  <div class="crm-action-form">
+                    <label
+                      >{{ i18n.t('crm.reason') }}
+                      <select name="lostReasonCode" [(ngModel)]="lostReasonCode">
+                        @for (option of lostReasonOptions; track option.value) {
+                          <option [value]="option.value">{{ i18n.t(option.key) }}</option>
+                        }
+                      </select>
+                    </label>
+                    <label
+                      >{{ i18n.t('crm.reasonText') }}
+                      <input
+                        name="lostReasonText"
+                        [(ngModel)]="lostReasonText"
+                        [attr.placeholder]="i18n.t('crm.reasonText')"
+                    /></label>
+                    <button type="button" class="danger" (click)="markLost()">
+                      {{ i18n.t('crm.markLost') }}
+                    </button>
+                  </div>
+                </div>
+                <div class="crm-action-block">
+                  <h3>{{ i18n.t('crm.reassign') }}</h3>
+                  <p>{{ i18n.t('crm.reassignHint') }}</p>
+                  <div class="crm-action-form">
+                    <label
+                      >{{ i18n.t('crm.newOwner') }}
+                      <select name="reassignOwner" [(ngModel)]="reassignOwnerId">
+                        <option value="">{{ i18n.t('crm.selectOwner') }}</option>
+                        @for (s of salespeople(); track s.id) {
+                          <option [value]="s.id">{{ s.displayName }}</option>
+                        }
+                      </select>
+                    </label>
+                    <label
+                      >{{ i18n.t('crm.reason') }}
+                      <input name="reassignReason" [(ngModel)]="reassignReason" />
+                    </label>
+                    <button type="button" class="secondary" (click)="reassign()">
+                      {{ i18n.t('crm.reassign') }}
+                    </button>
+                  </div>
+                </div>
+              } @else {
+                <div class="crm-info-box">
+                  <strong>{{ i18n.t('crm.dealFinalizedHint') }}</strong>
+                  @if (deal().stage === 'Won') {
+                    {{ i18n.t('crm.dealWonSummary') }} · {{ i18n.t('crm.wonQuotation') }}:
+                    {{ formatLakh(deal().wonQuotationTotalAmount) }}
+                  }
+                  @if (deal().stage === 'Lost') {
+                    {{ i18n.t('crm.dealLostSummary') }} · {{ i18n.t('crm.lostReason') }}:
+                    {{ lostReasonLabel(deal().lostReasonCode) }}
+                    {{ deal().lostReasonText || '' }}
+                  }
+                </div>
+              }
+            </section>
 
-      @if (audit().length) {
-        <section class="card">
-          <h2>{{ i18n.t('crm.audit') }}</h2>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>{{ i18n.t('crm.action') }}</th>
-                  <th>{{ i18n.t('crm.actor') }}</th>
-                  <th>{{ i18n.t('crm.time') }}</th>
-                  <th>{{ i18n.t('crm.description') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (a of audit(); track a.id) {
-                  <tr>
-                    <td>{{ a.action }}</td>
-                    <td>{{ a.actorUserId || '-' }}</td>
-                    <td>{{ formatDate(a.occurredAtUtc) }}</td>
-                    <td>
-                      <code>{{ a.detailsJson }}</code>
-                    </td>
-                  </tr>
+            <section class="crm-card">
+              <div class="crm-card-head">
+                <h2 class="crm-card-title">{{ i18n.t('crm.dealSummary') }}</h2>
+              </div>
+              <div class="crm-stack">
+                <div class="crm-entity">
+                  <span class="crm-avatar" aria-hidden="true">{{
+                    initials(deal().customerName)
+                  }}</span>
+                  <div class="crm-entity-text">
+                    <span class="crm-entity-name">{{ deal().customerName }}</span>
+                    <span class="crm-entity-sub">{{ i18n.t('crm.customer') }}</span>
+                  </div>
+                </div>
+                <div class="crm-entity">
+                  <span class="crm-avatar" aria-hidden="true">{{
+                    initials(deal().ownerName)
+                  }}</span>
+                  <div class="crm-entity-text">
+                    <span class="crm-entity-name">{{ deal().ownerName }}</span>
+                    <span class="crm-entity-sub">{{ i18n.t('crm.owner') }}</span>
+                  </div>
+                </div>
+                @if (deal().expectedCloseDate) {
+                  <div>
+                    <span class="crm-metric-label">{{ i18n.t('crm.expectedClose') }}</span>
+                    <p class="crm-metric-hint">{{ formatDate(deal().expectedCloseDate) }}</p>
+                  </div>
                 }
-              </tbody>
-            </table>
-          </div>
-        </section>
-      }
+                @if (deal().notes) {
+                  <div class="crm-info-box">
+                    <strong>{{ i18n.t('crm.notesLabel') }}</strong>
+                    {{ deal().notes }}
+                  </div>
+                }
+              </div>
+            </section>
+          }
+        </div>
+      </section>
     </div>
   `,
 })
@@ -396,35 +322,26 @@ export class CrmDealDetailComponent implements OnInit {
   readonly i18n = inject(I18nService);
   private readonly crm = inject(CrmService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   readonly deal = signal<any>(null);
   readonly versions = signal<any[]>([]);
-  readonly quotation = signal<any>(null);
-  readonly products = signal<any[]>([]);
   readonly salespeople = signal<any[]>([]);
-  readonly audit = signal<any[]>([]);
-  readonly preview = signal<any>(null);
   readonly loading = signal(false);
   readonly error = signal('');
   readonly message = signal('');
   dealId = '';
-  quotationId = '';
-  lineQuantities: Record<string, number> = {};
   lostReasonCode = 'PriceTooHigh';
   lostReasonText = '';
   reassignOwnerId = '';
   reassignReason = '';
-  productId = '';
-  quantity: number | null = 1;
-  approvalComment = '';
-  evidenceType = 'SignedCopy';
-  evidenceReference = '';
-  channel = 'SignedCopy';
-  note = '';
+  readonly lostReasonOptions = Object.keys(LOST_REASON_KEYS).map((value) => ({
+    value,
+    key: LOST_REASON_KEYS[value],
+  }));
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
       this.dealId = params.get('id') ?? '';
-      this.quotationId = params.get('quotationId') ?? '';
       void this.reload();
     });
   }
@@ -434,19 +351,14 @@ export class CrmDealDetailComponent implements OnInit {
     this.loading.set(true);
     this.error.set('');
     try {
-      const [deal, versions, products, salespeople] = await Promise.all([
+      const [deal, versions, salespeople] = await Promise.all([
         firstValueFrom(this.crm.getDeal(this.dealId)),
         firstValueFrom(this.crm.getDealQuotations(this.dealId)),
-        firstValueFrom(this.crm.getProducts()).catch(() => []),
         firstValueFrom(this.crm.getSalespeople()).catch(() => []),
       ]);
       this.deal.set(deal);
       this.versions.set(Array.isArray(versions) ? versions : []);
-      this.products.set(Array.isArray(products) ? products : []);
       this.salespeople.set(Array.isArray(salespeople) ? salespeople : []);
-      const wanted = this.quotationId || this.quotation()?.id;
-      if (wanted && Array.isArray(versions) && versions.some((v) => v.id === wanted))
-        await this.selectQuotation(wanted);
     } catch (e) {
       this.error.set(errorMessage(e));
     } finally {
@@ -457,19 +369,39 @@ export class CrmDealDetailComponent implements OnInit {
   formatLakh(value: any): string {
     return formatLakh(value, this.i18n.locale());
   }
+
   formatDate(value: any): string {
     return formatDhaka(value, this.i18n.locale());
   }
-  private key(): string {
-    return (globalThis.crypto as any)?.randomUUID?.() ?? String(Date.now()) + Math.random();
+
+  initials(value: any): string {
+    return initials(value);
   }
 
-  private async run(action: () => Promise<any>, successKey: string): Promise<void> {
+  statusLabel(value: any): string {
+    const key = statusKey(value);
+    return key ? this.i18n.t(key) : String(value ?? '');
+  }
+
+  badgeTone(value: any): string {
+    return statusTone(value);
+  }
+
+  lostReasonLabel(code: any): string {
+    const key = LOST_REASON_KEYS[String(code ?? '')];
+    return key ? this.i18n.t(key) : String(code ?? '-');
+  }
+
+  versionRoute(id: string): any[] {
+    return ['/crm/deals', this.dealId, 'quotations', id];
+  }
+
+  private async run(action: () => Promise<any>): Promise<void> {
     this.error.set('');
     this.message.set('');
     try {
       await action();
-      this.message.set(this.i18n.t(successKey));
+      this.message.set(this.i18n.t('crm.success'));
     } catch (e) {
       this.error.set(errorMessage(e));
     }
@@ -479,171 +411,20 @@ export class CrmDealDetailComponent implements OnInit {
     await this.run(async () => {
       const created = await firstValueFrom(this.crm.createQuotation(this.dealId));
       await this.reload();
-      if (created?.id) await this.selectQuotation(created.id);
-    }, 'crm.success');
-  }
-
-  async selectQuotation(id: string): Promise<void> {
-    this.error.set('');
-    try {
-      this.quotation.set(await firstValueFrom(this.crm.getQuotation(id)));
-    } catch (e) {
-      this.error.set(errorMessage(e));
-    }
+      if (created?.id) {
+        await this.router.navigate(this.versionRoute(created.id));
+      }
+    });
   }
 
   async createVersion(id: string): Promise<void> {
     await this.run(async () => {
       const created = await firstValueFrom(this.crm.createVersion(id));
       await this.reload();
-      await this.selectQuotation(created.id);
-    }, 'crm.success');
-  }
-
-  async addLine(): Promise<void> {
-    const id = this.quotation()?.id;
-    if (!id) return;
-    await this.run(async () => {
-      this.quotation.set(
-        await firstValueFrom(
-          this.crm.addLine(id, { productId: this.productId, quantity: this.quantity }),
-        ),
-      );
-      await this.reloadVersionsOnly();
-    }, 'crm.success');
-  }
-
-  async removeLine(lineId: string): Promise<void> {
-    const id = this.quotation()?.id;
-    if (!id) return;
-    await this.run(async () => {
-      this.quotation.set(await firstValueFrom(this.crm.deleteLine(id, lineId)));
-      await this.reloadVersionsOnly();
-    }, 'crm.success');
-  }
-
-  async updateLine(lineId: string, quantity: number): Promise<void> {
-    const id = this.quotation()?.id;
-    if (!id) return;
-    await this.run(async () => {
-      this.quotation.set(await firstValueFrom(this.crm.updateLine(id, lineId, { quantity })));
-      await this.reloadVersionsOnly();
-    }, 'crm.success');
-  }
-
-  async refreshPrices(apply: boolean): Promise<void> {
-    const id = this.quotation()?.id;
-    if (!id) return;
-    await this.run(async () => {
-      const result = await firstValueFrom(this.crm.refreshPrices(id, apply));
-      if (apply) {
-        this.preview.set(null);
-        if (result?.quotation) this.quotation.set(result.quotation);
-      } else {
-        this.preview.set({
-          totalBefore: result?.totalBefore ?? 0,
-          totalAfter: result?.totalAfter ?? 0,
-          differences: result?.differences ?? [],
-        });
+      if (created?.id) {
+        await this.router.navigate(this.versionRoute(created.id));
       }
-      await this.reloadVersionsOnly();
-    }, 'crm.success');
-  }
-
-  async submitApproval(): Promise<void> {
-    const id = this.quotation()?.id;
-    if (!id) return;
-    await this.run(async () => {
-      this.quotation.set(
-        await firstValueFrom(this.crm.submitApproval(id, this.approvalComment || undefined)),
-      );
-      await this.reloadVersionsOnly();
-    }, 'crm.success');
-  }
-
-  async approve(): Promise<void> {
-    const q = this.quotation();
-    if (!q) return;
-    await this.run(async () => {
-      this.quotation.set(
-        await firstValueFrom(
-          this.crm.approve(
-            q.id,
-            { comment: this.approvalComment, expectedContentHash: q.contentHash },
-            this.key(),
-          ),
-        ),
-      );
-      await this.reloadVersionsOnly();
-    }, 'crm.success');
-  }
-
-  async rejectApproval(): Promise<void> {
-    const q = this.quotation();
-    if (!q) return;
-    await this.run(async () => {
-      this.quotation.set(
-        await firstValueFrom(this.crm.rejectApproval(q.id, { comment: this.approvalComment })),
-      );
-      await this.reloadVersionsOnly();
-    }, 'crm.success');
-  }
-
-  async send(): Promise<void> {
-    const q = this.quotation();
-    if (!q) return;
-    await this.run(async () => {
-      this.quotation.set(await firstValueFrom(this.crm.send(q.id, this.key())));
-      await this.reloadVersionsOnly();
-    }, 'crm.success');
-  }
-
-  async accept(): Promise<void> {
-    const q = this.quotation();
-    if (!q) return;
-    await this.run(async () => {
-      this.quotation.set(
-        await firstValueFrom(
-          this.crm.accept(
-            q.id,
-            {
-              evidenceType: this.evidenceType,
-              evidenceReference: this.evidenceReference,
-              channel: this.channel,
-            },
-            this.key(),
-          ),
-        ),
-      );
-      await this.reload();
-    }, 'crm.success');
-  }
-
-  async reject(): Promise<void> {
-    const q = this.quotation();
-    if (!q) return;
-    await this.run(async () => {
-      this.quotation.set(await firstValueFrom(this.crm.reject(q.id, { note: this.note })));
-      await this.reloadVersionsOnly();
-    }, 'crm.success');
-  }
-
-  async withdraw(): Promise<void> {
-    const q = this.quotation();
-    if (!q) return;
-    await this.run(async () => {
-      this.quotation.set(await firstValueFrom(this.crm.withdraw(q.id, { reason: this.note })));
-      await this.reloadVersionsOnly();
-    }, 'crm.success');
-  }
-
-  async discard(): Promise<void> {
-    const q = this.quotation();
-    if (!q) return;
-    await this.run(async () => {
-      this.quotation.set(await firstValueFrom(this.crm.discard(q.id)));
-      await this.reloadVersionsOnly();
-    }, 'crm.success');
+    });
   }
 
   async markLost(): Promise<void> {
@@ -657,7 +438,7 @@ export class CrmDealDetailComponent implements OnInit {
         ),
       );
       await this.reload();
-    }, 'crm.success');
+    });
   }
 
   async reassign(): Promise<void> {
@@ -671,50 +452,6 @@ export class CrmDealDetailComponent implements OnInit {
         ),
       );
       await this.reload();
-    }, 'crm.success');
-  }
-
-  async downloadPdf(): Promise<void> {
-    const q = this.quotation();
-    if (!q) return;
-    this.error.set('');
-    try {
-      const blob = await firstValueFrom(this.crm.getQuotationPdf(q.id));
-      if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
-        const url = URL.createObjectURL(blob);
-        const anchor = document.createElement('a');
-        anchor.href = url;
-        anchor.download = `quotation-${q.versionNumber}.pdf`;
-        anchor.click();
-        URL.revokeObjectURL(url);
-      }
-    } catch (e) {
-      this.error.set(errorMessage(e) || this.i18n.t('crm.pdfError'));
-    }
-  }
-
-  async loadDealAudit(): Promise<void> {
-    await this.run(async () => {
-      this.audit.set(await firstValueFrom(this.crm.getDealAudit(this.dealId)));
-    }, 'crm.success');
-  }
-
-  async loadQuotationAudit(): Promise<void> {
-    const q = this.quotation();
-    if (!q) return;
-    await this.run(async () => {
-      this.audit.set(await firstValueFrom(this.crm.getQuotationAudit(q.id)));
-    }, 'crm.success');
-  }
-
-  private async reloadVersionsOnly(): Promise<void> {
-    try {
-      const versions = await firstValueFrom(this.crm.getDealQuotations(this.dealId));
-      this.versions.set(Array.isArray(versions) ? versions : []);
-      const deal = await firstValueFrom(this.crm.getDeal(this.dealId));
-      this.deal.set(deal);
-    } catch {
-      /* keep current state on auxiliary failure */
-    }
+    });
   }
 }

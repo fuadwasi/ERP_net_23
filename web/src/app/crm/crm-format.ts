@@ -41,7 +41,7 @@ export function formatDhaka(utc: string | null | undefined, locale = 'en'): stri
   if (!utc) return '-';
   const date = new Date(utc);
   if (Number.isNaN(date.getTime())) return utc;
-  const text = date.toLocaleString(locale === 'bn-BD' ? 'en-GB' : 'en-GB', {
+  const text = date.toLocaleString('en-GB', {
     timeZone: 'Asia/Dhaka',
     year: 'numeric',
     month: '2-digit',
@@ -70,3 +70,89 @@ export function errorMessage(error: unknown): string {
   const e = error as { message?: string; error?: { message?: string }; code?: string };
   return e?.error?.message ?? e?.message ?? 'Request failed';
 }
+
+const STATUS_KEYS: Record<string, string> = {
+  open: 'crm.statusOpen',
+  won: 'crm.statusWon',
+  lost: 'crm.statusLost',
+  draft: 'crm.statusDraft',
+  sent: 'crm.statusSent',
+  accepted: 'crm.statusAccepted',
+  rejected: 'crm.statusRejected',
+  withdrawn: 'crm.statusWithdrawn',
+  expired: 'crm.statusExpired',
+  cancelled: 'crm.statusCancelled',
+  notrequired: 'crm.approvalNotRequired',
+  pending: 'crm.approvalPending',
+  approved: 'crm.approvalApproved',
+  active: 'crm.active',
+  inactive: 'crm.inactive',
+};
+
+export function statusKey(value: string | null | undefined): string {
+  if (!value) return '';
+  return STATUS_KEYS[String(value).toLowerCase()] ?? '';
+}
+
+export type StatusTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
+
+export function statusTone(value: string | null | undefined): StatusTone {
+  switch (String(value ?? '').toLowerCase()) {
+    case 'won':
+    case 'accepted':
+    case 'approved':
+    case 'active':
+      return 'success';
+    case 'open':
+    case 'draft':
+    case 'pending':
+      return 'warning';
+    case 'lost':
+    case 'rejected':
+    case 'cancelled':
+    case 'expired':
+    case 'inactive':
+      return 'danger';
+    case 'sent':
+      return 'info';
+    default:
+      return 'neutral';
+  }
+}
+
+export function initials(name: string | null | undefined): string {
+  const parts = String(name ?? '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!parts.length) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+export function percent(
+  numerator: number | null | undefined,
+  denominator: number | null | undefined,
+): number {
+  const top = Number(numerator ?? 0);
+  const bottom = Number(denominator ?? 0);
+  if (!Number.isFinite(top) || !Number.isFinite(bottom) || bottom <= 0) return 0;
+  return Math.max(0, Math.min(100, Math.round((top / bottom) * 1000) / 10));
+}
+
+export const LOST_REASON_KEYS: Record<string, string> = {
+  PriceTooHigh: 'crm.lostReasonPriceTooHigh',
+  CustomerChoseCompetitor: 'crm.lostReasonCustomerChoseCompetitor',
+  ProjectPostponed: 'crm.lostReasonProjectPostponed',
+  NoResponse: 'crm.lostReasonNoResponse',
+  Other: 'crm.lostReasonOther',
+};
+
+export const ACCEPTANCE_CHANNELS = ['SignedCopy', 'Email', 'PhoneNote', 'Other'] as const;
+
+export const ACCEPTANCE_CHANNEL_KEYS: Record<string, string> = {
+  SignedCopy: 'crm.channelSignedCopy',
+  Email: 'crm.channelEmail',
+  PhoneNote: 'crm.channelPhoneNote',
+  Other: 'crm.channelOther',
+};

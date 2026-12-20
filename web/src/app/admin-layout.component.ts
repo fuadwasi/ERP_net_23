@@ -1,6 +1,7 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { ApiService } from './api.service';
 import { ErpHeaderControlsComponent } from './erp-header-controls.component';
 import { I18nService } from './i18n.service';
@@ -12,7 +13,56 @@ interface NavItem {
   exact?: boolean;
   requiresPlatform?: boolean;
   permission?: string;
+  children?: NavItem[];
 }
+
+const CRM_NAV_ITEMS: NavItem[] = [
+  {
+    key: 'nav.crmDashboard',
+    path: '/crm/dashboard',
+    exact: true,
+    permission: 'crm.dashboard.director',
+  },
+  { key: 'nav.crmDeals', path: '/crm/deals', permission: 'crm.deals.read' },
+  { key: 'nav.crmQuotations', path: '/crm/quotations', permission: 'crm.quotations.read' },
+  { key: 'nav.crmApprovals', path: '/crm/approvals', permission: 'crm.quotations.approve' },
+  {
+    key: 'nav.crmReference',
+    path: '/crm/reference',
+    exact: true,
+    permission: 'crm.customers.manage',
+  },
+  {
+    key: 'nav.crmCustomers',
+    path: '/crm/reference/customers',
+    permission: 'crm.customers.manage',
+  },
+  {
+    key: 'nav.crmProducts',
+    path: '/crm/reference/products',
+    permission: 'crm.products.manage',
+  },
+  {
+    key: 'nav.crmPriceLists',
+    path: '/crm/reference/price-lists',
+    permission: 'crm.price_lists.manage',
+  },
+  {
+    key: 'nav.crmSalespeople',
+    path: '/crm/reference/salespeople',
+    permission: 'crm.salespeople.manage',
+  },
+  {
+    key: 'nav.crmImport',
+    path: '/crm/reference/import',
+    permission: 'crm.demo_data.manage',
+  },
+  {
+    key: 'nav.crmSettings',
+    path: '/crm/reference/settings',
+    permission: 'crm.settings.manage',
+  },
+];
 
 const NAV_ITEMS: NavItem[] = [
   { key: 'nav.myWorkspace', path: '/me' },
@@ -35,10 +85,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'nav.auditGov', path: '/audit', permission: 'audit.read' },
   { key: 'nav.eventLogs', path: '/event-logs', permission: 'audit.read' },
   { key: 'nav.support', path: '/support-access', permission: 'support.access.manage' },
-  { key: 'nav.crmDeals', path: '/crm/deals', permission: 'crm.deals.read' },
-  { key: 'nav.crmApprovals', path: '/crm/approvals', permission: 'crm.quotations.approve' },
-  { key: 'nav.crmDashboard', path: '/crm/dashboard', permission: 'crm.dashboard.director' },
-  { key: 'nav.crmReference', path: '/crm/reference', permission: 'crm.settings.manage' },
+  { key: 'nav.crm', path: '/crm', children: CRM_NAV_ITEMS },
   { key: 'nav.notifications', path: '/notifications' },
   { key: 'nav.modules', path: '/modules', permission: 'modules.manage' },
   { key: 'nav.security', path: '/security' },
@@ -66,16 +113,49 @@ const NAV_ITEMS: NavItem[] = [
           </button>
         </div>
         <nav class="erp-nav" [attr.aria-label]="i18n.t('app.title')">
-          @for (item of visibleNavItems(); track item.path) {
-            <a
-              [routerLink]="item.path"
-              routerLinkActive="active"
-              [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
-              (click)="closeMenu()"
-            >
-              <span class="erp-nav-dot" aria-hidden="true"></span>
-              <span class="erp-nav-label">{{ i18n.t(item.key) }}</span>
-            </a>
+          @for (item of visibleNavItems(); track item.key) {
+            @if (item.children?.length) {
+              <div class="erp-nav-group" [class.active]="isGroupActive(item)">
+                <button
+                  type="button"
+                  class="erp-nav-group-toggle"
+                  [attr.aria-expanded]="isExpanded(item.key)"
+                  [attr.aria-controls]="'nav-group-' + item.key"
+                  (click)="toggleGroup(item.key)"
+                >
+                  <span class="erp-nav-group-icon" aria-hidden="true">C</span>
+                  <span class="erp-nav-group-label">{{ i18n.t(item.key) }}</span>
+                  <span class="erp-nav-chevron" aria-hidden="true">{{
+                    isExpanded(item.key) ? '▾' : '▸'
+                  }}</span>
+                </button>
+                @if (isExpanded(item.key)) {
+                  <div class="erp-subnav" [id]="'nav-group-' + item.key">
+                    @for (child of item.children; track child.path) {
+                      <a
+                        [routerLink]="child.path"
+                        routerLinkActive="active"
+                        [routerLinkActiveOptions]="{ exact: child.exact ?? false }"
+                        (click)="closeMenu()"
+                      >
+                        <span class="erp-nav-dot" aria-hidden="true"></span>
+                        <span class="erp-nav-label">{{ i18n.t(child.key) }}</span>
+                      </a>
+                    }
+                  </div>
+                }
+              </div>
+            } @else {
+              <a
+                [routerLink]="item.path"
+                routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+                (click)="closeMenu()"
+              >
+                <span class="erp-nav-dot" aria-hidden="true"></span>
+                <span class="erp-nav-label">{{ i18n.t(item.key) }}</span>
+              </a>
+            }
           }
         </nav>
       </aside>
@@ -234,6 +314,73 @@ const NAV_ITEMS: NavItem[] = [
         min-width: 0;
         overflow-wrap: anywhere;
       }
+      .erp-nav-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.12rem;
+        margin: 0.15rem 0;
+      }
+      .erp-nav-group-toggle {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        width: 100%;
+        padding: 0.62rem 0.7rem;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--erp-sidebar-text);
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-align: left;
+      }
+      .erp-nav-group-toggle:hover,
+      .erp-nav-group.active .erp-nav-group-toggle {
+        background: var(--erp-sidebar-active);
+        color: var(--erp-primary-contrast);
+      }
+      .erp-nav-group-toggle:focus-visible {
+        outline: 2px solid var(--erp-accent);
+        outline-offset: 2px;
+      }
+      .erp-nav-group-icon {
+        display: inline-grid;
+        place-items: center;
+        width: 1.55rem;
+        height: 1.55rem;
+        flex: 0 0 auto;
+        border-radius: 7px;
+        background: color-mix(in srgb, var(--erp-accent) 26%, transparent);
+        color: var(--erp-accent);
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+      }
+      .erp-nav-group-label {
+        min-width: 0;
+        flex: 1 1 auto;
+      }
+      .erp-nav-chevron {
+        flex: 0 0 auto;
+        font-size: 0.72rem;
+        opacity: 0.75;
+      }
+      .erp-subnav {
+        display: flex;
+        flex-direction: column;
+        gap: 0.1rem;
+        margin: 0.05rem 0 0.35rem 0.95rem;
+        padding-left: 0.65rem;
+        border-left: 1px solid color-mix(in srgb, var(--erp-sidebar-text) 22%, transparent);
+      }
+      .erp-subnav a {
+        padding: 0.46rem 0.62rem;
+        font-size: 0.84rem;
+        border-radius: 7px;
+      }
+      .erp-subnav .erp-nav-dot {
+        width: 0.32rem;
+        height: 0.32rem;
+      }
       .erp-main {
         min-width: 0;
         display: flex;
@@ -385,22 +532,32 @@ const NAV_ITEMS: NavItem[] = [
     `,
   ],
 })
-export class AdminLayoutComponent implements OnInit {
+export class AdminLayoutComponent implements OnInit, OnDestroy {
   readonly i18n = inject(I18nService);
   private readonly theme = inject(ThemeService);
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   readonly menuOpen = signal(false);
   readonly permissions = signal<string[] | null>(null);
+  readonly currentUrl = signal(this.router.url);
+  readonly expandedGroups = signal<Record<string, boolean>>({ 'nav.crm': true });
+  private navSub?: Subscription;
   globalSearchQuery = '';
+
+  private isAllowed(item: NavItem, perms: string[] | null): boolean {
+    if (item.requiresPlatform && !this.api.user()?.isPlatformAdmin) return false;
+    if (!item.permission) return true;
+    if (perms === null) return false;
+    return perms.includes(item.permission);
+  }
+
   readonly visibleNavItems = computed(() => {
     const perms = this.permissions();
-    return NAV_ITEMS.filter((item) => {
-      if (item.requiresPlatform && !this.api.user()?.isPlatformAdmin) return false;
-      if (!item.permission) return true;
-      if (perms === null) return false;
-      return perms.includes(item.permission);
-    });
+    return NAV_ITEMS.map((item) =>
+      item.children
+        ? { ...item, children: item.children.filter((child) => this.isAllowed(child, perms)) }
+        : item,
+    ).filter((item) => (item.children ? item.children.length > 0 : this.isAllowed(item, perms)));
   });
 
   ngOnInit(): void {
@@ -408,6 +565,19 @@ export class AdminLayoutComponent implements OnInit {
     void this.i18n.loadRemoteResources();
     void this.theme.loadRemote();
     void this.loadPermissions();
+    this.navSub = this.router.events.subscribe((event) => {
+      if (event instanceof NavigationEnd) {
+        this.currentUrl.set(event.urlAfterRedirects);
+        if (event.urlAfterRedirects.startsWith('/crm')) {
+          this.expandedGroups.update((groups) => ({ ...groups, 'nav.crm': true }));
+        }
+        this.closeMenu();
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.navSub?.unsubscribe();
   }
 
   private async loadPermissions(): Promise<void> {
@@ -417,6 +587,18 @@ export class AdminLayoutComponent implements OnInit {
     } catch {
       this.permissions.set([]);
     }
+  }
+
+  isExpanded(key: string): boolean {
+    return this.expandedGroups()[key] ?? false;
+  }
+
+  toggleGroup(key: string): void {
+    this.expandedGroups.update((groups) => ({ ...groups, [key]: !(groups[key] ?? false) }));
+  }
+
+  isGroupActive(item: NavItem): boolean {
+    return this.currentUrl().startsWith(item.path);
   }
 
   toggleMenu(): void {

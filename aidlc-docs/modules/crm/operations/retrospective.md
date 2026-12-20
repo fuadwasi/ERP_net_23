@@ -30,3 +30,8 @@
 6. Track external core prerequisites: real secret manager, real SMTP adapter and qualified Bangladesh legal sign-off.
 
 BMAD agent: bmad-retrospective
+
+
+## UI Modularization Follow-up (2026-12-20)
+
+- Split CRM console into focused pages and nested sidebar submenu; added professional workspace CSS and bilingual labels; expanded unit tests to 43/43 and E2E coverage to CRM sub-pages and responsive/accessibility parity. See `ui-redesign.md`.

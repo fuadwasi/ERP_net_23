@@ -122,3 +122,9 @@ Run mandatory pre-release `agy` verification sweep on complete BMAD document set
 ## CRM Final agy Verification Closure - 2026-12-19
 
 - Post-quota-reset `agy`: `20261219-construction-final3.md` PASS content with 0 Blocking/Major, Minor AGY-CRM-076 doc-sync; fixed in `a265f59`; `20261219-construction-final4.md` final verdict **PASS** with 0 open findings. Issue log AGY-CRM-066..076 all Resolved (0 open, no waivers required). Released main/tag `crm-v1.0.0` runtime unaffected (docs-only commits after merge); all local/clean-clone/live evidence remain valid.
+
+
+## CRM Workspace UI Modularization - 2026-12-20
+
+- CRM console refactored into separate sub-pages with a nested left-side CRM submenu (`nav.crm` + permission-filtered children), professional `crm-*` workspace styling, bilingual labels, dedicated Quotations list, Deal Overview, Quotation Workspace, Audit Trail and split Reference pages.
+- Verified by 43/43 Angular unit tests (CRM folder line coverage 91.9%), Angular lint/format/build, and E2E tests covering submenu/navigation, CRM flows, Acme exact dashboard/deep links/audit and responsive/accessibility parity across reference pages. Details in `aidlc-docs/modules/crm/operations/ui-redesign.md`.
