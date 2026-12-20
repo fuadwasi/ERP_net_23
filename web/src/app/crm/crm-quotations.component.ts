@@ -134,7 +134,7 @@ import {
           <p class="muted">{{ i18n.t('crm.loading') }}</p>
         }
         <div class="table-wrap">
-          <table>
+          <table class="crm-quotations-table">
             <thead>
               <tr>
                 <th>{{ i18n.t('crm.dealNumber') }}</th>

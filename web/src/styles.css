@@ -1067,6 +1067,28 @@ hr {
 .crm-table-card .crm-nowrap {
   white-space: nowrap;
 }
+.crm-quotations-table {
+  font-size: 0.8rem;
+}
+.crm-quotations-table th,
+.crm-quotations-table td {
+  padding-left: 0.4rem;
+  padding-right: 0.4rem;
+}
+.crm-quotations-table .crm-entity {
+  min-width: 142px;
+}
+.crm-quotations-table .crm-avatar {
+  width: 1.8rem;
+  height: 1.8rem;
+  font-size: 0.68rem;
+}
+.crm-quotations-table .crm-link-button {
+  padding: 0.3rem 0.5rem;
+}
+.crm-quotations-table .crm-entity-name {
+  white-space: nowrap;
+}
 .crm-deal-ref {
   white-space: nowrap;
 }
