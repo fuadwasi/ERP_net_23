@@ -9,6 +9,7 @@
 | Project | project-3 |
 | Track | code |
 | Stack | ASP.NET Core API on .NET 10, SQL Server with EF Core migrations/RLS, Angular console, Playwright E2E |
+| Tag | `submission-v1` |
 | Hosted demo | https://erp.radiowavehub.com (DEMO tenant: https://demo.erp.radiowavehub.com/login) |
 
 ## For the learner list
