@@ -14,6 +14,13 @@ const PAGES = [
   { path: "/roles", heading: "Roles & Permissions" },
   { path: "/configuration", heading: "Configuration" },
   { path: "/legal", heading: "Bangladesh Legal Rules" },
+  { path: "/crm/reference", heading: "Reference & Settings" },
+  { path: "/crm/reference/customers", heading: "Customers" },
+  { path: "/crm/reference/products", heading: "Products" },
+  { path: "/crm/reference/price-lists", heading: "Price Lists" },
+  { path: "/crm/reference/salespeople", heading: "Salespeople" },
+  { path: "/crm/reference/import", heading: "Bulk import reference data" },
+  { path: "/crm/reference/settings", heading: "Settings" },
 ] as const;
 
 async function signIn(page: Page) {

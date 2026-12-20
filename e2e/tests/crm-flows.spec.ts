@@ -26,13 +26,8 @@ test("CRM reference screen loads guarded CRM routes, creates a customer and swit
   await expect(
     page.getByRole("heading", { level: 1, name: "Reference & Settings" }),
   ).toBeVisible();
-  const code = `E2E-${suffix}`;
-  await page.getByLabel("Customer Code").fill(code);
-  await page.getByLabel("Customer Name").fill("E2E CRM Customer");
-  await page.getByRole("button", { name: "Add Customer" }).click();
-  await expect(page.getByText("Completed successfully")).toBeVisible();
   await expect(
-    page.getByRole("cell", { name: code, exact: true }),
+    page.getByRole("heading", { level: 2, name: "Reference overview" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "বাংলা" }).click();
   await expect(
@@ -42,6 +37,26 @@ test("CRM reference screen loads guarded CRM routes, creates a customer and swit
   await expect(
     page.getByRole("heading", { level: 1, name: "Reference & Settings" }),
   ).toBeVisible();
+  const sidebar = page.locator("#erp-sidebar");
+  await sidebar.getByRole("link", { name: "Customers" }).click();
+  await expect(page).toHaveURL(/\/crm\/reference\/customers$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Customers" }),
+  ).toBeVisible();
+  const code = `E2E-${suffix}`;
+  await page.getByLabel("Customer Code").fill(code);
+  await page.getByLabel("Customer Name").fill("E2E CRM Customer");
+  await page.getByRole("button", { name: "Add Customer" }).click();
+  await expect(page.getByText("Completed successfully")).toBeVisible();
+  await expect(
+    page.getByRole("cell", { name: code, exact: true }),
+  ).toBeVisible();
+  await sidebar.getByRole("link", { name: "CRM Settings" }).click();
+  await expect(page).toHaveURL(/\/crm\/reference\/settings$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Settings" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Approval Threshold (BDT)")).toBeVisible();
 });
 
 test("CRM director dashboard route is protected from CRM admin without dashboard permission", async ({
@@ -73,7 +88,12 @@ test("Acme scenario seeded through guarded endpoint shows exact director dashboa
   await page.evaluate(() => localStorage.clear());
   await signIn(page, "director@demo.crm.local", DEMO_PASSWORD, /\/me$/);
   await expect(
-    page.locator("#erp-sidebar").getByRole("link", { name: "CRM Dashboard" }),
+    page
+      .locator("#erp-sidebar")
+      .getByRole("link", { name: "Director Dashboard" }),
+  ).toBeVisible();
+  await expect(
+    page.locator("#erp-sidebar").getByRole("link", { name: "Quotations" }),
   ).toBeVisible();
   await page.goto("/crm/dashboard");
   await expect(
@@ -83,8 +103,9 @@ test("Acme scenario seeded through guarded endpoint shows exact director dashboa
   await expect(page.getByText("BDT 4,20,000").first()).toBeVisible();
   await page.getByRole("button", { name: "Drill Down" }).first().click();
   await expect(
-    page.getByRole("heading", { level: 2, name: /deals-won/ }),
+    page.getByRole("heading", { level: 2, name: "Drill-down details" }),
   ).toBeVisible();
+  await expect(page.getByText("Metric: Deals Won")).toBeVisible();
   await expect(page.getByText("DEAL-2026-9001").first()).toBeVisible();
 
   const deepLink = await page.evaluate(async () => {
@@ -114,11 +135,34 @@ test("Acme scenario seeded through guarded endpoint shows exact director dashboa
     page.getByRole("heading", { level: 1, name: "Pending Approvals" }),
   ).toBeVisible();
   await expect(page.getByText("DEAL-2026-9026")).toBeVisible();
+  await page.goto("/crm/quotations");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Quotations" }),
+  ).toBeVisible();
+  await expect(page.getByText("DEAL-2026-9001").first()).toBeVisible();
   await page.goto("/crm/deals");
   await expect(
     page.getByRole("heading", { level: 1, name: "Deals" }),
   ).toBeVisible();
   await expect(
     page.getByRole("cell", { name: "DEAL-2026-9001" }).first(),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "View deal" }).first().click();
+  await expect(page).toHaveURL(/\/crm\/deals\/[0-9a-f-]+$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: /DEAL-2026-\d{4}/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Quotation versions" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Open quotation" }).first().click();
+  await expect(page).toHaveURL(
+    /\/crm\/deals\/[0-9a-f-]+\/quotations\/[0-9a-f-]+$/,
+  );
+  await expect(page.getByRole("link", { name: "View Audit" })).toBeVisible();
+  await page.getByRole("link", { name: "View Audit" }).click();
+  await expect(page).toHaveURL(/\/quotations\/[0-9a-f-]+\/audit$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Audit Trail" }),
   ).toBeVisible();
 });

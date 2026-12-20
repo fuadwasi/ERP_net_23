@@ -697,3 +697,854 @@ hr {
     max-width: 100%;
   }
 }
+
+/* CRM professional workspace */
+.crm-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+.crm-hero {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1.3rem 1.4rem;
+  border: 1px solid var(--erp-border);
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      120% 160% at 100% 0%,
+      color-mix(in srgb, var(--erp-accent) 22%, transparent) 0%,
+      transparent 55%
+    ),
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--erp-primary) 8%, var(--erp-surface)) 0%,
+      var(--erp-surface) 65%
+    );
+  box-shadow: 0 8px 24px var(--erp-shadow);
+  overflow: hidden;
+  min-width: 0;
+}
+.crm-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: linear-gradient(180deg, var(--erp-primary), var(--erp-accent));
+}
+.crm-hero-main {
+  min-width: 0;
+  flex: 1 1 420px;
+  position: relative;
+  z-index: 1;
+}
+.crm-hero-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  position: relative;
+  z-index: 1;
+}
+.crm-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.35rem;
+  color: var(--erp-primary);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.crm-hero h1 {
+  margin: 0 0 0.35rem;
+  font-size: clamp(1.45rem, 2.2vw, 1.9rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.crm-hero-subtitle {
+  margin: 0;
+  max-width: 68ch;
+  color: var(--erp-muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+.crm-breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.55rem;
+  font-size: 0.78rem;
+  color: var(--erp-muted);
+}
+.crm-breadcrumbs a {
+  color: var(--erp-primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+.crm-breadcrumbs a:hover {
+  text-decoration: underline;
+}
+.crm-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.8rem;
+}
+.crm-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.95rem 1rem;
+  border: 1px solid var(--erp-border);
+  border-radius: 15px;
+  background: var(--erp-surface);
+  box-shadow: 0 3px 12px var(--erp-shadow);
+}
+.crm-metric-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.crm-metric-label {
+  color: var(--erp-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.crm-metric-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  flex: 0 0 auto;
+  border-radius: 9px;
+  background: var(--erp-primary-soft);
+  color: var(--erp-primary);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+.crm-metric-value {
+  color: var(--erp-text);
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.crm-metric-hint {
+  margin: 0;
+  color: var(--erp-muted);
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+.crm-metric .actions {
+  margin-top: 0.15rem;
+}
+.crm-card {
+  min-width: 0;
+  margin: 0;
+  padding: 1.05rem 1.1rem;
+  border: 1px solid var(--erp-border);
+  border-radius: 16px;
+  background: var(--erp-surface);
+  box-shadow: 0 4px 14px var(--erp-shadow);
+}
+.crm-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.7rem;
+}
+.crm-card-title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 750;
+  line-height: 1.3;
+}
+.crm-card-subtitle {
+  margin: 0.2rem 0 0;
+  color: var(--erp-muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+.crm-grid-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(270px, 0.9fr);
+  gap: 1rem;
+  align-items: start;
+  min-width: 0;
+}
+.crm-grid-even {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+.crm-side-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+.crm-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+.crm-toolbar-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+.crm-toolbar-row .form-grid {
+  flex: 1 1 auto;
+  margin-bottom: 0;
+}
+.crm-toolbar-actions {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.crm-chip-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.crm-chip {
+  border: 1px solid var(--erp-border);
+  border-radius: 999px;
+  background: var(--erp-surface-alt);
+  color: var(--erp-text);
+  padding: 0.34rem 0.72rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.crm-chip:hover:not(:disabled) {
+  background: var(--erp-primary-soft);
+  color: var(--erp-primary);
+}
+.crm-chip.active {
+  background: var(--erp-primary);
+  border-color: var(--erp-primary);
+  color: var(--erp-primary-contrast);
+}
+.crm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.2rem 0.58rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 750;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.crm-badge::before {
+  content: '';
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 999px;
+  background: currentColor;
+}
+.crm-badge-success {
+  color: #166534;
+  background: #dcfce7;
+  border-color: #86efac;
+}
+.crm-badge-warning {
+  color: #92400e;
+  background: #fef3c7;
+  border-color: #fcd34d;
+}
+.crm-badge-danger {
+  color: #991b1b;
+  background: #fee2e2;
+  border-color: #fca5a5;
+}
+.crm-badge-info {
+  color: #1e40af;
+  background: #dbeafe;
+  border-color: #93c5fd;
+}
+.crm-badge-neutral {
+  color: var(--erp-muted);
+  background: var(--erp-surface-alt);
+  border-color: var(--erp-border);
+}
+.crm-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: var(--erp-primary-soft);
+  color: var(--erp-primary);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.crm-entity {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+.crm-entity-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+}
+.crm-entity-name {
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.crm-entity-sub {
+  color: var(--erp-muted);
+  font-size: 0.76rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.crm-amount {
+  font-weight: 750;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.crm-amount-muted {
+  color: var(--erp-muted);
+  font-weight: 500;
+}
+.crm-link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.38rem 0.65rem;
+  border: 1px solid var(--erp-border);
+  border-radius: 8px;
+  background: var(--erp-surface-alt);
+  color: var(--erp-primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+.crm-link-button:hover {
+  background: var(--erp-primary-soft);
+  border-color: var(--erp-primary);
+}
+.crm-link-button:focus-visible {
+  outline: 2px solid var(--erp-accent);
+  outline-offset: 2px;
+}
+.crm-table-card .table-wrap {
+  border: 1px solid var(--erp-border);
+  border-radius: 12px;
+  overflow-x: auto;
+}
+.crm-table-card table {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.crm-table-card th {
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--erp-muted);
+  white-space: nowrap;
+}
+.crm-table-card td {
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+.crm-table-card tbody tr:last-child td {
+  border-bottom: 0;
+}
+.crm-table-actions {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.crm-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 2.2rem 1rem;
+  border: 1px dashed var(--erp-border);
+  border-radius: 13px;
+  background: var(--erp-surface-alt);
+  text-align: center;
+}
+.crm-empty-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  background: var(--erp-primary-soft);
+  color: var(--erp-primary);
+  font-size: 1rem;
+  font-weight: 800;
+}
+.crm-empty-title {
+  margin: 0.25rem 0 0;
+  font-weight: 750;
+}
+.crm-empty-hint {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--erp-muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.crm-form-panel {
+  padding: 1rem;
+  border: 1px solid var(--erp-border);
+  border-radius: 14px;
+  background: var(--erp-surface-alt);
+}
+.crm-form-panel h2,
+.crm-form-panel h3 {
+  margin: 0 0 0.55rem;
+  font-size: 0.98rem;
+}
+.crm-form-panel .form-grid {
+  margin-bottom: 0.4rem;
+}
+.crm-form-section {
+  margin: 0.15rem 0 0.45rem;
+  color: var(--erp-muted);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.crm-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+}
+.crm-form-panel input,
+.crm-form-panel select,
+.crm-form-panel textarea,
+.crm-card textarea,
+.crm-card input,
+.crm-card select {
+  margin-bottom: 0.35rem;
+}
+.crm-card textarea {
+  width: 100%;
+  min-height: 5rem;
+  resize: vertical;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--erp-input-border);
+  border-radius: 8px;
+  background: var(--erp-surface);
+  color: var(--erp-text);
+  font: inherit;
+}
+.crm-card textarea:focus {
+  outline: 2px solid var(--erp-accent);
+  outline-offset: 2px;
+}
+.crm-progress {
+  height: 0.55rem;
+  border-radius: 999px;
+  background: var(--erp-surface-alt);
+  overflow: hidden;
+}
+.crm-progress-bar {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--erp-primary), var(--erp-accent));
+}
+.crm-bar-list {
+  display: grid;
+  gap: 0.7rem;
+}
+.crm-bar-row {
+  display: grid;
+  gap: 0.25rem;
+}
+.crm-bar-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+}
+.crm-bar-label {
+  font-weight: 650;
+}
+.crm-bar-value {
+  color: var(--erp-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.crm-info-box {
+  padding: 0.8rem 0.85rem;
+  border: 1px solid var(--erp-border);
+  border-radius: 12px;
+  background: var(--erp-surface-alt);
+  color: var(--erp-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.crm-info-box strong {
+  display: block;
+  margin-bottom: 0.15rem;
+  color: var(--erp-text);
+  font-size: 0.84rem;
+}
+.crm-warning-box {
+  padding: 0.8rem 0.85rem;
+  border: 1px solid #fcd34d;
+  border-radius: 12px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.crm-action-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-top: 0.75rem;
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--erp-border);
+}
+.crm-action-block:first-of-type {
+  padding-top: 0;
+  margin-top: 0;
+  border-top: 0;
+}
+.crm-action-block h3 {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 750;
+}
+.crm-action-block p {
+  margin: 0;
+  color: var(--erp-muted);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+.crm-action-form {
+  display: grid;
+  gap: 0.35rem;
+}
+.crm-action-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+.crm-action-form input,
+.crm-action-form select {
+  margin: 0;
+}
+.crm-approval-list {
+  display: grid;
+  gap: 0.85rem;
+}
+.crm-approval-card {
+  padding: 1rem;
+  border: 1px solid var(--erp-border);
+  border-radius: 14px;
+  background: var(--erp-surface);
+  box-shadow: 0 2px 8px var(--erp-shadow);
+}
+.crm-approval-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+.crm-approval-title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.crm-approval-title h2 {
+  margin: 0;
+  font-size: 0.98rem;
+}
+.crm-approval-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  margin: 0.45rem 0 0;
+  color: var(--erp-muted);
+  font-size: 0.78rem;
+}
+.crm-approval-amount {
+  text-align: right;
+  white-space: nowrap;
+}
+.crm-approval-amount .crm-amount {
+  display: block;
+  font-size: 1.05rem;
+}
+.crm-expand-panel {
+  margin-top: 0.8rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--erp-border);
+}
+.crm-preview-box {
+  margin-top: 0.7rem;
+  padding: 0.85rem;
+  border: 1px solid var(--erp-border);
+  border-radius: 12px;
+  background: var(--erp-primary-soft);
+}
+.crm-preview-box h3 {
+  margin: 0 0 0.4rem;
+  font-size: 0.86rem;
+}
+.crm-timeline {
+  display: grid;
+  gap: 0.85rem;
+}
+.crm-timeline-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.1rem minmax(0, 1fr);
+  gap: 0.65rem;
+  min-width: 0;
+}
+.crm-timeline-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 999px;
+  border: 1px solid var(--erp-border);
+  background: var(--erp-surface-alt);
+  color: var(--erp-primary);
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+.crm-timeline-body {
+  min-width: 0;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--erp-border);
+  border-radius: 12px;
+  background: var(--erp-surface);
+}
+.crm-timeline-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.crm-timeline-action {
+  font-weight: 750;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.crm-timeline-time {
+  color: var(--erp-muted);
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+.crm-timeline-meta {
+  margin: 0.2rem 0 0;
+  color: var(--erp-muted);
+  font-size: 0.76rem;
+}
+.crm-module-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+  gap: 0.85rem;
+}
+.crm-module-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--erp-border);
+  border-radius: 15px;
+  background: var(--erp-surface);
+  color: inherit;
+  text-decoration: none;
+  box-shadow: 0 3px 12px var(--erp-shadow);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+.crm-module-card:hover {
+  border-color: var(--erp-primary);
+  box-shadow: 0 8px 20px var(--erp-shadow);
+  transform: translateY(-1px);
+}
+.crm-module-card:focus-visible {
+  outline: 2px solid var(--erp-accent);
+  outline-offset: 2px;
+}
+.crm-module-head {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.crm-module-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  background: var(--erp-primary-soft);
+  color: var(--erp-primary);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+.crm-module-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 750;
+}
+.crm-module-desc {
+  margin: 0;
+  flex: 1 1 auto;
+  color: var(--erp-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.crm-module-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--erp-border);
+  color: var(--erp-primary);
+  font-size: 0.76rem;
+  font-weight: 750;
+}
+.crm-segmented {
+  display: inline-flex;
+  gap: 0.2rem;
+  padding: 0.25rem;
+  border: 1px solid var(--erp-border);
+  border-radius: 10px;
+  background: var(--erp-surface-alt);
+}
+.crm-segmented button {
+  padding: 0.4rem 0.72rem;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--erp-text);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+.crm-segmented button:hover:not(:disabled) {
+  background: var(--erp-primary-soft);
+}
+.crm-segmented button.active {
+  background: var(--erp-surface);
+  color: var(--erp-primary);
+  box-shadow: 0 1px 4px var(--erp-shadow);
+}
+.crm-stack {
+  display: grid;
+  gap: 0.85rem;
+}
+.crm-field-hint {
+  color: var(--erp-muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+.crm-pill-line {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+@media (max-width: 1050px) {
+  .crm-grid-2,
+  .crm-grid-even {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .crm-hero {
+    padding: 1rem;
+  }
+  .crm-hero-actions {
+    width: 100%;
+  }
+  .crm-hero-actions > * {
+    flex: 1 1 auto;
+  }
+  .crm-metric-grid {
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  }
+  .crm-card {
+    padding: 0.85rem;
+  }
+  .crm-toolbar-row {
+    align-items: stretch;
+  }
+  .crm-approval-head {
+    flex-direction: column;
+  }
+  .crm-approval-amount {
+    text-align: left;
+  }
+  .crm-timeline-item {
+    grid-template-columns: 1.7rem minmax(0, 1fr);
+  }
+  .crm-timeline-dot {
+    width: 1.7rem;
+    height: 1.7rem;
+    font-size: 0.6rem;
+  }
+}
+.crm-hero-actions label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  color: var(--erp-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.crm-hero-actions input,
+.crm-hero-actions select {
+  width: auto;
+  min-width: 9.5rem;
+  margin: 0;
+  padding: 0.5rem 0.65rem;
+}

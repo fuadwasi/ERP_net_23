@@ -50,10 +50,33 @@ test("desktop shows a labeled left navigation sidebar with active route state", 
   const sidebar = page.locator("#erp-sidebar");
   await expect(sidebar).toBeVisible();
   const links = sidebar.locator(".erp-nav a");
-  await expect(links).toHaveCount(24);
+  await expect(links).toHaveCount(30);
+  const crmToggle = sidebar.getByRole("button", { name: "CRM", exact: true });
+  await expect(crmToggle).toBeVisible();
+  await expect(crmToggle).toHaveAttribute("aria-expanded", "true");
   await expect(
-    sidebar.getByRole("link", { name: "CRM Reference" }),
+    sidebar.getByRole("link", { name: "Reference Overview" }),
   ).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Customers" })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Products" })).toBeVisible();
+  await expect(
+    sidebar.getByRole("link", { name: "Price Lists" }),
+  ).toBeVisible();
+  await expect(
+    sidebar.getByRole("link", { name: "Salespeople" }),
+  ).toBeVisible();
+  await expect(
+    sidebar.getByRole("link", { name: "Import & Demo Data" }),
+  ).toBeVisible();
+  await expect(
+    sidebar.getByRole("link", { name: "CRM Settings" }),
+  ).toBeVisible();
+  await crmToggle.click();
+  await expect(crmToggle).toHaveAttribute("aria-expanded", "false");
+  await expect(sidebar.getByRole("link", { name: "Customers" })).toHaveCount(0);
+  await crmToggle.click();
+  await expect(crmToggle).toHaveAttribute("aria-expanded", "true");
+  await expect(sidebar.getByRole("link", { name: "Customers" })).toBeVisible();
   await expect(sidebar.getByRole("link", { name: "Dashboard" })).toBeVisible();
   await expect(
     sidebar.getByRole("link", { name: "Users & Invitations" }),

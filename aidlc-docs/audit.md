@@ -250,3 +250,8 @@ Append-only log of user inputs, AI responses, stage completions, gate approvals,
 ## 2026-12-19 - CRM Final Post-Reset agy Closure
 
 **AI Response:** Re-ran `agy` verification after provider quota reset. `20261219-construction-final3.md` confirmed AGY-CRM-066..075 resolved with 0 Blocking/Major and found one Minor doc-sync AGY-CRM-076; fixed in commit `a265f59` and pushed. `20261219-construction-final4.md` returned final verdict PASS with 0 open findings; issue log AGY-CRM-066..076 all Resolved, no waiver required. Module/root state, audit, release checklist/notes and AGENTS baseline updated; docs-only post-release commits pushed to main.
+
+
+## 2026-12-20 - CRM Workspace UI Modularization & Professional Redesign
+
+**AI Response:** Restructured CRM Angular console from congested single pages into modular routes and added nested CRM submenu in the left sidebar (Dashboard, Deals, Quotations, Approvals, Reference Overview, Customers, Products, Price Lists, Salespeople, Import & Demo Data, CRM Settings), split Deal Overview/Quotation Workspace/Audit Trail, added professional `crm-*` workspace styling and bilingual labels. Verified with 43/43 Angular unit tests (CRM folder 91.9% line coverage), Angular build/lint/format, and E2E tests for submenu behavior, guarded routes, CRM flows, Acme dashboard/deep links/audit and responsive/accessibility checks across CRM pages. Evidence: `aidlc-docs/modules/crm/operations/ui-redesign.md`.

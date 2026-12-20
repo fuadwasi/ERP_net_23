@@ -24,10 +24,19 @@ import { AdminSectionComponent } from './admin-section.component';
 import { InvitationAcceptComponent, RecoveryComponent } from './auth-pages.component';
 import { crmGuard } from './crm.guard';
 import { CrmDealsComponent } from './crm/crm-deals.component';
+import { CrmQuotationsComponent } from './crm/crm-quotations.component';
+import { CrmQuotationComponent } from './crm/crm-quotation.component';
 import { CrmDealDetailComponent } from './crm/crm-deal-detail.component';
+import { CrmAuditComponent } from './crm/crm-audit.component';
 import { CrmApprovalsComponent } from './crm/crm-approvals.component';
 import { CrmDashboardComponent } from './crm/crm-dashboard.component';
-import { CrmReferenceComponent } from './crm/crm-reference.component';
+import { CrmReferenceHomeComponent } from './crm/crm-reference-home.component';
+import { CrmCustomersComponent } from './crm/crm-customers.component';
+import { CrmProductsComponent } from './crm/crm-products.component';
+import { CrmPriceListsComponent } from './crm/crm-price-lists.component';
+import { CrmSalespeopleComponent } from './crm/crm-salespeople.component';
+import { CrmReferenceSettingsComponent } from './crm/crm-reference-settings.component';
+import { CrmImportComponent } from './crm/crm-import.component';
 
 const sections = [
   ['users', 'users'],
@@ -68,6 +77,13 @@ export const routes: Routes = [
       { path: 'users/:id', component: UserProfileComponent },
       { path: 'event-logs', component: PlatformEventLogsComponent },
       { path: 'event-logs/:id', component: PlatformEventLogDetailComponent },
+      { path: 'crm', pathMatch: 'full', redirectTo: 'crm/deals' },
+      {
+        path: 'crm/dashboard',
+        component: CrmDashboardComponent,
+        canActivate: [crmGuard],
+        data: { crmPermission: 'crm.dashboard.director' },
+      },
       {
         path: 'crm/deals',
         component: CrmDealsComponent,
@@ -75,13 +91,31 @@ export const routes: Routes = [
         data: { crmPermission: 'crm.deals.read' },
       },
       {
-        path: 'crm/deals/:id',
-        component: CrmDealDetailComponent,
+        path: 'crm/quotations',
+        component: CrmQuotationsComponent,
+        canActivate: [crmGuard],
+        data: { crmPermission: 'crm.quotations.read' },
+      },
+      {
+        path: 'crm/deals/:id/quotations/:quotationId/audit',
+        component: CrmAuditComponent,
         canActivate: [crmGuard],
         data: { crmPermission: 'crm.deals.read' },
       },
       {
         path: 'crm/deals/:id/quotations/:quotationId',
+        component: CrmQuotationComponent,
+        canActivate: [crmGuard],
+        data: { crmPermission: 'crm.deals.read' },
+      },
+      {
+        path: 'crm/deals/:id/audit',
+        component: CrmAuditComponent,
+        canActivate: [crmGuard],
+        data: { crmPermission: 'crm.deals.read' },
+      },
+      {
+        path: 'crm/deals/:id',
         component: CrmDealDetailComponent,
         canActivate: [crmGuard],
         data: { crmPermission: 'crm.deals.read' },
@@ -93,14 +127,44 @@ export const routes: Routes = [
         data: { crmPermission: 'crm.quotations.approve' },
       },
       {
-        path: 'crm/dashboard',
-        component: CrmDashboardComponent,
+        path: 'crm/reference',
+        component: CrmReferenceHomeComponent,
         canActivate: [crmGuard],
-        data: { crmPermission: 'crm.dashboard.director' },
+        data: { crmPermission: 'crm.customers.manage' },
       },
       {
-        path: 'crm/reference',
-        component: CrmReferenceComponent,
+        path: 'crm/reference/customers',
+        component: CrmCustomersComponent,
+        canActivate: [crmGuard],
+        data: { crmPermission: 'crm.customers.manage' },
+      },
+      {
+        path: 'crm/reference/products',
+        component: CrmProductsComponent,
+        canActivate: [crmGuard],
+        data: { crmPermission: 'crm.products.manage' },
+      },
+      {
+        path: 'crm/reference/price-lists',
+        component: CrmPriceListsComponent,
+        canActivate: [crmGuard],
+        data: { crmPermission: 'crm.price_lists.manage' },
+      },
+      {
+        path: 'crm/reference/salespeople',
+        component: CrmSalespeopleComponent,
+        canActivate: [crmGuard],
+        data: { crmPermission: 'crm.salespeople.manage' },
+      },
+      {
+        path: 'crm/reference/import',
+        component: CrmImportComponent,
+        canActivate: [crmGuard],
+        data: { crmPermission: 'crm.demo_data.manage' },
+      },
+      {
+        path: 'crm/reference/settings',
+        component: CrmReferenceSettingsComponent,
         canActivate: [crmGuard],
         data: { crmPermission: 'crm.settings.manage' },
       },

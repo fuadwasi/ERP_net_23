@@ -82,3 +82,11 @@ Append-only log of CRM module stages, decisions, verification evidence, approval
 
 - After provider HTTP 429 quota reset, re-ran final `agy` verification on released main: `20261219-construction-final3.md` verified AGY-CRM-066..075 closed with 0 Blocking/Major and raised Minor AGY-CRM-076 (stale evidence/summary/release-note lines). Fixed in commit `a265f59` (implementation-evidence, module state summary, release-notes, issue-log row 076).
 - `20261219-construction-final4.md` verdict PASS with no open Blocking/Major/Minor findings; AGY-CRM-066..076 all Resolved (0 open, no waivers required). Issue log, module/root state and audit, README/AGENTS and operations docs updated accordingly.
+
+
+## 2026-12-20 - CRM Workspace UI Modularization & Professional Redesign
+
+- Replaced multi-purpose single CRM pages with focused routes: dedicated Quotations list, Deal Overview, Quotation Workspace, deal/quotation Audit Trail, split Reference pages (Customers, Products, Price Lists, Salespeople, Import & Demo Data, CRM Settings) and Reference Overview.
+- Added expandable CRM group/submenu in tenant left sidebar with permission-filtered links, active route state and collapsed mobile handling.
+- Added `crm-*` design system CSS (heroes, breadcrumbs, metric/KPI cards, badges, module cards, table/card wrappers, workflow sidebars, responsive layouts) and bilingual bn-BD/en keys.
+- Verification: web unit tests 43/43, Angular build/lint/format pass, CRM folder line coverage 91.9%; e2e lint/format pass, fresh E2E DB full Playwright suite covers CRM flows, submenu expand/collapse, guarded pages, Acme exact dashboard/deep-link/audit and responsive/accessibility parity for reference sub-pages.
