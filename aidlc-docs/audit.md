@@ -261,3 +261,10 @@ Append-only log of user inputs, AI responses, stage completions, gate approvals,
 
 - Reworked Deal Overview quotation versions into responsive cards, cleaned quotation list cells (removed raw UUID subtext, nowrap dates/status/actions) and added mobile table scroll behavior.
 - Rebuilt and deployed web bundle to test server; live 37/37 Playwright checks passed on real DEMO accounts (Director/Sales and CRM Admin), bilingual switch and mobile submenu; API health/ready remained 200.
+
+
+## 2026-12-20 ? Customer CRUD Popup/Status Toggle & Black-Box Execution
+
+- Added customer status change feature (row Activate/Deactivate + Active checkbox) and converted inline customer CRUD partial into accessible modal popup; new bilingual keys; active-only customer/salesperson selectors for deal create/reassign.
+- Added Angular modal/status test assertions, new real-SQL API customer status/cache/inactive-reference test, and expanded Playwright CRM flow. Results: Unit 37/37, Architecture 30/30, API 149/149, Angular 43/43 (CRM 92.1%), fresh-DB E2E 18/18, Release build/format/lint clean.
+- Prepared execution plan for the 216-case black-box plan and executed automated + targeted live layers on deployed test server; live bundle verified, 37/37 UI + 13/13 customer modal/status + 24/24 read-only API + 13/13 exploratory passed, zero open valid defects. Evidence: `aidlc-docs/modules/crm/operations/blackbox-test-execution-report.md`.

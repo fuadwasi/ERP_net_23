@@ -15,7 +15,7 @@ Bangladesh-focused, bilingual (Bangla `bn-BD` + English `en`), multi-tenant SaaS
 | `src/Erp.Api` | ASP.NET Core minimal API host, JWT/MFA, authorization, rate limits, security headers, OpenAPI, CRM `/api/app/crm` endpoints |
 | `tests/Erp.UnitTests` | Pure xUnit unit tests (37 tests) |
 | `tests/Erp.ArchitectureTests` | Architecture/guardrail tests (30 tests) |
-| `tests/Erp.ApiTests` | API/integration tests against real SQL Server (148 tests) |
+| `tests/Erp.ApiTests` | API/integration tests against real SQL Server (149 tests) |
 | `web/` | Angular standalone admin console (43 unit tests; modular CRM sub-pages under `web/src/app/crm/`) |
 | `e2e/` | Playwright Chromium E2E tests (18 tests including 3 CRM flows) |
 | `docs/api/openapi.yaml` | OpenAPI 3 contract exported from the running API (178 paths incl. 44 CRM paths) |
@@ -38,7 +38,7 @@ Bangladesh-focused, bilingual (Bangla `bn-BD` + English `en`), multi-tenant SaaS
 - **API/integrations**: API clients with hashed scoped secrets/rotation, webhooks, entitlements, Bangla/English search, in-app notifications, rate limiting (429 + `Retry-After`), security headers, correlation IDs, health/readiness/metrics.
 - **Modules & bulk import/export**: manifest registry with `bn-BD`/`en` localization and legal-policy hooks, enable/disable; shared CSV/XLSX import/export framework with dry-run, `AllOrNothing`/`PartialSuccess`, background processing >500 rows, idempotency, cancellation, localized error reports, secure expiring export downloads and audit.
 - **Caching (AMD-04)**: tenant-scoped versioned keys over `ICacheService`/`IMemoryCache`, per-feature toggles/TTLs, single-flight, bounded eviction, metrics, no-secret guards, persisted version-stamp invalidation for multi-instance coherence; direct `IMemoryCache` usage confined to the cache implementation (architecture test).
-- **CRM Quotations & Deal Management (`crm.quotations`)**: tenant-scoped module with 14 CRM tables/RLS; reference data CRUD/settings; deals Open/Won/Lost; versioned Draft/Sent/Accepted/Rejected/Withdrawn/Expired/Cancelled quotations with server totals, immutable snapshots, content hash, refresh-prices preview/apply and warnings; approval strictly above configurable threshold (default BDT 100,000) with hash binding/SoD/invalidation; 15x24h validity + synchronous expiry + idempotent hosted sweep/notices; atomic acceptance/Lost races under deal lock, cancellation/withdrawal of other versions, evidence validation, 30-day scoped idempotency reservation/replay; Director dashboard (Asia/Dhaka months, exact Acme seed 7 Won/BDT 420,000/7 of 18); snapshot PDF with DRAFT watermark and bn-BD/en rendering; queued-only notifications; safe `CrmMetadata` cache; guarded idempotent `AcmeScenario`/`BulkVolume` demo data; CSV/XLSX CRM reference import; Angular CRM workspace with nested left-side CRM submenu and focused pages (Dashboard, Deals, Quotations, Approvals, Audit Trail, Reference Overview, Customers, Products, Price Lists, Salespeople, Import & Demo Data, CRM Settings), bilingual i18n and Playwright flows.
+- **CRM Quotations & Deal Management (`crm.quotations`)**: tenant-scoped module with 14 CRM tables/RLS; reference data CRUD/settings; deals Open/Won/Lost; versioned Draft/Sent/Accepted/Rejected/Withdrawn/Expired/Cancelled quotations with server totals, immutable snapshots, content hash, refresh-prices preview/apply and warnings; approval strictly above configurable threshold (default BDT 100,000) with hash binding/SoD/invalidation; 15x24h validity + synchronous expiry + idempotent hosted sweep/notices; atomic acceptance/Lost races under deal lock, cancellation/withdrawal of other versions, evidence validation, 30-day scoped idempotency reservation/replay; Director dashboard (Asia/Dhaka months, exact Acme seed 7 Won/BDT 420,000/7 of 18); snapshot PDF with DRAFT watermark and bn-BD/en rendering; queued-only notifications; safe `CrmMetadata` cache; guarded idempotent `AcmeScenario`/`BulkVolume` demo data; CSV/XLSX CRM reference import; Angular CRM workspace with nested left-side CRM submenu and focused pages (Dashboard, Deals, Quotations, Approvals, Audit Trail, Reference Overview, Customers, Products, Price Lists, Salespeople, Import & Demo Data, CRM Settings), customer CRUD modal popup with Active/Inactive status toggle and active-only deal customer/owner pickers, bilingual i18n and Playwright flows.
 
 ## Setup
 
@@ -137,10 +137,11 @@ Test-only seed credentials are deterministic in fixtures (documented in `tests/E
 
 ### Verified results (2026-12-19, CRM module)
 - `dotnet build Erp.slnx -c Release`: succeeded (`dotnet format --verify-no-changes` clean).
-- Unit **37 passed**, Architecture **30 passed**, API/Integration **148 passed** (real SQL Server, clean post-commit run; baseline 134 + 14 CRM facts).
+- Unit **37 passed**, Architecture **30 passed**, API/Integration **149 passed** (real SQL Server, includes new customer status/cache/inactive-deal-reference fact on top of prior 148).
 - CRM independent code review: final **PASS** (`aidlc-docs/modules/crm/reviews/bmad-code-review-crm-independent.md`); `agy` construction verification evidence/issue log under `aidlc-docs/modules/crm/reviews/agy/` (final re-run after quota reset tracked in state).
-- Angular **43 passed** (`6` test files); CRM module line coverage **91.9%** after modular page split; legacy whole-console coverage improved to ~32.7% lines.
-- Playwright CRM flows **3/3 passed** (reference CRUD + en/bn-BD switch, protected dashboard route, Acme exact dashboard/deep-link/approvals/deals); clean-clone fresh `ErpNet_E2E` full E2E **18/18 passed** in 52.6s.
+- Angular **43 passed** (`6` test files); CRM module line coverage **92.1%** after customer modal/status coverage; legacy whole-console coverage ~33.0% lines.
+- Playwright CRM flows **3/3 passed** (reference CRUD popup + status toggle + en/bn-BD switch, protected dashboard route, Acme exact dashboard/deep-link/approvals/deals/audit); fresh `ErpNet_E2E` full E2E **18/18 passed**.
+- Black-box execution plan and report: `docs/testing/CRM_Quotations_Deal_Management_BlackBox_Test_Execution_Plan.md` and `aidlc-docs/modules/crm/operations/blackbox-test-execution-report.md` (14 suites / 216 cases accounted; live deployed smoke 37 UI + 13 customer modal/status + 24 API + 13 exploratory checks passed).
 - Lint/format clean (ESLint/Prettier/`dotnet format --verify-no-changes`); fresh-DB `Erp.DbMigrator --recreate --crm-demo-seed DEMO AcmeScenario` passed.
 - Live test-server deployment + DEMO AcmeScenario / DEMO2 BulkVolume seeding/live verification passed; see `aidlc-docs/modules/crm/operations/test-server-deployment-evidence.md` and gitignored live report.
 - Dependency scans: NuGet no vulnerable packages; `e2e` npm audit 0; `web` npm audit reports 4 high advisories in dev-only `@abp/ng.schematics` transitive tooling (no shipped runtime exposure; refresh tracked).
@@ -162,6 +163,7 @@ See `aidlc-docs/modules/crm/construction/` and `aidlc-docs/modules/crm/operation
 - Qualified Bangladesh legal/compliance sign-off, backup/restore drill, production-scale load/DR test and pre-release `agy` verification sweep status are tracked in `aidlc-docs/operations/release-checklist.md` and `aidlc-docs/reviews/agy/issue-log.md`.
 
 ## Documentation references
+- `docs/testing/CRM_Quotations_Deal_Management_BlackBox_Test_Plan.md` - CRM black-box test plan (216 cases); execution plan/evidence `docs/testing/CRM_Quotations_Deal_Management_BlackBox_Test_Execution_Plan.md` and `aidlc-docs/modules/crm/operations/blackbox-test-execution-report.md`
 - `docs/architecture/ERP_Core_Platform_Implemented_Features_Knowledge.md` - implemented features knowledge base with source/test references
 - `docs/ERP_Core_Platform_Full_Execution_Pipeline.md` - end-to-end delivery pipeline
 - `docs/ERP_Core_Platform_Work_Plan.md` — delivery work plan

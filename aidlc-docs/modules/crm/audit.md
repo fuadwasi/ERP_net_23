@@ -92,3 +92,11 @@ Append-only log of CRM module stages, decisions, verification evidence, approval
 - Verification: web unit tests 43/43, Angular build/lint/format pass, CRM folder line coverage 91.9%; e2e lint/format pass, fresh E2E DB full Playwright suite covers CRM flows, submenu expand/collapse, guarded pages, Acme exact dashboard/deep-link/audit and responsive/accessibility parity for reference sub-pages.
 
 - Live deployment 2026-12-20: modular CRM web bundle deployed; live smoke 37/37 checks passed (Director dashboard/deals/quotations/workspace/audit, CRM Admin reference sub-pages, Bangla/English, mobile submenu), health/ready 200.
+
+
+## 2026-12-20 - Customer CRUD Popup, Status Toggle & Black-Box Execution
+
+- Replaced inline Customers CRUD partial with accessible modal popup (create/edit prefill, Contact Name, Active checkbox, Escape/backdrop/Cancel close) and added row Activate/Deactivate status actions plus bilingual labels.
+- Filtered Deal creation/reassignment customer and owner selectors to active records (historical customer filter retains all); aligned with backend 422 inactive-reference validation.
+- Added unit coverage (Angular customer spec), real-SQL API fact `CustomerStatus_WhenToggled_InvalidatesCacheAuditsAndBlocksInactiveDealReference`, and Playwright modal/status flow. Verification: web 43/43 (CRM coverage 92.1%, customer component 98.3%), API 149/149, Architecture 30/30, Unit 37/37, fresh-DB E2E 18/18.
+- Prepared `docs/testing/CRM_Quotations_Deal_Management_BlackBox_Test_Execution_Plan.md` and executed the 216-case/14-suite black-box plan: release build/format/lint pass, live deployed bundle verified with 37/37 UI + 13/13 customer modal/status + 24/24 read-only API + 13/13 exploratory checks, zero open valid CRM defects. Evidence: `aidlc-docs/modules/crm/operations/blackbox-test-execution-report.md`.

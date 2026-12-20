@@ -34,4 +34,12 @@
 - Live Playwright smoke against `https://demo.erp.radiowavehub.com` passed **37/37** checks: Director/Sales Director role expands the CRM sidebar group and loads Director Dashboard (exact Dec-2026 BDT 4,20,000 / 7 of 18 metrics), Deals, Deal Overview version cards, Quotation Workspace, Audit Trail, Quotations and Pending Approvals; CRM Admin role loads Reference Overview, Customers, Products, Price Lists, Salespeople, Import & Demo Data and CRM Settings; Bangla/English switching works; mobile drawer navigation opens, navigates and closes with zero horizontal overflow.
 - Pre-existing live accounts still log a non-blocking 403 for `/api/app/localization/resources?module=Core` (Core permission provisioning issue unrelated to this UI refactor); the console falls back to bundled translations and all live checks passed.
 
+## Customer CRUD Popup & Status Toggle (2026-12-20)
+
+- Replaced the Customers inline partial form with an accessible modal popup (`role="dialog"`, `aria-modal="true"`, labelled heading, Cancel/Close/Escape/backdrop dismissal) supporting Code, Name, Contact Name, Email, Phone, City, Address and Active status; `Add Customer` opens create mode and row `Edit` opens prefilled edit mode.
+- Added row `Deactivate`/`Activate` actions and Active checkbox with bilingual labels (`bn-BD`/`en`), preserving customer fields in the PUT body and updating badge/metrics after reload.
+- Filtered Deal creation and reassignment pickers to active customers/salespeople, aligned with backend `422` validation for inactive customer/owner references.
+- Added Angular modal/status assertions (`crm.spec.ts`, CRM folder line coverage 92.1%, customer component 98.3%), new real-SQL API fact `CustomerStatus_WhenToggled_InvalidatesCacheAuditsAndBlocksInactiveDealReference` (API 149/149), and Playwright modal create/deactivate/edit-cancel/reactivate coverage (fresh-DB E2E 18/18).
+- Deployed updated web bundle (`main-PASSN6HC.js`, `styles-ZMEXVF3L.css`) with atomic backup; live checks passed 37/37 general UI, 13/13 customer popup/status flow, 24/24 read-only API and 13/13 exploratory UI; temporary live customer deleted. Full 216-case execution evidence in `aidlc-docs/modules/crm/operations/blackbox-test-execution-report.md`.
+
 BMAD agent: Amelia

@@ -134,3 +134,10 @@ Run mandatory pre-release `agy` verification sweep on complete BMAD document set
 
 - Polished Deal Overview into responsive quotation version cards and prevented dense CRM tables from squeezing columns (horizontal scroll on mobile, fully visible desktop Quotations actions).
 - Live verification on test server: 37/37 Playwright checks across Director/Sales role screens, CRM Admin reference pages, Bangla/English switch and mobile submenu navigation; `/health` and `/health/ready` 200. Evidence: `aidlc-docs/modules/crm/operations/ui-redesign.md`.
+
+
+### Customer CRUD Popup/Status Toggle & Black-Box Test Execution ? 2026-12-20
+
+- Customers page now uses an accessible CRUD modal popup with prefilled edit, Contact Name/Active fields, Escape/backdrop/Cancel close, and row Activate/Deactivate status actions with bilingual labels; Deal creation/reassignment pickers show only active customers/salespeople.
+- Test plan/report: `docs/testing/CRM_Quotations_Deal_Management_BlackBox_Test_Execution_Plan.md` and `aidlc-docs/modules/crm/operations/blackbox-test-execution-report.md` (14 suites / 216 cases accounted; zero open valid defects).
+- Final verification: Release build 0 errors, `dotnet format` clean; Unit 37/37, Architecture 30/30, API real SQL 149/149, Angular 43/43 (CRM coverage 92.1%, customer component 98.3%), fresh-DB Playwright 18/18; deployed bundle `main-PASSN6HC.js`/`styles-ZMEXVF3L.css`, live checks 37/37 UI + 13/13 customer flow + 24/24 API + 13/13 exploratory, health/ready 200.

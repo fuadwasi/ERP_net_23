@@ -41,3 +41,4 @@ Chronological working log for future reference: decisions, documents, verificati
 
 - 2026-12-20: CRM workspace UI modularized into focused sub-pages with nested left CRM submenu and professional workspace styling; bilingual labels added; Angular tests expanded to 43/43 and E2E coverage expanded for submenu/reference/audit/responsive accessibility.
 - 2026-12-20: Polished CRM version cards, quotation table readability and mobile horizontal table scroll; deployed web bundle and verified 37/37 live Playwright checks.
+- 2026-12-20: Added customer CRUD modal popup with Active/Inactive status toggle, localized Activate/Deactivate, active-only deal customer/owner pickers, Angular/API/E2E coverage; prepared and executed 216-case black-box test plan/report; deployed web bundle and passed live UI/API smoke checks.
