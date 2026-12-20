@@ -16,7 +16,7 @@
   - `/crm/approvals` - Pending Approvals decision cards with expandable lines
   - `/crm/reference` - Reference Overview cards
   - `/crm/reference/customers`, `/products`, `/price-lists`, `/salespeople`, `/import`, `/settings` - separate CRUD/settings/import pages instead of one long page.
-- **Professional CRM visual language:** global `crm-*` CSS workspaces using theme tokens, hero headers/breadcrumbs, metric cards, status badges, table cards, form panels, segmented controls, responsive grids and mobile layouts.
+- **Professional CRM visual language:** global `crm-*` CSS workspaces using theme tokens, hero headers/breadcrumbs, metric cards, status badges, table cards, version cards, form panels, segmented controls, responsive grids and mobile layouts; dense tables become horizontally scrollable inside their cards on small screens instead of squeezing columns.
 - **Pagination/filtering:** dedicated quotations list uses existing server-paged `/api/app/crm/quotations`; deals list preserves server paging/filtering.
 - **Localization:** all new labels, submenu entries, status/approval/channel/reason values and hints added to `web/src/app/i18n.service.ts` in `bn-BD` and `en`.
 

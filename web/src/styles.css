@@ -1062,6 +1062,90 @@ hr {
   border: 1px solid var(--erp-border);
   border-radius: 12px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.crm-table-card .crm-nowrap {
+  white-space: nowrap;
+}
+.crm-deal-ref {
+  white-space: nowrap;
+}
+.crm-version-list {
+  display: grid;
+  gap: 0.7rem;
+}
+.crm-version-item {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--erp-border);
+  border-radius: 14px;
+  background: var(--erp-surface-alt);
+}
+.crm-version-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.crm-version-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.crm-version-tag {
+  display: inline-grid;
+  place-items: center;
+  padding: 0.28rem 0.58rem;
+  border-radius: 8px;
+  background: var(--erp-primary-soft);
+  color: var(--erp-primary);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.crm-version-note {
+  color: var(--erp-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+.crm-version-total {
+  font-size: 0.95rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.crm-version-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 0.85rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.crm-version-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem 1rem;
+  flex-wrap: wrap;
+  color: var(--erp-muted);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+.crm-version-meta strong {
+  color: var(--erp-text);
+  font-weight: 650;
+}
+.crm-version-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
 }
 .crm-table-card table {
   margin: 0;
@@ -1496,6 +1580,11 @@ hr {
   .crm-grid-2,
   .crm-grid-even {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  .crm-table-card table {
+    min-width: 760px;
   }
 }
 @media (max-width: 640px) {

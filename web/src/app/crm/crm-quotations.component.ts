@@ -152,31 +152,34 @@ import {
               @for (q of quotations(); track q.id) {
                 <tr>
                   <td>
+                    <span class="crm-badge crm-badge-neutral crm-deal-ref">
+                      {{ q.dealNumber || '-' }}
+                    </span>
+                  </td>
+                  <td>
                     <div class="crm-entity">
                       <span class="crm-avatar" aria-hidden="true">{{
                         initials(q.customerName)
                       }}</span>
                       <div class="crm-entity-text">
-                        <span class="crm-entity-name">{{ q.dealNumber || '-' }}</span>
-                        <span class="crm-entity-sub">{{ q.dealId }}</span>
+                        <span class="crm-entity-name">{{ q.customerName || '-' }}</span>
                       </div>
                     </div>
                   </td>
-                  <td>{{ q.customerName || '-' }}</td>
-                  <td>{{ i18n.t('crm.versionShort') }}{{ q.versionNumber }}</td>
-                  <td>
+                  <td class="crm-nowrap">{{ i18n.t('crm.versionShort') }}{{ q.versionNumber }}</td>
+                  <td class="crm-nowrap">
                     <span class="crm-badge crm-badge-{{ badgeTone(q.status) }}">
                       {{ statusLabel(q.status) }}
                     </span>
                   </td>
-                  <td>
+                  <td class="crm-nowrap">
                     <span class="crm-badge crm-badge-{{ badgeTone(q.approvalStatus) }}">
                       {{ statusLabel(q.approvalStatus) }}
                     </span>
                   </td>
                   <td class="crm-amount">{{ formatLakh(q.totalAmount) }}</td>
-                  <td>{{ formatDate(q.validUntilUtc) }}</td>
-                  <td>{{ formatDate(q.updatedAtUtc || q.createdAtUtc) }}</td>
+                  <td class="crm-nowrap">{{ formatDate(q.validUntilUtc) }}</td>
+                  <td class="crm-nowrap">{{ formatDate(q.updatedAtUtc || q.createdAtUtc) }}</td>
                   <td>
                     <div class="crm-table-actions">
                       <a

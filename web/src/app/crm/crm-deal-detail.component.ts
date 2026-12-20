@@ -124,7 +124,7 @@ import {
       }
 
       <section class="crm-grid-2">
-        <div class="crm-card crm-table-card">
+        <div class="crm-card">
           <div class="crm-card-head">
             <div>
               <h2 class="crm-card-title">{{ i18n.t('crm.quotationVersions') }}</h2>
@@ -137,57 +137,50 @@ import {
             }
           </div>
           @if (versions().length) {
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>{{ i18n.t('crm.version') }}</th>
-                    <th>{{ i18n.t('crm.status') }}</th>
-                    <th>{{ i18n.t('crm.approvalStatus') }}</th>
-                    <th>{{ i18n.t('crm.total') }}</th>
-                    <th>{{ i18n.t('crm.sentAt') }}</th>
-                    <th>{{ i18n.t('crm.validUntil') }}</th>
-                    <th>{{ i18n.t('crm.actions') }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (v of versions(); track v.id) {
-                    <tr>
-                      <td class="crm-amount">
+            <div class="crm-version-list">
+              @for (v of versions(); track v.id) {
+                <article class="crm-version-item">
+                  <div class="crm-version-head">
+                    <div class="crm-version-title">
+                      <span class="crm-version-tag">
                         {{ i18n.t('crm.versionShort') }}{{ v.versionNumber }}
-                      </td>
-                      <td>
-                        <span class="crm-badge crm-badge-{{ badgeTone(v.status) }}">
-                          {{ statusLabel(v.status) }}
-                        </span>
-                      </td>
-                      <td>
-                        <span class="crm-badge crm-badge-{{ badgeTone(v.approvalStatus) }}">
-                          {{ statusLabel(v.approvalStatus) }}
-                        </span>
-                        @if (v.lastApprovalInvalidated) {
-                          <span class="muted"> ({{ i18n.t('crm.invalidated') }})</span>
-                        }
-                      </td>
-                      <td class="crm-amount">{{ formatLakh(v.totalAmount) }}</td>
-                      <td>{{ formatDate(v.sentAtUtc) }}</td>
-                      <td>{{ formatDate(v.validUntilUtc) }}</td>
-                      <td>
-                        <div class="crm-table-actions">
-                          <a class="crm-link-button" [routerLink]="versionRoute(v.id)">
-                            {{ i18n.t('crm.openWorkspace') }}
-                          </a>
-                          @if (v.status === 'Draft' && deal()?.stage === 'Open') {
-                            <button type="button" class="secondary" (click)="createVersion(v.id)">
-                              {{ i18n.t('crm.createVersion') }}
-                            </button>
-                          }
-                        </div>
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
+                      </span>
+                      <span class="crm-badge crm-badge-{{ badgeTone(v.status) }}">
+                        {{ statusLabel(v.status) }}
+                      </span>
+                      <span class="crm-badge crm-badge-{{ badgeTone(v.approvalStatus) }}">
+                        {{ statusLabel(v.approvalStatus) }}
+                      </span>
+                      @if (v.lastApprovalInvalidated) {
+                        <span class="crm-version-note">{{ i18n.t('crm.invalidated') }}</span>
+                      }
+                    </div>
+                    <span class="crm-version-total">{{ formatLakh(v.totalAmount) }}</span>
+                  </div>
+                  <div class="crm-version-foot">
+                    <div class="crm-version-meta">
+                      <span>
+                        <strong>{{ i18n.t('crm.sentAt') }}:</strong>
+                        {{ formatDate(v.sentAtUtc) }}
+                      </span>
+                      <span>
+                        <strong>{{ i18n.t('crm.validUntil') }}:</strong>
+                        {{ formatDate(v.validUntilUtc) }}
+                      </span>
+                    </div>
+                    <div class="crm-version-actions">
+                      <a class="crm-link-button" [routerLink]="versionRoute(v.id)">
+                        {{ i18n.t('crm.openWorkspace') }}
+                      </a>
+                      @if (v.status === 'Draft' && deal()?.stage === 'Open') {
+                        <button type="button" class="secondary" (click)="createVersion(v.id)">
+                          {{ i18n.t('crm.createVersion') }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                </article>
+              }
             </div>
           } @else if (!loading()) {
             <div class="crm-empty">
