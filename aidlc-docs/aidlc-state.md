@@ -141,3 +141,10 @@ Run mandatory pre-release `agy` verification sweep on complete BMAD document set
 - Customers page now uses an accessible CRUD modal popup with prefilled edit, Contact Name/Active fields, Escape/backdrop/Cancel close, and row Activate/Deactivate status actions with bilingual labels; Deal creation/reassignment pickers show only active customers/salespeople.
 - Test plan/report: `docs/testing/CRM_Quotations_Deal_Management_BlackBox_Test_Execution_Plan.md` and `aidlc-docs/modules/crm/operations/blackbox-test-execution-report.md` (14 suites / 216 cases accounted; zero open valid defects).
 - Final verification: Release build 0 errors, `dotnet format` clean; Unit 37/37, Architecture 30/30, API real SQL 149/149, Angular 43/43 (CRM coverage 92.1%, customer component 98.3%), fresh-DB Playwright 18/18; deployed bundle `main-PASSN6HC.js`/`styles-ZMEXVF3L.css`, live checks 37/37 UI + 13/13 customer flow + 24/24 API + 13/13 exploratory, health/ready 200.
+
+
+### Course Hand-In File & README Heading Alignment ? 2026-12-20
+
+- Added root `SUBMISSION.md` per course hand-in instructions: learner/repo metadata, `parts` YAML (`src/Erp.Api` dotnet, `web` angular, `e2e` playwright), Docker run instructions, test/lint commands/results, graded behaviours mapped to source/tests, hosted demo notes, honest limitations and checked pre-send list.
+- Normalized root README top-level headings to `Setup`, `Usage` and `Test` (1924 words), documented `SUBMISSION.md` in the layout table, and replaced angle-bracket env example placeholders with `CHANGE_ME_*` tokens.
+- Verified public GitHub repo (`fuadwasi/ERP_net_23`, default `main`), existing `.dockerignore` files beside both Dockerfiles, OpenAPI contract, architecture/ERD folder, `_bmad/`, unedited `.aidlc/aidlc-rules/` and gitignored `.env`/course inputs.

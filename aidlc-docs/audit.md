@@ -268,3 +268,9 @@ Append-only log of user inputs, AI responses, stage completions, gate approvals,
 - Added customer status change feature (row Activate/Deactivate + Active checkbox) and converted inline customer CRUD partial into accessible modal popup; new bilingual keys; active-only customer/salesperson selectors for deal create/reassign.
 - Added Angular modal/status test assertions, new real-SQL API customer status/cache/inactive-reference test, and expanded Playwright CRM flow. Results: Unit 37/37, Architecture 30/30, API 149/149, Angular 43/43 (CRM 92.1%), fresh-DB E2E 18/18, Release build/format/lint clean.
 - Prepared execution plan for the 216-case black-box plan and executed automated + targeted live layers on deployed test server; live bundle verified, 37/37 UI + 13/13 customer modal/status + 24/24 read-only API + 13/13 exploratory passed, zero open valid defects. Evidence: `aidlc-docs/modules/crm/operations/blackbox-test-execution-report.md`.
+
+
+## 2026-12-20 ? Course Hand-In File (`SUBMISSION.md`) & README Alignment
+
+- Created root `SUBMISSION.md` following the course hand-in format; recorded repo/project/track/stack parts, run and test commands, verified results, graded behaviours with source/test paths, hosted demo notes and honest environment limitations; checked pre-send checklist.
+- Aligned README headings to `Setup`, `Usage`, `Test`, added `SUBMISSION.md` to layout, and removed angle-bracket placeholder tokens from README examples. No application code changed.

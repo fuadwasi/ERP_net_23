@@ -22,6 +22,8 @@ Bangladesh-focused, bilingual (Bangla `bn-BD` + English `en`), multi-tenant SaaS
 | `aidlc-docs/` | Official AI-DLC/BMAD artifacts: requirements, design, plans, construction/build evidence, operations runbooks, reviews/`agy` evidence & issue log |
 | `docs/` | Source requirements, amendments AMD-01..AMD-05, execution pipeline/work plan (archived before public release; OpenAPI retained) |
 | `_bmad/`, `.aidlc/aidlc-rules/`, `.agents/` | BMAD method/config, AWS AI-DLC v1.0.0 rules (unedited), project rules/skills |
+| `README.md` | Setup, usage, test and lint instructions, verified results and known limitations |
+| `SUBMISSION.md` | Course hand-in summary: learner/repo metadata, stack parts, run/test commands and graded behaviours |
 | `docker-compose.yml`, `src/Erp.Api/Dockerfile`, `web/Dockerfile`, `Makefile`, `.github/workflows/ci.yml` | Deployment, single-command interface and CI pipeline |
 
 ## Features delivered
@@ -64,9 +66,9 @@ cd ..\e2e && npm ci && npx playwright install chromium
 Copy `.env.example` to a local git-ignored `.env` and replace placeholders. Never commit `.env`, passwords, signing keys, SMTP secrets or tokens. For local execution without Docker, export the required environment variables (for example a Windows-auth local SQL Server connection):
 ```powershell
 $env:ConnectionStrings__Default = "Server=localhost;Database=ErpNet;Trusted_Connection=True;TrustServerCertificate=True;Encrypt=False"
-$env:Jwt__SigningKey = "<random 32+ byte key>"
+$env:Jwt__SigningKey = "CHANGE_ME_RANDOM_32_BYTE_KEY"
 $env:Seed__AdminEmail = "admin@erp.local"
-$env:Seed__AdminPassword = "<bootstrap password>"
+$env:Seed__AdminPassword = "CHANGE_ME_BOOTSTRAP_ADMIN_PASSWORD"
 dotnet run --project src/Erp.Api --urls http://localhost:5080
 ```
 The API automatically applies EF Core migrations (including RLS) and idempotent seed data at startup.
@@ -81,9 +83,9 @@ To provision a clean database from scratch (drops the configured database first)
 $env:ConnectionStrings__Default = "Server=localhost;Database=ErpNet;Trusted_Connection=True;TrustServerCertificate=True;Encrypt=False"
 $env:Seed__DemoTenant = "true"
 $env:Seed__AdminEmail = "admin@erp.local"
-$env:Seed__AdminPassword = "<bootstrap password>"
+$env:Seed__AdminPassword = "CHANGE_ME_BOOTSTRAP_ADMIN_PASSWORD"
 $env:Seed__DemoEmail = "demo@erp.local"
-$env:Seed__DemoPassword = "<demo password>"
+$env:Seed__DemoPassword = "CHANGE_ME_DEMO_PASSWORD"
 dotnet run --project src/Erp.DbMigrator -- --recreate
 ```
 
@@ -91,7 +93,7 @@ Without `--recreate`, the migrator applies pending migrations and runs the idemp
 
 The seed creates deterministic `DEMO` and `DEMO2` demo tenants plus sample organization, workflow, numbering, webhook, job, configuration, email, entitlement, localization, legal and CRM catalog data. Never commit real secrets or the test-only MFA code to source; test MFA configuration stays server-environment-only and disabled by default.
 
-### Run
+## Usage
 ```powershell
 # Option A: Docker Compose (SQL Server 2022 + API + Angular web)
 docker compose up -d --build
@@ -105,8 +107,7 @@ cd web && npm start
 - Angular console: `http://localhost:4200` (proxies `/api` to API on port 5080)
 - OpenAPI contract: `docs/api/openapi.yaml` (178 paths incl. CRM `/api/app/crm/*` admin/reference/deal/quotation/approval/dashboard/PDF routes)
 
-## Test and lint
-
+## Test
 ### All suites
 ```powershell
 make test
